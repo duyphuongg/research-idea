@@ -16,7 +16,7 @@ DAY1, DAY2 = date(2026, 10, 6), date(2026, 10, 7)
 OCT1 = 1790812800  # 2026-10-01 UTC
 OLD = 1754006400  # 2025-08-01 UTC
 US = {"shop_id": 1, "shop_name": "UsShop", "is_shop_us_based": True, "transaction_sold_count": 50}
-CONFIG = SignalsConfig(queries=("shirt",), pages_per_query=1)
+CONFIG = SignalsConfig(queries=("shirt",), pages_per_query=1, shop_discovery_top=0)
 
 
 async def no_sleep(_):
@@ -422,3 +422,76 @@ async def test_watched_shops_refreshed_after_tracking(session_factory, caplog):
         for sid in (8, 9):
             assert s.get(Shop, sid).name == f"Old{sid}"
             assert s.scalars(select(ShopSnapshot).where(ShopSnapshot.shop_id == sid)).all() == []
+
+
+
+async def test_shop_discovery_finds_new_listings_of_known_shops(session_factory, session):
+    from datetime import datetime
+
+    from app.models import Shop, ShopSnapshot
+    from app.pipeline.listing_signals import discovery_shops
+
+    for sid, sold in ((1, 50), (2, 900)):
+        session.add(Shop(id=sid, name=f"S{sid}", first_seen=DAY1, last_seen=DAY1))
+        session.add(ShopSnapshot(shop_id=sid, date=date(2026, 9, 29), sold_count=sold - 70))
+        session.add(ShopSnapshot(shop_id=sid, date=DAY1, sold_count=sold))
+    session.add(Shop(id=3, name="Watched", first_seen=DAY1, last_seen=DAY1, watched_at=datetime(2026, 10, 1)))
+    session.commit()
+    assert [sid for sid, _ in discovery_shops(session, 1)] == [3, 1]  # watched first; equal sales → lower id
+    assert discovery_shops(session, 0) == []
+
+    cfg = SignalsConfig(queries=("shirt",), pages_per_query=1, shop_discovery_top=5, shop_discovery_per_shop=1)
+    shop_items = {"count": 3, "results": [
+        {"listing_id": 601, "original_creation_timestamp": OCT1},
+        {"listing_id": 602, "original_creation_timestamp": OCT1 + 3600},  # newer: the one taken
+        {"listing_id": 603, "original_creation_timestamp": OLD},  # too old
+    ]}
+    details = {"count": 1, "results": [listing(602, "Shop Shirt", 10, 2, ["x"])]}
+    with respx.mock:
+        respx.get(url__startswith=SEARCH_URL).mock(return_value=httpx.Response(200, json={"count": 0, "results": []}))
+        respx.get(url__regex=r".*/shops/\d+/listings/active.*").mock(
+            return_value=httpx.Response(200, json=shop_items, headers={"x-remaining-today": "4000"}))
+        respx.get(url__regex=r".*/shops/\d+$").mock(return_value=httpx.Response(200, json={**US, "shop_id": 3}))
+        respx.get(url__startswith=BATCH_URL).mock(return_value=httpx.Response(200, json=details))
+        await run_listing_signals(session_factory, "k", [], DAY1, config=cfg, client_factory=client_factory)
+    session.expire_all()
+    sig = session.scalars(select(ListingSignal)).all()
+    assert [s.discovery_query for s in sig] == ["shop: Watched"]
+
+
+async def test_shop_discovery_stops_at_quota_reserve():
+    from app.pipeline.listing_signals import _collect_from_shops
+
+    class Client:
+        remaining_today = 799
+        calls = 0
+
+        async def shop_new(self, shop_id):
+            Client.calls += 1
+            return []
+
+    errors: list[str] = []
+    cfg = SignalsConfig(queries=(), quota_reserve=800)
+    from datetime import datetime
+    await _collect_from_shops(Client(), cfg, [(1, "A")], set(), set(), datetime(2026, 9, 1), {}, errors)
+    assert Client.calls == 0 and "799 Etsy requests left" in errors[0]
+
+
+def test_cold_listings_are_no_longer_tracked(session):
+    from app.pipeline.listing_signals import tracked_listing_ids
+
+    def add(n, age, saves, status="normal"):
+        p = Product(source="etsy", external_id=str(n), title="t", url="u", product_type="tshirt",
+                    listed_at=None)
+        session.add(p)
+        session.flush()
+        session.add(ListingSignal(product_id=p.id, discovered_on=DAY1, discovery_query="q", status=status,
+                                  age_days=age, saves=saves, updated_on=DAY1))
+
+    add(1, 5, 0)  # young: kept whatever its saves
+    add(2, 20, 5)  # 0.25/day: cold
+    add(3, 20, 6)  # 0.3/day: kept
+    add(4, 20, 1, "graduated")  # a signal: always kept
+    add(5, None, 0)  # unknown age: kept
+    session.commit()
+    assert tracked_listing_ids(session, DAY1, SignalsConfig(queries=())) == {"1", "3", "4", "5"}

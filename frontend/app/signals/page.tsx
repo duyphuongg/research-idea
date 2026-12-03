@@ -23,6 +23,7 @@ const AGES: { value: number | undefined; label: string }[] = [
   { value: 7, label: "≤ 7 ngày" },
   { value: 14, label: "≤ 14 ngày" },
   { value: 30, label: "≤ 30 ngày" },
+  { value: 45, label: "≤ 45 ngày" },
 ];
 
 const SORTS: { value: SignalSort; label: string }[] = [
@@ -105,7 +106,7 @@ function SignalsView() {
       <PageHeader
         meta={updatedOn && <>Dữ liệu ngày {formatDay(updatedOn)}</>}
         title="Mẫu Etsy đang lên"
-        description="Mẫu áo mới (≤ 30 ngày) của shop ở Mỹ đang tăng lượt xem / lượt lưu nhanh."
+        description="Mẫu áo mới (≤ 45 ngày) của shop ở Mỹ đang được lưu nhanh."
         actions={
           <>
             <Select
@@ -166,7 +167,7 @@ function SignalsView() {
       <p className="mb-5 flex items-start gap-2 text-xs leading-5 text-ink-2">
         <InkDot ink="cyan" size={7} className="mt-1.5" />
         <span>
-          Listing áo mới (≤ 30 ngày) của shop ở Mỹ, cập nhật hằng ngày. Lượt lưu = favorites; tỉ lệ lưu = lượt lưu mới / lượt
+          Listing áo mới (≤ 45 ngày) của shop ở Mỹ, tìm qua từ khoá và qua mẫu mới của ~600 shop bán chạy, cập nhật mỗi lần quét. Lượt lưu = favorites; tỉ lệ lưu = lượt lưu mới / lượt
           xem mới. Cần ≥ 2 lần quét để có tín hiệu. Lượt xem / lượt lưu là chỉ số ước tính (proxy), không phải doanh số
           thật.
         </span>

@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import delete, exists, or_, select, update
+from sqlalchemy import delete, exists, func, or_, select, update
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.analysis.listing_signals import (
@@ -27,6 +27,7 @@ from app.models import ListingSignal, Product, ProductKeyword, ProductSnapshot
 from app.pipeline.scan import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.shops import refresh_watched_shops
 from app.pipeline.store import persist_batch, upsert_product
+from app.services.shops import shop_metrics
 
 logger = logging.getLogger(__name__)
 SOURCE = "etsy_signals"
@@ -36,6 +37,7 @@ MAX_CONSECUTIVE_FAILED_CHUNKS = 3
 MIN_RETURNED_FRACTION = 0.5
 MAX_CONSECUTIVE_FAILED_QUERIES = 3
 FATAL_STATUSES = {401, 403}
+SIGNAL_KEEP = (*BREAKOUT_STATUSES, "graduated")
 
 
 def _is_deterministic(exc: ConnectorError) -> bool:
@@ -53,6 +55,7 @@ class EtsySignalsClient:
         self._limiter = RateLimiter(min_interval, sleep=sleep)
         self._client: httpx.AsyncClient | None = None
         self.failed_ids: set[str] = set()
+        self.remaining_today: int | None = None  # Etsy's x-remaining-today header of the last response
 
     async def __aenter__(self) -> "EtsySignalsClient":
         self._client = httpx.AsyncClient(
@@ -68,6 +71,9 @@ class EtsySignalsClient:
         response = await request_with_retry(
             self._client, "GET", path, params=params, limiter=self._limiter, sleep=self._sleep
         )
+        remaining = response.headers.get("x-remaining-today")
+        if remaining is not None and remaining.isdigit():
+            self.remaining_today = int(remaining)
         try:
             data = response.json()
         except ValueError as exc:
@@ -89,6 +95,14 @@ class EtsySignalsClient:
             if len(batch) < PAGE_SIZE:
                 break
         return results
+
+    async def shop_new(self, shop_id: int) -> list[dict[str, Any]]:
+        """A shop's 100 most recently created-or-renewed active listings (one request)."""
+        data = await self._get_json(
+            f"/shops/{shop_id}/listings/active",
+            {"sort_on": "created", "sort_order": "desc", "limit": PAGE_SIZE},
+        )
+        return data.get("results", [])
 
     async def get_shop(self, shop_id: int) -> dict[str, Any]:
         """One shop object (same keys as the `shop` embedded in listing payloads)."""
@@ -166,9 +180,40 @@ def tracked_listing_ids(session: Session, today: date, config: SignalsConfig) ->
                 Product.listed_at >= cutoff_dt,
                 (Product.listed_at.is_(None)) & (ListingSignal.discovered_on >= cutoff),
             ),
+            # Cold listings (older than cold_after_days and saved less than cold_min_saves_per_day per day of age)
+            # are no longer refreshed: on 2026-12-03 that was 94% of listings over a week old, and none of them
+            # was a signal. Their history stays; they simply stop costing Etsy requests and tracking slots.
+            or_(
+                ListingSignal.status.in_(SIGNAL_KEEP),
+                ListingSignal.age_days.is_(None),
+                ListingSignal.age_days <= config.cold_after_days,
+                func.coalesce(ListingSignal.saves, 0) >= config.cold_min_saves_per_day * ListingSignal.age_days,
+            ),
         )
     )
     return set(rows)
+
+
+STALE_BIG_SHOP_MIN_SOLD = 10000  # big shops whose data went stale are read too, so they get refreshed
+STALE_BIG_SHOP_SHARE = 0.2  # … taking at most this share of the shop budget
+
+
+def discovery_shops(session: Session, top: int) -> list[tuple[int, str]]:
+    """Shops whose new listings to read: watched ones, the best sellers of the last 7 days, and big stale shops."""
+    if top <= 0:
+        return []
+    metrics = shop_metrics(session)
+    watched = [m for m in metrics if m.shop.watched_at is not None]
+    selling = sorted((m for m in metrics if m.sales_7d is not None and m.sales_7d.value > 0),
+                     key=lambda m: (-m.sales_7d.value / max(m.sales_7d.days, 1), m.shop.id))
+    stale = sorted((m for m in metrics if m.sales_7d is None and (m.sold_count or 0) >= STALE_BIG_SHOP_MIN_SOLD),
+                   key=lambda m: (-(m.sold_count or 0), m.shop.id))[: int(top * STALE_BIG_SHOP_SHARE)]
+    out: dict[int, str] = {}
+    for m in watched + stale + selling:
+        if len(out) >= top + len(watched):
+            break
+        out.setdefault(m.shop.id, m.shop.name)
+    return list(out.items())
 
 
 def gone_listing_ids(session: Session) -> set[str]:
@@ -188,7 +233,10 @@ async def collect_listings(
     tracked: set[str],
     today: date,
     skip: set[str] | frozenset[str] = frozenset(),
+    shops: list[tuple[int, str]] = (),
 ) -> tuple[list[str], dict[str, str], list[str]]:
+    """New listings from keyword searches, then from the given shops (id, name) — searches alone only see the
+    last few minutes of new listings per query, while most rising listings come from shops we already know."""
     errors: list[str] = []
     queries = list(config.queries) + [f"{seed} {config.seed_query_suffix}" for seed in seeds]
     oldest = datetime.combine(today - timedelta(days=config.max_age_days), time.min)
@@ -219,10 +267,52 @@ async def collect_listings(
             if created is None or created < oldest:
                 continue
             discovery[lid] = query
+    await _collect_from_shops(client, config, shops, tracked, skip, oldest, discovery, errors)
     capacity = max(0, config.max_tracked - len(tracked))
     discovery = dict(list(discovery.items())[:capacity])
     ids = sorted(tracked) + list(discovery)
     return ids, discovery, errors
+
+
+async def _collect_from_shops(
+    client: EtsySignalsClient,
+    config: SignalsConfig,
+    shops: list[tuple[int, str]],
+    tracked: set[str],
+    skip: set[str] | frozenset[str],
+    oldest: datetime,
+    discovery: dict[str, str],
+    errors: list[str],
+) -> None:
+    """Up to shop_discovery_per_shop listings originally created since `oldest`, per shop, newest first.
+
+    Stops before Etsy's daily quota drops under quota_reserve, so later jobs and tomorrow's first scan still run.
+    """
+    failed_in_a_row = 0
+    for shop_id, name in shops:
+        if client.remaining_today is not None and client.remaining_today < config.quota_reserve:
+            errors.append(f"shop discovery stopped: {client.remaining_today} Etsy requests left today")
+            return
+        try:
+            found = await client.shop_new(shop_id)
+        except ConnectorError as exc:
+            if exc.status in FATAL_STATUSES:
+                raise
+            failed_in_a_row += 1
+            if failed_in_a_row >= MAX_CONSECUTIVE_FAILED_QUERIES:
+                errors.append(f"shop discovery aborted after {failed_in_a_row} consecutive failures: {exc}")
+                return
+            continue
+        failed_in_a_row = 0
+        fresh = []
+        for item in found:
+            created = _created_at(item)
+            lid = str(item.get("listing_id") or "")
+            if not lid or lid in tracked or lid in discovery or lid in skip or created is None or created < oldest:
+                continue
+            fresh.append((created, lid))
+        for _, lid in sorted(fresh, reverse=True)[: config.shop_discovery_per_shop]:
+            discovery[lid] = f"shop: {name}"
 
 
 def persist_listings(
@@ -370,12 +460,13 @@ async def run_listing_signals(
         with session_factory() as session:
             tracked = tracked_listing_ids(session, today, config)
             skip = gone_listing_ids(session)
+            shops = discovery_shops(session, config.shop_discovery_top)
         records = gone_total = 0
         got_details = False
         seen: set[str] = set()
         async with client_factory(api_key) as client:
             ids, discovery, errors = await collect_listings(
-                client, config, keywords, tracked, today, skip
+                client, config, keywords, tracked, today, skip, shops
             )
             async for details, chunk_error in client.iter_batches(ids):
                 if chunk_error:

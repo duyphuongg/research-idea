@@ -21,7 +21,7 @@ def pt(d, views, saves):
 def test_load_config_from_yaml():
     cfg = load_signals_config()
     assert "graphic tee" in cfg.queries and "christmas shirt" in cfg.queries
-    assert (cfg.pages_per_query, cfg.max_age_days, cfg.track_days, cfg.max_tracked) == (3, 30, 45, 20000)
+    assert (cfg.pages_per_query, cfg.max_age_days, cfg.track_days, cfg.max_tracked) == (3, 45, 60, 50000)
     assert cfg.thresholds == Thresholds()
 
 

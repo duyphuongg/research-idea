@@ -31,7 +31,12 @@ class SignalsConfig:
     pages_per_query: int = 3
     max_age_days: int = 30
     track_days: int = 45
-    max_tracked: int = 20000
+    max_tracked: int = 50000
+    shop_discovery_top: int = 600  # also read new listings of this many top shops (+ watched shops) per scan
+    shop_discovery_per_shop: int = 60  # newest originally-created listings taken from each shop
+    cold_after_days: int = 7  # older listings are only refreshed while they get at least …
+    cold_min_saves_per_day: float = 0.3  # … this many saves per day of age (signals are always kept)
+    quota_reserve: int = 800  # stop shop discovery when Etsy's remaining daily requests fall below this
     min_tag_listings: int = 2
     max_tags: int = 50
     thresholds: Thresholds = field(default_factory=Thresholds)
@@ -74,6 +79,11 @@ def load_signals_config() -> SignalsConfig:
         max_age_days=int(data.get("max_age_days", defaults.max_age_days)),
         track_days=int(data.get("track_days", defaults.track_days)),
         max_tracked=int(data.get("max_tracked", defaults.max_tracked)),
+        shop_discovery_top=int(data.get("shop_discovery_top", defaults.shop_discovery_top)),
+        shop_discovery_per_shop=int(data.get("shop_discovery_per_shop", defaults.shop_discovery_per_shop)),
+        quota_reserve=int(data.get("quota_reserve", defaults.quota_reserve)),
+        cold_after_days=int(data.get("cold_after_days", defaults.cold_after_days)),
+        cold_min_saves_per_day=float(data.get("cold_min_saves_per_day", defaults.cold_min_saves_per_day)),
         min_tag_listings=int(data.get("min_tag_listings", defaults.min_tag_listings)),
         max_tags=int(data.get("max_tags", defaults.max_tags)),
         thresholds=thresholds,

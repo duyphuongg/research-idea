@@ -125,7 +125,11 @@ Các keyword bạn theo dõi (hiện: football mom, game day, pickleball, hockey
 
 ### Listing Signals — "Etsy bứt phá" (`/signals`)
 
-Mẫu áo **mới đăng (≤ 30 ngày)** của shop Mỹ đang tăng lượt xem/lượt lưu nhanh, theo dõi mỗi ngày đến 45 ngày tuổi.
+Mẫu áo **mới đăng (≤ 45 ngày)** của shop Mỹ đang tăng lượt lưu nhanh, theo dõi đến 60 ngày tuổi.
+
+- **Nguồn mẫu** (từ 03/12/2026): (1) các từ khoá tìm kiếm trên Etsy và (2) **mẫu mới của ~600 shop bán chạy nhất + shop đang theo dõi** (tối đa 60 mẫu/shop mỗi lần quét). Trước đó chỉ có (1), và mỗi từ khoá chỉ thấy vài phút đăng bài gần nhất — app bỏ sót phần lớn mẫu mới (so với podtrends: thấy 2/13 mẫu top).
+- Mẫu **quá 7 ngày tuổi mà < 0,3 lượt lưu/ngày** thì ngừng cập nhật (mẫu nguội); mẫu đang lên luôn được giữ.
+- Tự dừng đọc shop khi Etsy chỉ còn < 800 lượt gọi trong ngày (hạn mức 5.000/ngày). Chỉnh trong `backend/config/listing_signals.yaml`.
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |

@@ -12,9 +12,14 @@ queries:
   - christmas shirt
 seed_query_suffix: shirt        # thêm "<seed> shirt" cho mỗi seed đang theo dõi
 pages_per_query: 3              # 100 listing / trang, sắp theo ngày tạo
-max_age_days: 30                # chỉ nhận listing đăng trong 30 ngày
-track_days: 45                  # ngừng cập nhật sau 45 ngày tuổi
-max_tracked: 20000
+max_age_days: 45                # chỉ nhận listing đăng trong 45 ngày
+track_days: 60                  # ngừng cập nhật sau 60 ngày tuổi
+max_tracked: 50000
+shop_discovery_top: 600       # mỗi lần quét đọc thêm mẫu mới của 600 shop bán chạy nhất (+ shop đang theo dõi)
+shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ max_age_days) mỗi shop
+cold_after_days: 7            # mẫu quá 7 ngày tuổi chỉ được cập nhật tiếp nếu …
+cold_min_saves_per_day: 0.3   # … có ≥ 0,3 lượt lưu mỗi ngày tuổi (mẫu đang lên luôn được giữ)
+quota_reserve: 800            # dừng đọc shop khi Etsy chỉ còn < 800 lượt gọi trong ngày (hạn mức 5.000/ngày)
 min_tag_listings: 2             # tag phải có ở >= 2 listing bứt phá
 max_tags: 50
 thresholds:
