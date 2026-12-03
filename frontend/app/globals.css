@@ -2,25 +2,27 @@
 
 /* Press Room design tokens — see docs/superpowers/specs/2026-10-07-ui-redesign.md */
 @theme {
-  --color-paper: #eef1f4;
+  --color-paper: #f3f5f7;
   --color-sheet: #ffffff;
-  --color-ink: #15171e;
-  --color-ink-2: #5b6170;
-  --color-rule: #d5dae1;
-  --color-cyan: #0096b7;
+  --color-ink: #16181d;
+  --color-ink-2: #5e6472;
+  --color-rule: #dde1e7;
+  --color-cyan: #0a7fa6;
   --color-magenta: #c8246e;
   --color-yellow: #e3a600;
   --color-go: #1f8a5b;
   --color-stop: #c8371d;
 
-  --shadow-card: 0 1px 0 #d5dae1;
+  --shadow-card: 0 1px 0 #dde1e7;
 }
 
 /* Font families come from next/font CSS variables set on <html>. */
 @theme inline {
   --font-display: var(--font-archivo), "Arial Narrow", system-ui, sans-serif;
   --font-sans: var(--font-be-vietnam), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+  /* Numbers use the body face with tabular figures (see .font-mono below); real monospace is only for code. */
+  --font-mono: var(--font-be-vietnam), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-code: var(--font-plex-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
 
 /* Archivo width axis: 112 for titles, 125 for the logo / labels. */
@@ -31,15 +33,12 @@
   font-stretch: 125%;
 }
 
-/* Garment-label eyebrow: Archivo, 11px, UPPERCASE, tracked. */
+/* Small label: sentence case, the body face, one weight up — readable, not shouty. */
 @utility eyebrow {
-  font-family: var(--font-display);
-  font-stretch: 112%;
-  font-weight: 700;
-  font-size: 11px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 12px;
   line-height: 16px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 
 @layer base {
@@ -53,6 +52,10 @@
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
+  }
+  code,
+  kbd {
+    font-family: var(--font-code);
   }
   ::selection {
     background-color: color-mix(in srgb, var(--color-cyan) 25%, transparent);

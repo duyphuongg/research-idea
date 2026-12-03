@@ -16,3 +16,5 @@ export { default as Select } from "./Select";
 export { default as SourceChip } from "./SourceChip";
 export { default as StatusBadge, PHASE_BADGE, SCAN_BADGE, SIGNAL_BADGE } from "./StatusBadge";
 export { default as Tabs, type TabItem } from "./Tabs";
+export { default as ActionMenu, type ActionItem } from "./ActionMenu";
+export { default as Hint } from "./Hint";

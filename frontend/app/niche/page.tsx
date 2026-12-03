@@ -171,7 +171,6 @@ function NicheView() {
   return (
     <div>
       <PageHeader
-        eyebrow="Phân tích ngách"
         title={keyword || "Phân tích ngách"}
         description="Cạnh tranh, giá, tag hay dùng và bộ 13 tag gợi ý — dựa trên sản phẩm Etsy (shop US) 30 ngày gần nhất."
         actions={

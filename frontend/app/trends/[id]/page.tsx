@@ -91,7 +91,7 @@ export default function TrendDetailPage() {
           ← Trend Radar
         </Link>
         <PageHeader
-          eyebrow={<>Trend Radar · Chi tiết keyword</>}
+          back={{ href: "/", label: "Từ khoá đang lên" }}
           title={detail.keyword}
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">

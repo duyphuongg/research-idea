@@ -21,7 +21,7 @@ import {
   SourceChip,
 } from "@/components/ui";
 import { ApiError, api, type TrendPage, type TrendQuery, type TrendSort } from "@/lib/api";
-import { SOURCE_LABEL, formatInt, formatNumber } from "@/lib/format";
+import { formatDay, formatInt, formatNumber, SOURCE_LABEL } from "@/lib/format";
 
 type Result = { key: string; data?: TrendPage; error?: string };
 
@@ -70,8 +70,8 @@ export default function TrendRadarPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={<>Trend Radar{dataDate && <> · <span className="font-mono">{dataDate}</span></>}</>}
-        title="Ngách đang lên"
+        meta={dataDate && <>Dữ liệu ngày {formatDay(dataDate)}</>}
+        title="Từ khoá đang lên"
         description="Chọn ngách để theo dõi và lên thiết kế — xếp theo điểm thị trường Mỹ."
       />
       <SourceHealthBanner />

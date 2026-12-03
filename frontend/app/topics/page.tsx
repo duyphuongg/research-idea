@@ -8,7 +8,7 @@ import Sparkline from "@/components/Sparkline";
 import { TAG_CHIP } from "@/components/SignalCard";
 import { Button, Checkbox, Delta, EmptyState, HalftoneMeter, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { ApiError, api, type Topic, type TopicPage } from "@/lib/api";
-import { formatNumber } from "@/lib/format";
+import { formatDay, formatNumber } from "@/lib/format";
 
 type Scope = "all" | "new";
 type Sort = "score" | "growth";
@@ -92,13 +92,8 @@ function TopicsView() {
   return (
     <div>
       <PageHeader
-        eyebrow={
-          <>
-            Ngách mới nổi
-            {data?.date && <span className="font-mono">· {data.date}</span>}
-          </>
-        }
-        title="Ngách đang được lưu nhiều lên"
+        meta={data?.date && <>Dữ liệu ngày {formatDay(data.date)}</>}
+        title="Ngách mới nổi"
         description="Listing Etsy cùng chủ đề, gom theo tag. Ngách tăng đều ở nhiều shop là lúc nên làm design — trước khi đông."
       />
 

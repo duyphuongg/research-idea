@@ -13,10 +13,10 @@ export const SCAN_BADGE: Record<ScanStatus, Spec> = {
 };
 
 export const SIGNAL_BADGE: Record<SignalStatus, Spec> = {
-  super_breakout: { tone: "ink", fill: "solid", label: "Super Breakout" },
-  steady_grower: { tone: "go", fill: "tint", label: "Steady Grower" },
-  graduated: { tone: "cyan", fill: "tint", label: "Graduated" },
-  calibrating: { tone: "yellow", fill: "tint", label: "Calibrating" },
+  super_breakout: { tone: "ink", fill: "solid", label: "Bứt phá mạnh" },
+  steady_grower: { tone: "go", fill: "tint", label: "Tăng đều" },
+  graduated: { tone: "cyan", fill: "tint", label: "Đã chín" },
+  calibrating: { tone: "yellow", fill: "tint", label: "Đang đo" },
   normal: { tone: "muted", fill: "tint", label: "Bình thường" },
   gone: { tone: "muted", fill: "tint", label: "Đã gỡ", strike: true },
 };

@@ -84,13 +84,8 @@ function ProductsView() {
     <div>
       <SourceHealthBanner />
       <PageHeader
-        eyebrow={
-          <>
-            Bán chạy
-            {result?.data && <span className="font-mono">· {total} sản phẩm</span>}
-          </>
-        }
-        title="Best Sellers"
+        meta={result?.data && <>{total} sản phẩm</>}
+        title="Bán chạy"
         description="Sản phẩm bán chạy theo keyword trên Etsy, xếp theo mức tăng gần đây."
       />
 

@@ -7,10 +7,10 @@ import type { SignalItem, SignalStatus } from "@/lib/api";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const STATUS_LABEL: Record<SignalStatus, string> = {
-  super_breakout: "Super Breakout",
-  steady_grower: "Steady Grower",
-  graduated: "Graduated",
-  calibrating: "Calibrating",
+  super_breakout: "Bứt phá mạnh",
+  steady_grower: "Tăng đều",
+  graduated: "Đã chín",
+  calibrating: "Đang đo",
   normal: "Bình thường",
   gone: "Đã gỡ",
 };
@@ -130,10 +130,10 @@ export default function SignalCard({ item }: { item: SignalItem }) {
         </p>
         <WorkStatus kind="product" id={item.product_id} title={item.title} />
         <div className="grid grid-cols-3 gap-2 border-t border-rule pt-2">
-          <SpecCell label="Views" value={formatNumber(item.views)} sub={<PerDay delta={item.delta_views} />} />
+          <SpecCell label="Lượt xem" value={formatNumber(item.views)} sub={<PerDay delta={item.delta_views} />} />
           <SpecCell label="Lưu" value={formatNumber(item.saves)} sub={<PerDay delta={item.delta_saves} />} />
           <SpecCell
-            label="DSR"
+            label="Tỉ lệ lưu"
             value={formatDsr(item.dsr)}
             sub={
               item.dsr !== null ? (

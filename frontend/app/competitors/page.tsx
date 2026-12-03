@@ -94,8 +94,7 @@ function CompetitorsView() {
   return (
     <div>
       <PageHeader
-        eyebrow="Đối thủ Shopify"
-        title="Shop Shopify đang ra mẫu gì"
+        title="Đối thủ Shopify"
         description="Thêm shop POD chạy Shopify của đối thủ. Mỗi lần quét (8:00 và 20:00), app đọc danh sách sản phẩm công khai của shop và đánh dấu mẫu mới đăng."
       />
 

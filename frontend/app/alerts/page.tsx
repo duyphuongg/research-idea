@@ -97,7 +97,6 @@ export default function AlertsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Tin mới"
         title="Tin mới"
         description="Phát hiện sau mỗi lần quét (8:00 và 20:00): ngách bứt phá, Etsy bứt phá, sản phẩm hot, shop tăng tốc."
       />

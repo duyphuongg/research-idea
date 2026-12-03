@@ -5,6 +5,7 @@ import WatchCard from "@/components/WatchCard";
 import WatchedShops from "@/components/WatchedShops";
 import { Button, EmptyState, Notice, PageHeader } from "@/components/ui";
 import { ApiError, api, type WatchItem, type WatchPage } from "@/lib/api";
+import { formatDay } from "@/lib/format";
 
 export default function WatchlistPage() {
   const [data, setData] = useState<WatchPage | null>(null);
@@ -56,8 +57,8 @@ export default function WatchlistPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={<>Watchlist{data?.date && <span className="font-mono">· {data.date}</span>}</>}
-        title="Ngách đang theo dõi"
+        meta={data?.date && <>Dữ liệu ngày {formatDay(data.date)}</>}
+        title="Watchlist"
         description="Mỗi keyword: ngách con tìm được và mẫu Etsy đang bứt phá. Thêm keyword để app quét thêm ngách."
         actions={
           <form onSubmit={add} className="flex gap-2">

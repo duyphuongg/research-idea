@@ -15,7 +15,7 @@ import {
   type ShopQuery,
   type ShopSort,
 } from "@/lib/api";
-import { formatInt } from "@/lib/format";
+import { formatDay, formatInt } from "@/lib/format";
 
 const PAGE_SIZE = 50;
 
@@ -203,8 +203,8 @@ function ShopsView() {
   return (
     <div>
       <PageHeader
-        eyebrow={<>Shop Explorer{data?.latest_date && <span className="font-mono">· {data.latest_date}</span>}</>}
-        title="Shop đang ra đơn"
+        meta={data?.latest_date && <>Dữ liệu ngày {formatDay(data.latest_date)}</>}
+        title="Shop Etsy"
         description="Shop Etsy ở Mỹ app đang thấy, xếp theo số đơn bán thêm. Số đơn tính từ tổng đơn của shop chụp mỗi ngày."
       />
 

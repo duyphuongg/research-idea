@@ -60,8 +60,8 @@ export default function CalendarPageView() {
   return (
     <div>
       <PageHeader
-        eyebrow={`Lịch mùa vụ${page ? ` · ${shortDate(page.today)}` : ""}`}
-        title="Lịch mùa vụ (Mỹ)"
+        title="Lịch mùa vụ"
+        meta={page && <>Hôm nay ở Mỹ: {shortDate(page.today)}</>}
         description={
           <>
             Mốc tính lùi từ ngày sự kiện: thiết kế −8 tuần, lên sản phẩm −6 tuần, đẩy mạnh −4 tuần, hạn chót đặt hàng −

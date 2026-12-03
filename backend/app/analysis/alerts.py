@@ -43,7 +43,7 @@ def load_alerts_config() -> AlertsConfig:
     return AlertsConfig(**kwargs)
 
 
-LISTING_LABEL = {"super_breakout": "Super Breakout", "steady_grower": "Steady Grower"}
+LISTING_LABEL = {"super_breakout": "Bứt phá mạnh", "steady_grower": "Tăng đều"}
 METRIC_LABEL = {"reviews": "reviews", "favorites": "lượt lưu", "views": "lượt xem"}
 # Telegram order: super breakout, niche, steady grower, shop, hot product (unknown kinds last)
 KIND_RANK = {("listing", 2): 0, ("niche", 1): 2, ("topic", 1): 2, ("listing", 1): 3, ("shop", 1): 4, ("shopify", 1): 4, ("hot_product", 1): 5}
@@ -154,7 +154,7 @@ def listing_candidates(rows: Iterable[ListingRow]) -> list[AlertCandidate]:
         if r.delta_saves is not None:
             parts.append(f"+{r.delta_saves:.0f} lượt lưu/ngày")
         if r.dsr is not None:
-            parts.append(f"DSR {r.dsr * 100:.0f}%")
+            parts.append(f"tỉ lệ lưu {r.dsr * 100:.0f}%")
         out.append(AlertCandidate(
             kind="listing", subject_id=r.product_id, level=level, priority=r.delta_saves or 0.0,
             title=r.title, reason=" · ".join(parts), image_url=r.image_url, link=r.link,

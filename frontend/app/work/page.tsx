@@ -22,7 +22,6 @@ export default function WorkPage() {
   return (
     <div>
       <PageHeader
-        eyebrow="Việc của tôi"
         title="Việc của tôi"
         description="Ngách và mẫu bạn đã đánh dấu. Ngách/mẫu “Đã đăng” hoặc “Bỏ qua” sẽ không còn báo trong Tin mới."
       />

@@ -8,7 +8,7 @@ import ProductCard from "@/components/ProductCard";
 import { Pace, SalesDelta, ShopIcon, WatchToggle, formatRating, formatSpl, formatUsdShort } from "@/components/ShopBits";
 import { Card, EmptyState, Notice, PageHeader, Section } from "@/components/ui";
 import { ApiError, api, type ShopDetail } from "@/lib/api";
-import { formatInt } from "@/lib/format";
+import { formatDay, formatInt } from "@/lib/format";
 
 type Loaded = { id: number; detail?: ShopDetail; error?: string };
 
@@ -90,11 +90,8 @@ export default function ShopDetailPage() {
           ← Shop Explorer
         </Link>
         <PageHeader
-          eyebrow={
-            <>
-              Shop Explorer<span className="font-mono">· {shop.last_seen}</span>
-            </>
-          }
+          back={{ href: "/shops", label: "Shop Etsy" }}
+          meta={<>Thấy lần cuối {formatDay(shop.last_seen)}</>}
           title={
             <span className="flex min-w-0 items-center gap-3">
               <ShopIcon shop={shop} size={44} />

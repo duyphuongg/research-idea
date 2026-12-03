@@ -22,9 +22,9 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Tìm ý tưởng",
     items: [
-      { href: "/", label: "Trend Radar" },
+      { href: "/", label: "Từ khoá đang lên" },
       { href: "/topics", label: "Ngách mới nổi" },
-      { href: "/signals", label: "Listing Signals" },
+      { href: "/signals", label: "Mẫu Etsy đang lên" },
       { href: "/products", label: "Bán chạy" },
       { href: "/calendar", label: "Lịch mùa vụ" },
     ],

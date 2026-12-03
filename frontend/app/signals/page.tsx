@@ -5,15 +5,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
 import { Button, ButtonLink, EmptyState, InkDot, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { api, type SignalPage, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
+import { formatDay } from "@/lib/format";
 
 const PAGE_SIZE = 60;
 
 const TABS: { value: NonNullable<SignalQuery["status"]>; label: string }[] = [
   { value: "signals", label: "Tất cả tín hiệu" },
-  { value: "super_breakout", label: "Super Breakout" },
-  { value: "steady_grower", label: "Steady Grower" },
-  { value: "graduated", label: "Graduated" },
-  { value: "calibrating", label: "Calibrating" },
+  { value: "super_breakout", label: "Bứt phá mạnh" },
+  { value: "steady_grower", label: "Tăng đều" },
+  { value: "graduated", label: "Đã chín" },
+  { value: "calibrating", label: "Đang đo" },
   { value: "all", label: "Tất cả" },
 ];
 
@@ -27,7 +28,7 @@ const AGES: { value: number | undefined; label: string }[] = [
 const SORTS: { value: SignalSort; label: string }[] = [
   { value: "delta_saves", label: "Δ lượt lưu" },
   { value: "momentum", label: "Tăng đều (trừ spike)" },
-  { value: "dsr", label: "DSR" },
+  { value: "dsr", label: "Tỉ lệ lưu" },
   { value: "delta_views", label: "Δ lượt xem" },
   { value: "newest", label: "Mới nhất" },
 ];
@@ -102,8 +103,8 @@ function SignalsView() {
   return (
     <div>
       <PageHeader
-        eyebrow={<>Listing Signals{updatedOn && <span className="font-mono">· {updatedOn}</span>}</>}
-        title="Etsy bứt phá"
+        meta={updatedOn && <>Dữ liệu ngày {formatDay(updatedOn)}</>}
+        title="Mẫu Etsy đang lên"
         description="Mẫu áo mới (≤ 30 ngày) của shop ở Mỹ đang tăng lượt xem / lượt lưu nhanh."
         actions={
           <>
@@ -165,7 +166,7 @@ function SignalsView() {
       <p className="mb-5 flex items-start gap-2 text-xs leading-5 text-ink-2">
         <InkDot ink="cyan" size={7} className="mt-1.5" />
         <span>
-          Listing áo mới (≤ 30 ngày) của shop ở Mỹ, cập nhật hằng ngày. Lượt lưu = favorites; DSR = lượt lưu mới / lượt
+          Listing áo mới (≤ 30 ngày) của shop ở Mỹ, cập nhật hằng ngày. Lượt lưu = favorites; tỉ lệ lưu = lượt lưu mới / lượt
           xem mới. Cần ≥ 2 lần quét để có tín hiệu. Lượt xem / lượt lưu là chỉ số ước tính (proxy), không phải doanh số
           thật.
         </span>
@@ -189,7 +190,7 @@ function SignalsView() {
             action={
               query.status !== "calibrating" ? (
                 <Button variant="secondary" size="sm" onClick={() => update({ status: "calibrating" })}>
-                  Xem tab Calibrating
+                  Xem tab Đang đo
                 </Button>
               ) : undefined
             }

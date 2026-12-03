@@ -67,3 +67,10 @@ export function formatNumber(n: number | null): string {
 export function formatInt(n: number | null): string {
   return n === null ? "—" : Math.round(n).toLocaleString("en-US");
 }
+
+/** "2026-12-03" → "03/12/2026"; accepts a date or a datetime string. */
+export function formatDay(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return y && m && d ? `${d}/${m}/${y}` : iso;
+}

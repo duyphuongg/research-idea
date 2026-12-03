@@ -62,7 +62,6 @@ export default function DesignPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        eyebrow="Design system · Press Room"
         title="Bảng mẫu in"
         description="Mọi token và component dùng chung. Trang này không nằm trong menu."
         actions={

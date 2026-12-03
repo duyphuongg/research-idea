@@ -5,7 +5,7 @@ import type { Product } from "@/lib/api";
 import { PRODUCT_TYPE_LABEL, formatNumber, formatPrice, timeAgo } from "@/lib/format";
 import { CARD_CLASS, CardImage, LicensedTag, PerDay, SpecCell, TAG_CHIP } from "./SignalCard";
 
-const METRIC_LABEL = { reviews: "Reviews", views: "Views", favorites: "Lưu" } as const;
+const METRIC_LABEL = { reviews: "Đánh giá", views: "Lượt xem", favorites: "Lưu" } as const;
 
 export default function ProductCard({ product }: { product: Product }) {
   const metric =

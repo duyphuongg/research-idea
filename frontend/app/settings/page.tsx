@@ -64,7 +64,7 @@ export default function SettingsPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Cài đặt" title="Cài đặt" description="Watchlist, nguồn dữ liệu và lịch quét." />
+      <PageHeader title="Cài đặt" description="Watchlist, nguồn dữ liệu và lịch quét." />
       {message && <Notice className="mb-5">{message}</Notice>}
 
       <div className="space-y-6">
