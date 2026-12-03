@@ -8,9 +8,10 @@ Telegram messages and `backend/config/*.yaml` comments are Vietnamese; code, com
 - `backend/` — FastAPI + SQLAlchemy 2 + Alembic, SQLite at `backend/data/radar.db` (real, ~100MB, gitignored).
   - `app/analysis/` pure logic (scoring, signals, momentum, topics, IP check) — unit-tested without a DB.
   - `app/services/` DB queries + composition; `app/pipeline/` scans and jobs; `app/api/` routers; `app/notify/` Telegram.
-  - `config/*.yaml` user-tunable thresholds (alerts, listing signals, topics, IP terms, events). Prefer adding a
+  - `config/*.yaml` user-tunable thresholds (alerts incl. the Telegram on/off switch, listing signals, topics, Shopify, IP terms). Prefer adding a
     knob there over hard-coding a number.
-  - `scripts/` entry points run by launchd (daily scan 08:00/20:00, hourly NFL moments, events, morning brief).
+  - `scripts/` entry points run by launchd (daily scan 08:00/20:00, which also sends the morning brief).
+  - NFL / sports-event features and the team/player IP lists were removed on 2026-12-03; don't bring them back.
 - `frontend/` — Next.js 16 + React 19 + Tailwind 4. Read `frontend/AGENTS.md`: this Next version differs from what
   you know. "Press Room" design system: tokens in `app/globals.css`, primitives in `components/ui/`.
 - `docs/superpowers/specs/` — one design doc per feature (`YYYY-MM-DD-<topic>-design.md`), written before coding.

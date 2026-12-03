@@ -3,9 +3,6 @@ import type { IpHit, IpLevel } from "@/lib/api";
 /** Vietnamese label for each IP term category from the backend. */
 export const IP_CATEGORY_LABEL: Record<string, string> = {
   league: "giải/sự kiện",
-  team: "đội",
-  team_nickname: "tên đội",
-  player: "cầu thủ",
   brand: "thương hiệu",
   character: "nhân vật",
   celebrity: "người nổi tiếng",
@@ -16,7 +13,7 @@ export function ipCategoryLabel(category: string): string {
   return IP_CATEGORY_LABEL[category] ?? category;
 }
 
-/** "nfl (giải/sự kiện), cowboys (tên đội)" */
+/** "nfl (giải/sự kiện), disney (thương hiệu)" */
 export function formatIpHits(hits: IpHit[]): string {
   return hits.map((h) => `${h.term} (${ipCategoryLabel(h.category)})`).join(", ");
 }

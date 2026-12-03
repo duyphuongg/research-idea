@@ -1,6 +1,5 @@
 # Danh sách kiểm tra rủi ro sở hữu trí tuệ (khớp nguyên cụm từ, không phân biệt hoa thường, số ít/số nhiều).
 # Đỏ = thương hiệu/tên riêng đã đăng ký → đừng in. Vàng = có thể đã đăng ký → tra USPTO trước khi dùng.
-# Tự động thêm: tên đội NFL/MLB/NBA/NHL (ESPN) và tên cầu thủ NFL.
 red:
   league: [nfl, nba, mlb, nhl, ncaa, wnba, mls, super bowl, world series, stanley cup, nba finals, march madness,
            final four, sweet sixteen, elite eight, pro bowl, monday night football, sunday night football,
@@ -34,14 +33,3 @@ yellow:
            keep calm and carry on, life is good, salt life, hang loose, yeehaw, git r done, boy mom, dog mom,
            girl dad, mama bear, nacho average, eat sleep repeat, cool aunt, its giving, hot girl summer,
            the eras tour, eras tour, rizz, kelce bowl, tush push, philly special, hail mary, griddy]
-# Tên đội là từ tiếng Anh thông dụng (cowboys, eagles, patriots…): không báo khi đứng một mình,
-# vẫn báo đỏ khi đi kèm thành phố ("dallas cowboys"). Tên đội đặc trưng (yankees, lakers…) đứng một mình → vàng.
-generic_nicknames: [heat, magic, thunder, lightning, wild, stars, kings, jazz, suns, sun, sky, spurs, nets, bulls,
-                    bears, lions, giants, jets, rams, saints, chiefs, cardinals, rangers, royals, angels, pirates,
-                    twins, reds, athletics, mariners, padres, brewers, tigers, rays, guardians, blues, sharks, flames,
-                    ducks, predators, panthers, jaguars, eagles, falcons, ravens, bills, dolphins, texans, colts,
-                    titans, browns, vikings, commanders, chargers, broncos, raiders, cowboys, patriots, buccaneers,
-                    hurricanes, islanders, capitals, penguins, flyers, avalanche, kraken, senators, sabres, hornets,
-                    pistons, pacers, bucks, cavaliers, hawks, wizards, grizzlies, pelicans, rockets, mavericks,
-                    warriors, clippers, nuggets, orioles, blue jays, marlins, nationals, cubs, braves, diamondbacks,
-                    mammoth, wings, fever, mercury, mystics, dream, lynx, storm, aces, liberty, sparks, valkyries]

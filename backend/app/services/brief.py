@@ -13,11 +13,10 @@ from app.analysis.alerts import AlertsConfig, load_alerts_config
 from app.analysis.us_calendar import PHASE_LABEL, load_calendar, milestones, occurrences, phase
 from app.config import Settings
 from app.db import utcnow
-from app.models import Alert, Keyword, KeywordScore, NflMoment, WorkItem
+from app.models import Alert, Keyword, KeywordScore, WorkItem
 from app.notify.telegram import TelegramError, in_quiet_hours, send_text, telegram_enabled
 from app.services.ip import ip_index
 from app.services.niche import opportunity  # the same "Cơ hội" as the Trend Radar sort
-from app.services.nfl import standouts
 from app.services.work import DONE, describe
 from app.settings_store import get_setting, set_setting
 
@@ -28,8 +27,6 @@ ACTIVE_PHASES = ("design", "launch", "push")
 ORDER_SOON_DAYS = 10
 MAX_EVENTS, MAX_OPPORTUNITIES = 2, 3
 STALE_DESIGN_DAYS, STALE_IDEA_DAYS = 5, 7
-NFL_MIN_POTENTIAL = 85
-NFL_FRESH_DAYS = 8
 
 
 def _esc(text: str) -> str:
@@ -88,20 +85,6 @@ def _opportunities(session: Session, app_url: str | None) -> list[str]:
     return ["🎯 <b>Ngách nên làm</b>", *lines] if lines else []
 
 
-def _nfl(session: Session, now: datetime, app_url: str | None) -> list[str]:
-    lines = []
-    page = standouts(session, today=now.date())
-    top = page["items"][0] if page["items"] else None
-    if top and top["potential"] >= NFL_MIN_POTENTIAL:
-        lines.append(f"• Tuần {page['week']}: {_esc(top['name'])} ({_esc(top['team'] or '')}) — "
-                     f"{_esc('; '.join(line['stat_line'] for line in top['lines']))}, tiềm năng {top['potential']:.0f}")
-    moment = session.scalar(select(NflMoment).where(NflMoment.last_seen >= now - timedelta(hours=24))
-                            .order_by(NflMoment.traffic.desc()).limit(1))
-    if moment is not None:
-        lines.append(f"• Đang hot: {_esc(moment.query)} ({moment.traffic:,}+ lượt tìm)".replace(",", "."))
-    return ["🏈 <b>NFL</b>", *lines] if lines else []
-
-
 def _work(session: Session, now: datetime, app_url: str | None) -> list[str]:
     lines = []
     for status, days, label in (("designing", STALE_DESIGN_DAYS, "đang thiết kế"), ("idea", STALE_IDEA_DAYS, "ý tưởng")):
@@ -118,8 +101,7 @@ def _work(session: Session, now: datetime, app_url: str | None) -> list[str]:
 def build_brief(session: Session, today: date, app_url: str | None, *, now: datetime | None = None) -> str | None:
     """HTML brief, or None when there is nothing worth saying."""
     now = now or utcnow()
-    sections = [_calendar(today), _opportunities(session, app_url), _nfl(session, now, app_url),
-                _work(session, now, app_url)]
+    sections = [_calendar(today), _opportunities(session, app_url), _work(session, now, app_url)]
     if not any(sections):
         return None
     unread = session.scalar(select(func.count()).select_from(Alert).where(Alert.read_at.is_(None))) or 0

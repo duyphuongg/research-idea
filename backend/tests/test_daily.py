@@ -62,11 +62,10 @@ async def test_no_enabled_sources_returns_empty(session_factory, settings):
     assert result == []
 
 
-def test_hours_since_last_scan_ignores_hourly_moments(session_factory):
+def test_hours_since_last_scan(session_factory):
     now = utcnow()
     with session_factory() as s:
         assert hours_since_last_scan(s, now=now) is None
         s.add(ScanRun(source="etsy", status="ok", started_at=now - timedelta(hours=30)))
-        s.add(ScanRun(source="nfl_moments", status="ok", started_at=now - timedelta(hours=1)))
         s.commit()
         assert round(hours_since_last_scan(s, now=now)) == 30

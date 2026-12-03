@@ -7,11 +7,11 @@ def _settings(key="k"):
 
 
 def test_no_etsy_key_leaves_keyless_jobs():
-    assert [j.name for j in build_jobs(_settings(""), {})] == ["nfl", "shopify"]
+    assert [j.name for j in build_jobs(_settings(""), {})] == ["shopify"]
 
 
 def test_override_disables_job():
-    assert [j.name for j in build_jobs(_settings(), {"etsy_signals": False})] == ["etsy_counts", "nfl", "shopify"]
+    assert [j.name for j in build_jobs(_settings(), {"etsy_signals": False})] == ["etsy_counts", "shopify"]
 
 
 def test_only_other_source_excludes_job():
@@ -23,4 +23,4 @@ def test_only_etsy_signals_selects_job():
 
 
 def test_no_filter_returns_job():
-    assert [j.name for j in build_jobs(_settings(), {}, None)] == ["etsy_signals", "etsy_counts", "nfl", "shopify"]
+    assert [j.name for j in build_jobs(_settings(), {}, None)] == ["etsy_signals", "etsy_counts", "shopify"]

@@ -1,6 +1,6 @@
 # POD Trend Radar — Hướng dẫn sử dụng
 
-Cập nhật: 12/11/2026
+Cập nhật: 03/12/2026
 
 POD Trend Radar tìm ngách áo (t-shirt, sweatshirt, hoodie) đang lên ở thị trường Mỹ, mẫu Etsy đang bứt phá và shop đang ra đơn, rồi báo về Telegram. App chạy trên máy Mac, tự quét 2 lần/ngày lúc **8:00** và **20:00**.
 
@@ -51,7 +51,7 @@ Mac phải bật và không ngủ thì điện thoại mới vào được app. 
 Menu trái chia 3 nhóm theo việc bạn đang làm:
 
 - **Hôm nay** — Tin mới, Việc của tôi, Watchlist: việc cần xem/xử lý trong ngày.
-- **Tìm ý tưởng** — Trend Radar, Ngách mới nổi, Listing Signals, Bán chạy, NFL tuần này, Lịch mùa vụ: nơi ý tưởng xuất hiện.
+- **Tìm ý tưởng** — Trend Radar, Ngách mới nổi, Listing Signals, Bán chạy, Lịch mùa vụ: nơi ý tưởng xuất hiện.
 - **Nghiên cứu sâu** — Phân tích ngách, Shop Etsy, Đối thủ Shopify: đào kỹ một ngách hay một shop trước khi làm design.
 
 **Cài đặt** và khối **"Bản in hôm nay"** nằm ở đáy menu.
@@ -104,31 +104,9 @@ Nhập một keyword (hoặc bấm chip Watchlist) để xem trong một trang:
 - **Bộ 13 tag**: 13 tag tốt nhất (≤ 20 ký tự, bỏ trùng số ít/số nhiều, ưu tiên tag của hàng bứt phá). Nút **Copy tag** (`a, b, c`) và **Copy #hashtag** (cho TikTok).
 - **Cụm từ cho tiêu đề**: các cụm nhiều từ nên có trong tiêu đề sản phẩm.
 - **Kiểm tra thương hiệu**: mỗi tag có nhãn 🔴 Thương hiệu (đừng dùng) hoặc 🟡 Cần kiểm tra. Bộ 13 tag và cụm từ tiêu đề **tự loại tag 🔴** (hiện danh sách đã loại). Ô **Kiểm tra câu chữ**: dán câu định in (mỗi dòng 1 câu) → app báo rủi ro.
-  - App so với danh sách trong máy: tên giải/sự kiện (NFL, Super Bowl, World Series…), tên đội NFL/MLB/NBA/NHL (tự cập nhật hằng tuần từ ESPN; tên đầy đủ "Dallas Cowboys" = 🔴, tên đội đặc trưng đứng một mình "Yankees" = 🟡, tên là từ thông dụng "cowboys" = không báo), tên cầu thủ NFL (kể cả gọi tắt "cd lamb"), thương hiệu/nhân vật/người nổi tiếng/khẩu hiệu phổ biến.
+  - App so với danh sách tự nhập trong `backend/config/ip_terms.yaml`: tên giải/sự kiện (NFL, Super Bowl, World Series…), thương hiệu, nhân vật, người nổi tiếng, khẩu hiệu phổ biến. Tên đội và tên cầu thủ **không còn** được kiểm tra tự động (gỡ 03/12/2026) — muốn cảnh báo tên nào thì thêm vào file này.
   - USPTO không có API tra cứu miễn phí nên đây **không thay thế** tra cứu chính thức — dùng link **Tra thêm trên USPTO** cho câu quan trọng. Thêm/bớt từ trong `backend/config/ip_terms.yaml`.
 - "Hàng bứt phá" ở đây gồm Super Breakout, Steady Grower và Graduated.
-
-### NFL tuần này (`/nfl`)
-
-Cầu thủ chơi nổi bật nhất trong tuần NFL, xếp theo **tiềm năng làm áo**. Dữ liệu từ ESPN, lấy ở mỗi lần quét (tuần hiện tại + tuần trước, chỉ trận đã kết thúc).
-
-- Mỗi trận lấy 3 cầu thủ dẫn đầu: **Chuyền** (QB), **Chạy**, **Bắt bóng**. **Điểm** kiểu fantasy: chuyền yard/25 + 4/TD − 2/INT; chạy yard/10 + 6/TD; bắt bóng yard/10 + 6/TD + 0,5/lần bắt.
-- **Tiềm năng 0–100** = 50% phong độ (xếp hạng điểm trong tuần) + 30% số gợi ý Google về áo cho "<tên> shirt" + 20% số listing Etsy "<tên> shirt" (nhu cầu đã có) + 10 nếu tên đang lên Google xu hướng ngày (🔥 Đang trend).
-- Mặc định hiện tuần gần nhất đã đá đủ (≥ 10 trận); chọn tuần khác ở ô **Tuần**. Sắp xếp theo Tiềm năng / Điểm thi đấu / Etsy listing.
-- Link **ESPN**, **Etsy** (tìm "<tên> shirt"), **Phân tích ngách**.
-- **Khoảnh khắc đang hot** (đầu trang): tìm kiếm NFL đang lên top Google Mỹ — tình huống tranh cãi, chấn thương, phát ngôn… App quét Google Trends **mỗi giờ (phút 30)**, nhận ra cầu thủ (kể cả tên gọi tắt như "cd lamb") hoặc đội, kèm lượt tìm, tiêu đề bài báo, số listing Etsy "<khoảnh khắc> shirt".
-- Tin 🗯️ **Khoảnh khắc NFL** (có chuông) khi một khoảnh khắc ≥ 20.000 lượt tìm; tối đa 2 tin/24 giờ, mỗi khoảnh khắc 1 lần (`nfl_moment_min_traffic`, `nfl_moment_max_per_day`). Lịch mỗi giờ: `make install-hourly` / `make uninstall-hourly`; chạy ngay: `make hourly-now`; log `backend/data/logs/hourly.log`.
-- Lịch thi đấu (giờ VN, tới 1/11; sau đó +1 giờ): Thursday Night → sáng thứ Sáu 07:15; Chủ nhật → thứ Hai 00:00–03:25; Sunday Night → thứ Hai 07:20; Monday Night → thứ Ba 07:15. Mùa chính 10/9/2026–12/1/2027, playoffs từ 13/1, Super Bowl tháng 2/2027.
-- Có tin 🏈 Telegram (có chuông) khi cầu thủ đạt tiềm năng ≥ 85 — thường sáng thứ Hai sau các trận Chủ nhật. Ngưỡng: `nfl_min_potential`, `nfl_max_per_week` trong `backend/config/alerts.yaml`.
-- ⚠️ Tên, số áo, hình cầu thủ và logo đội thuộc bản quyền NFL/NFLPA — dùng làm cảm hứng, tránh in trực tiếp.
-
-### Sự kiện lớn (tin 🏆, không có trang riêng)
-
-App kiểm tra ESPN **mỗi giờ (phút 15)** và báo Telegram khi xong một trận chung kết hoặc có đội vô địch: MLB (World Series từng trận; vô địch AL/NL), NBA Finals, NHL Stanley Cup Final, NFL (Super Bowl; vô địch AFC/NFC). Giờ yên lặng 22:00–7:00 vẫn áp dụng: tin giữ lại và gửi lúc 7:15. Tin cũng hiện ở **Tin mới**.
-
-- Thêm/bớt giải và vòng trong `backend/config/events.yaml` (`games: true` = báo từng trận, `false` = chỉ báo khi có đội thắng).
-- Lịch: `make install-events` / `make uninstall-events`; chạy ngay: `make events-now`; log `backend/data/logs/events.log`. Bật/tắt ở **Cài đặt → Sự kiện lớn (mỗi giờ)**.
-- Tên đội, logo và chữ "World Series" là thương hiệu của giải — dùng làm cảm hứng.
 
 ### Việc của tôi (`/work`)
 
@@ -211,17 +189,16 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 | 🚀 Ngách bứt phá | ngách trong Watchlist (hoặc ngách con) điểm ≥ 60 và tăng > 20% | có |
 | 🔥 Etsy bứt phá | listing thành Super Breakout (mọi ngách) | có |
 | 🔥 Etsy bứt phá | listing thành Steady Grower (ngách trong Watchlist) | im lặng |
-| ⭐ Sản phẩm hot | sản phẩm của keyword Watchlist vừa có nhãn 🔥 | im lặng |
+| ⭐ Sản phẩm hot | sản phẩm của keyword Watchlist vừa có nhãn 🔥; tối đa 3 tin/lần quét (tăng nhanh nhất) | im lặng |
 | 🏪 Shop tăng tốc | shop đang theo dõi bán ≥ 30 đơn/7 ngày và ≥ 1,5× tuần trước | im lặng |
 | 🧭 Ngách mới nổi | ngách mới vào top 10 trang Ngách mới nổi, không dính thương hiệu; tối đa 3 tin/lần quét | im lặng |
 | 🛍️ Đối thủ Shopify ra mẫu mới | shop Shopify đang theo dõi có ≥ 3 sản phẩm mới trong 1 lần quét | im lặng |
-| 🏆 Sự kiện lớn | trận chung kết xong (World Series, NBA Finals, Stanley Cup Final, Super Bowl) và đội vô địch — kể cả vô địch AL/NL, AFC/NFC; kiểm tra mỗi giờ | có |
-| 🗯️ Khoảnh khắc NFL | tìm kiếm NFL ≥ 20.000 lượt trên Google Mỹ (quét mỗi giờ); tối đa 2 tin/24 giờ | có |
-| 🏈 Cầu thủ NFL tiềm năng | cầu thủ tuần gần nhất đã đá đủ có tiềm năng làm áo ≥ 85; tối đa 3 cầu thủ/tuần thi đấu, mỗi người 1 lần | có |
 
-**☀️ Hôm nay làm gì** — 1 tin mỗi sáng (lần quét 8:00): dịp lễ sắp tới cần làm/sắp hạn đặt hàng, 3 ngách nên làm (cơ hội cao, chưa đánh dấu Đã đăng/Bỏ qua, không dính thương hiệu), cầu thủ NFL nổi bật + khoảnh khắc hot 24 giờ, việc đang thiết kế ≥ 5 ngày / ý tưởng ≥ 7 ngày chưa cập nhật, số tin chưa đọc. Xem trước: `make brief-now` (gửi luôn: `make brief-now SEND=1`).
+**☀️ Hôm nay làm gì** — 1 tin mỗi sáng (lần quét 8:00): dịp lễ sắp tới cần làm/sắp hạn đặt hàng, 3 ngách nên làm (cơ hội cao, chưa đánh dấu Đã đăng/Bỏ qua, không dính thương hiệu), việc đang thiết kế ≥ 5 ngày / ý tưởng ≥ 7 ngày chưa cập nhật, số tin chưa đọc. Xem trước: `make brief-now` (gửi luôn: `make brief-now SEND=1`).
 
-**Telegram — chống spam**
+**Telegram — đang tạm tắt** (03/12/2026): `telegram_enabled: false` trong `backend/config/alerts.yaml` — không gửi tin sau lần quét, bản tin sáng hay tổng kết tuần; tin vẫn lưu ở trang này. Đổi thành `true` để bật lại (cần token trong `backend/.env`, cài bằng `make telegram-setup`).
+
+**Telegram — chống spam** (khi bật)
 
 - Mỗi lần quét **1 thông báo** (album tối đa 5 ảnh, danh sách trong chú thích, "… và N tin khác").
 - **Giờ yên lặng 22:00–7:00**: tin giữ lại, gửi ở lần quét sáng.
@@ -243,7 +220,7 @@ Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 1
 ### Cài đặt (`/settings`)
 
 - **Watchlist keyword**: danh sách hiện tại, bấm để mở trang chi tiết, xóa keyword (thêm keyword ở trang Watchlist).
-- **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Etsy bứt phá, Etsy đếm cạnh tranh, NFL (ESPN)), trạng thái lần quét gần nhất. Nút **Quét ngay**.
+- **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Etsy bứt phá, Etsy đếm cạnh tranh, Đối thủ Shopify), trạng thái lần quét gần nhất. Nút **Quét ngay**.
 - **Lịch sử quét**: từng lần quét, nguồn, số bản ghi, lỗi (nếu có).
 
 Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví dụ "8 nguồn ổn · 2 giờ trước"); bấm để xem từng nguồn quét lần cuối khi nào. Chữ **vàng** = có nguồn lỗi hoặc chưa cài — khi đó khối tự mở ra.
@@ -256,8 +233,7 @@ Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví d�
 | --- | --- |
 | `backend/.env` | Etsy API key, Telegram token/chat, địa chỉ app, thư mục sao lưu (không chia sẻ file này) |
 | `backend/config/ip_terms.yaml` | Danh sách thương hiệu/tên riêng cho kiểm tra rủi ro |
-| `backend/config/events.yaml` | Các giải/vòng chung kết được báo 🏆 |
-| `backend/config/alerts.yaml` | Ngưỡng tin, số tin mỗi thông báo, giờ yên lặng |
+| `backend/config/alerts.yaml` | Bật/tắt Telegram, ngưỡng tin, số tin mỗi thông báo, giờ yên lặng |
 | `backend/config/listing_signals.yaml` | Truy vấn Etsy bứt phá, ngưỡng Super Breakout / Steady Grower, phạt spike (`momentum:`) |
 | `backend/config/shopify.yaml` | Đối thủ Shopify: số trang đọc, tốc độ gọi, số mẫu mới để báo 🛍️ |
 | `backend/config/topics.yaml` | Ngách mới nổi: số listing/shop tối thiểu, mức gộp, từ chung bị bỏ, tin 🧭 |

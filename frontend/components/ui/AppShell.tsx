@@ -26,7 +26,6 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/topics", label: "Ngách mới nổi" },
       { href: "/signals", label: "Listing Signals" },
       { href: "/products", label: "Bán chạy" },
-      { href: "/nfl", label: "NFL tuần này" },
       { href: "/calendar", label: "Lịch mùa vụ" },
     ],
   },

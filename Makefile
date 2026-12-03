@@ -1,4 +1,4 @@
-.PHONY: install migrate restart dev-backend dev-frontend test smoke rescore scan-now backup install-daily uninstall-daily daily-status install-autostart uninstall-autostart up down telegram-setup digest-now install-hourly uninstall-hourly hourly-now install-events uninstall-events events-now brief-now
+.PHONY: install migrate restart dev-backend dev-frontend test smoke rescore scan-now backup install-daily uninstall-daily daily-status install-autostart uninstall-autostart up down telegram-setup digest-now brief-now
 
 install:
 	cd backend && uv venv .venv --python 3.12 && uv pip install --python .venv/bin/python -e ".[dev]"
@@ -92,46 +92,6 @@ uninstall-daily:
 daily-status:
 	@launchctl print gui/$$(id -u)/$(DAILY_LABEL) 2>/dev/null | grep -E "state =|last exit code|runs =" || echo "Chưa cài (make install-daily)"
 	@tail -n 25 backend/data/logs/daily-scan.log 2>/dev/null || true
-
-HOURLY_LABEL := io.podtrendradar.hourly
-HOURLY_PLIST := $(HOME)/Library/LaunchAgents/$(HOURLY_LABEL).plist
-
-# mỗi giờ (phút 30): khoảnh khắc NFL (top tìm kiếm Google Mỹ) + tin Telegram 🗯️
-install-hourly:
-	mkdir -p backend/data/logs $(HOME)/Library/LaunchAgents
-	sed -e "s#__ROOT__#$(CURDIR)#g" -e "s#__LABEL__#$(HOURLY_LABEL)#g" deploy/launchd/hourly.plist.template > $(HOURLY_PLIST)
-	plutil -lint $(HOURLY_PLIST) >/dev/null
-	-launchctl bootout gui/$$(id -u) $(HOURLY_PLIST) 2>/dev/null
-	launchctl bootstrap gui/$$(id -u) $(HOURLY_PLIST)
-	@echo "Đã cài: quét khoảnh khắc NFL mỗi giờ (phút 30). Log: backend/data/logs/hourly.log"
-
-uninstall-hourly:
-	-launchctl bootout gui/$$(id -u) $(HOURLY_PLIST)
-	rm -f $(HOURLY_PLIST)
-	@echo "Đã gỡ lịch quét mỗi giờ."
-
-hourly-now:
-	cd backend && .venv/bin/python scripts/hourly.py
-
-EVENTS_LABEL := io.podtrendradar.events
-EVENTS_PLIST := $(HOME)/Library/LaunchAgents/$(EVENTS_LABEL).plist
-
-# mỗi giờ (phút 15): sự kiện lớn (World Series, NBA Finals, Stanley Cup, Super Bowl…) → tin Telegram 🏆 (config/events.yaml)
-install-events:
-	mkdir -p backend/data/logs $(HOME)/Library/LaunchAgents
-	sed -e "s#__ROOT__#$(CURDIR)#g" -e "s#__LABEL__#$(EVENTS_LABEL)#g" deploy/launchd/events.plist.template > $(EVENTS_PLIST)
-	plutil -lint $(EVENTS_PLIST) >/dev/null
-	-launchctl bootout gui/$$(id -u) $(EVENTS_PLIST) 2>/dev/null
-	launchctl bootstrap gui/$$(id -u) $(EVENTS_PLIST)
-	@echo "Đã cài: kiểm tra sự kiện lớn mỗi giờ (phút 15). Log: backend/data/logs/events.log"
-
-uninstall-events:
-	-launchctl bootout gui/$$(id -u) $(EVENTS_PLIST)
-	rm -f $(EVENTS_PLIST)
-	@echo "Đã gỡ lịch kiểm tra sự kiện lớn."
-
-events-now:
-	cd backend && .venv/bin/python scripts/events.py
 
 # xem trước tin buổi sáng "Hôm nay làm gì"; SEND=1 để gửi luôn
 brief-now:

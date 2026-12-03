@@ -6,7 +6,7 @@ import respx
 from app.analysis.alerts import AlertsConfig
 from app.config import Settings
 from app.keywords import get_or_create_keyword
-from app.models import Alert, KeywordScore, NflMoment, NflPerformance, WorkItem
+from app.models import Alert, KeywordScore, WorkItem
 from app.services.brief import build_brief, maybe_send_morning_brief
 from app.settings_store import get_setting
 
@@ -26,7 +26,6 @@ def _data(session):
         if text == "game day":
             session.add(WorkItem(subject_kind="keyword", subject_id=kw.id, status="designing",
                                  updated_at=datetime(2026, 10, 1)))
-    session.add(NflMoment(query="jayden daniels injury", traffic=50000, first_seen=NOW, last_seen=NOW, news=[]))
     session.add(Alert(kind="niche", subject_id=1, level=1, priority=1, title="x", reason="r", link="/",
                       scan_date=TODAY, created_at=NOW))
     session.flush()
@@ -40,14 +39,13 @@ def test_build_brief_sections(session):
     assert 'href="http://app/niche?keyword=pickleball+lover">pickleball lover</a> — cơ hội' in text
     assert "nfl mom" not in text  # trademark (red) is skipped
     assert "listed niche" not in text  # already listed
-    assert "jayden daniels injury (50.000+ lượt tìm)" in text
     assert "1 mục đang thiết kế ≥ 5 ngày chưa cập nhật: game day" in text
     assert "1 tin chưa đọc" in text
 
 
 def test_build_brief_without_data_has_only_the_calendar(session):
     text = build_brief(session, TODAY, None, now=NOW)
-    assert "Mùa vụ" in text and "Ngách" not in text and "NFL" not in text and "tin chưa đọc" not in text
+    assert "Mùa vụ" in text and "Ngách" not in text and "tin chưa đọc" not in text
 
 
 async def test_send_once_per_morning(session):

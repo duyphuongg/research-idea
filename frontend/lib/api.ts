@@ -254,7 +254,7 @@ export type CalendarEvent = {
 };
 export type CalendarPage = { today: string; fulfillment_days: number; events: CalendarEvent[] };
 
-export type AlertKind = "niche" | "listing" | "hot_product" | "shop" | "nfl" | "nfl_moment" | "event" | "topic" | "shopify";
+export type AlertKind = "niche" | "listing" | "hot_product" | "shop" | "topic" | "shopify";
 export type AlertItem = {
   id: number;
   /** A known AlertKind, or a kind this UI does not know (shown with a fallback icon). */
@@ -387,56 +387,6 @@ export type CompetitorProduct = {
 };
 export type CompetitorProductPage = { store: Competitor; total: number; items: CompetitorProduct[] };
 
-export type NflWeek = { season: number; season_type: number; week: number; games: number };
-export type NflLine = { category: string; stat_line: string };
-export type NflStandout = {
-  athlete_id: string;
-  name: string;
-  position: string | null;
-  jersey: string | null;
-  team: string | null;
-  headshot_url: string | null;
-  player_url: string | null;
-  games: string[];
-  lines: NflLine[];
-  points: number;
-  performance: number;
-  etsy_listings: number | null;
-  merch_suggestions: number | null;
-  trending: boolean;
-  potential: number;
-};
-export type NflPage = {
-  season: number | null;
-  season_type: number | null;
-  week: number | null;
-  weeks: NflWeek[];
-  items: NflStandout[];
-};
-export type NflQuery = { season?: number; season_type?: number; week?: number };
-export type NflMomentNews = { title: string; url: string | null; source: string | null };
-export type NflMomentPlayer = {
-  athlete_id: string;
-  name: string;
-  team: string | null;
-  position: string | null;
-  headshot_url: string | null;
-};
-export type NflMoment = {
-  id: number;
-  query: string;
-  traffic: number;
-  first_seen: string;
-  last_seen: string;
-  news: NflMomentNews[];
-  picture_url: string | null;
-  etsy_listings: number | null;
-  team: string | null;
-  player: NflMomentPlayer | null;
-  /** Absent on an older backend. */
-  ip_level?: IpLevel;
-};
-export type NflMomentsPage = { items: NflMoment[] };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -521,8 +471,6 @@ export const api = {
     request<WorkItem>(`/api/work/${kind}/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteWork: (kind: WorkKind, id: number) => request<void>(`/api/work/${kind}/${id}`, { method: "DELETE" }),
   getCalendar: (days = 120) => request<CalendarPage>(`/api/calendar${toQuery({ days })}`),
-  getNflStandouts: (q: NflQuery = {}) => request<NflPage>(`/api/nfl/standouts${toQuery(q)}`),
   checkIp: (texts: string[]) =>
     request<IpCheckResponse>("/api/ip/check", { method: "POST", body: JSON.stringify({ texts }) }),
-  getNflMoments: (days = 7) => request<NflMomentsPage>(`/api/nfl/moments${toQuery({ days })}`),
 };

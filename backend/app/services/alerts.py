@@ -1,6 +1,5 @@
 """Detect alerts (niches, listings, watched shops, hot products) after a scan."""
 
-from dataclasses import replace
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
@@ -8,20 +7,18 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analysis.alerts import (
-    AlertCandidate, AlertsConfig, HotRow, ListingRow, MomentRow, NflRow, NicheRow, PastAlert, ShopRow, ShopifyRow, TopicRow,
-    cap_kind, dedupe, hot_candidates, listing_candidates, load_alerts_config, moment_candidates, nfl_candidates, niche_candidates,
+    AlertCandidate, AlertsConfig, HotRow, ListingRow, NicheRow, PastAlert, ShopRow, ShopifyRow, TopicRow,
+    cap_kind, dedupe, hot_candidates, listing_candidates, load_alerts_config, niche_candidates,
     shop_candidates, shopify_candidates, topic_candidates,
 )
 from app.analysis.topics import load_topics_config
 from app.analysis.listing_signals import load_signals_config
 from app.db import utcnow
 from app.models import (
-    Alert, Keyword, KeywordScore, ListingSignal, NflMoment, NflPerformance, NflPlayer, Product, ProductKeyword, Shop,
-    ShopifyProduct, ShopifyStore,
+    Alert, Keyword, KeywordScore, ListingSignal, Product, ProductKeyword, Shop, ShopifyProduct, ShopifyStore,
 )
 from app.analysis.shopify import load_shopify_config
 from app.services.hot import compute_product_metrics
-from app.services.nfl import standouts
 from app.services.shops import shop_metrics
 from app.services.topics import latest_topics, topic_subject_id
 from app.services.work import blocked_subjects
@@ -137,71 +134,6 @@ def _topic_candidates(session: Session) -> list[AlertCandidate]:
     return topic_candidates(rows, cfg.alert_top, cfg.alert_max)
 
 
-NFL_FRESH_DAYS = 8  # only alert on a week whose last game is this recent
-
-
-def _nfl_candidates(session: Session, now: datetime, cfg: AlertsConfig) -> list[AlertCandidate]:
-    """Top players of the latest full week; at most cfg.nfl_max_per_week alerts per game week."""
-    page = standouts(session, today=now.date())
-    if page["week"] is None or not page["items"]:
-        return []
-    last_game = session.scalar(select(func.max(NflPerformance.game_date)).where(
-        NflPerformance.season == page["season"], NflPerformance.season_type == page["season_type"],
-        NflPerformance.week == page["week"]))
-    if last_game is None or last_game < now - timedelta(days=NFL_FRESH_DAYS):
-        return []
-    # one alert per player per week (games are 7 days apart, so the usual cooldown would misfire)
-    prefix = f"Tuần {page['week']} ·"
-    done = set(session.scalars(select(Alert.subject_id).where(
-        Alert.kind == "nfl", Alert.reason.startswith(prefix), Alert.created_at >= now - timedelta(days=60))))
-    rows = [
-        NflRow(i["athlete_id"], i["name"], i["team"], i["position"], i["potential"],
-               [line["stat_line"] for line in i["lines"]], i["etsy_listings"], i["trending"],
-               i["headshot_url"], page["week"])
-        for i in page["items"]
-        if not (i["athlete_id"].isdigit() and int(i["athlete_id"]) in done)
-    ]
-    left = max(0, cfg.nfl_max_per_week - len(done))
-    return nfl_candidates(rows, replace(cfg, nfl_max_per_week=left))
-
-
-MOMENT_FRESH_DAYS = 2
-
-
-def _moment_candidates(session: Session, now: datetime, cfg: AlertsConfig) -> list[AlertCandidate]:
-    """Big NFL trending searches first seen recently; each once, at most cfg.nfl_moment_max_per_day a day."""
-    alerted = set(session.scalars(select(Alert.subject_id).where(Alert.kind == "nfl_moment")))
-    day_start = now - timedelta(hours=24)
-    sent_today = session.scalar(select(func.count()).select_from(Alert).where(
-        Alert.kind == "nfl_moment", Alert.created_at >= day_start)) or 0
-    left = max(0, cfg.nfl_moment_max_per_day - sent_today)
-    if not left:
-        return []
-    rows = []
-    for m in session.scalars(select(NflMoment).where(
-        NflMoment.first_seen >= now - timedelta(days=MOMENT_FRESH_DAYS),
-        NflMoment.traffic >= cfg.nfl_moment_min_traffic,
-    )):
-        if m.id in alerted:
-            continue
-        player = session.get(NflPlayer, m.athlete_id) if m.athlete_id else None
-        label = " · ".join(x for x in (player.team, player.position) if x) + f" {player.name}" if player else m.team
-        news = (m.news or [{}])[0] if m.news else {}
-        rows.append(MomentRow(m.id, m.query, m.traffic, news.get("title"), news.get("url"),
-                              m.picture_url or (player.headshot_url if player else None), label))
-    return moment_candidates(rows, cfg, left)
-
-
-def detect_moment_alerts(session: Session, now: datetime | None = None, cfg: AlertsConfig | None = None) -> list[Alert]:
-    """Only the 🗯️ NFL moment alerts (the hourly job); detect_alerts includes them too."""
-    cfg = cfg or load_alerts_config()
-    now = now or utcnow()
-    alerts = [_to_alert(c, now.date(), now) for c in _moment_candidates(session, now, cfg)]
-    session.add_all(alerts)
-    session.flush()
-    return alerts
-
-
 def _to_alert(c: AlertCandidate, today: date, now: datetime) -> Alert:
     return Alert(
         kind=c.kind, subject_id=c.subject_id, level=c.level, priority=c.priority, title=c.title[:300],
@@ -224,15 +156,13 @@ def detect_alerts(
         *hot_candidates(_hot_rows(session, seeds)),
         *_topic_candidates(session),
         *_shopify_candidates(session, today),
-        *_nfl_candidates(session, now, cfg),
-        *_moment_candidates(session, now, cfg),
     ]
     blocked = blocked_subjects(session)  # the user marked these listed/skipped
     cands = [c for c in cands if (SUBJECT_KIND.get(c.kind), c.subject_id) not in blocked]
     past = [
         PastAlert(a.kind, a.subject_id, a.level, a.created_at)
         for a in session.scalars(select(Alert).where(
-            Alert.created_at >= now - timedelta(days=cfg.cooldown_days), Alert.kind.not_in(("nfl", "nfl_moment"))))
+            Alert.created_at >= now - timedelta(days=cfg.cooldown_days)))
     ]
     fresh = cap_kind(dedupe(cands, past, now, cfg.cooldown_days), "hot_product", cfg.hot_max_per_scan)
     alerts = [_to_alert(c, today, now) for c in fresh]

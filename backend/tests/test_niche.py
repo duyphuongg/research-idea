@@ -117,13 +117,8 @@ def test_trademark_tags_are_flagged_and_left_out_of_the_set(session):
 
 
 def test_ip_check_api(client, session):
-    from app.models import SportsTeam
-
-    session.add(SportsTeam(league="mlb", abbreviation="NYY", full_name="New York Yankees", nickname="Yankees",
-                           updated_on=TODAY))
-    session.commit()
-    body = client.post("/api/ip/check", json={"texts": ["Yankees mom", " ", "game day vibes", "NFL Sunday"]}).json()
+    body = client.post("/api/ip/check", json={"texts": ["Who dey mom", " ", "game day vibes", "NFL Sunday"]}).json()
     assert body["uspto_url"].startswith("https://tmsearch.uspto.gov")
     assert [(r["text"], r["level"]) for r in body["results"]] == [
-        ("Yankees mom", "yellow"), ("game day vibes", "green"), ("NFL Sunday", "red")]
+        ("Who dey mom", "yellow"), ("game day vibes", "green"), ("NFL Sunday", "red")]
     assert client.post("/api/ip/check", json={"texts": ["x"] * 51}).status_code == 422

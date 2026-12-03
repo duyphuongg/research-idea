@@ -571,7 +571,7 @@ function IpCheck() {
         )}
 
         <p className="text-xs leading-5 text-ink-2">
-          Kiểm tra theo danh sách trong máy (giải đấu, đội, cầu thủ NFL, thương hiệu phổ biến) — không thay thế tra cứu
+          Kiểm tra theo danh sách trong backend/config/ip_terms.yaml (giải đấu, thương hiệu, nhân vật, người nổi tiếng) — không thay thế tra cứu
           USPTO.
         </p>
       </Card>
