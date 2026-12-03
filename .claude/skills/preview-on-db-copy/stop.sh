@@ -6,4 +6,7 @@ for port in "$API_PORT" "$UI_PORT"; do
   pids=$(lsof -ti tcp:"$port" 2>/dev/null)
   [ -n "$pids" ] && kill $pids && echo "Stopped :$port"
 done
+# `next dev` leaves route types in frontend/.next/dev; when a page is later deleted they break the type check of
+# the production build that `make up` runs, so drop them with the dev server.
+rm -rf "$(cd "$(dirname "$0")/../../.." && pwd)/frontend/.next/dev"
 exit 0
