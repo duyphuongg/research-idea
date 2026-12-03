@@ -44,6 +44,7 @@ class ShopMetrics:
     sales_per_listing: float | None
     review_count: int | None = None
     median_price: float | None = None  # of the shop's known USD products
+    listings_7d: Delta | None = None  # listings added (net) over the last 7 days
 
     @property
     def pace(self) -> float | None:
@@ -150,6 +151,8 @@ def shop_metrics(session: Session, shop_ids: Iterable[int] | None = None) -> lis
         latest_date, last_sold, _, last_listings, last_rating, last_reviews = rows[-1]
         sold = [(r[0], r[1]) for r in rows]
         favs = [(r[0], r[2]) for r in rows]
+        # 0 listings = shop on vacation/closed; reopening must not look like thousands of new listings
+        listings = [(r[0], r[3] or None) for r in rows]
         stale = global_latest is not None and latest_date < global_latest - timedelta(days=STALE_DAYS)
         spl = last_sold / last_listings if last_sold is not None and last_listings else None
         result.append(ShopMetrics(
@@ -164,6 +167,7 @@ def shop_metrics(session: Session, shop_ids: Iterable[int] | None = None) -> lis
             sales_per_listing=spl,
             review_count=last_reviews,
             median_price=_median(prices.get(shop.id)),
+            listings_7d=None if stale else window_delta(listings, latest_date, 7),
         ))
     return result
 

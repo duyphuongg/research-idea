@@ -22,7 +22,8 @@ has no `--reload`: rerun `start.sh` after backend changes. The frontend hot-relo
   `document.documentElement.scrollWidth`.
 - The first load of a page compiles (can take a minute after other dev servers or a cold cache); warm it with
   `curl -s -m 120 -o /dev/null localhost:3091/<page>` before screenshotting. If a screenshot is blank, take it again.
-- Run `start.sh` directly, not piped into `tail`/`head`.
+- `start.sh` writes its own output to `$TMPDIR/pod-trend-preview/start.log` and prints it at the end, so piping it
+  is safe.
 - API directly: `curl -s localhost:8091/api/...`.
 - Scripts on real data: `DATABASE_URL=sqlite:///$TMPDIR/pod-trend-preview/radar-copy.db uv run python <script>`
   from `backend/` (put scripts in the scratchpad, not the repo). Stored derived columns (e.g. new signal fields) stay

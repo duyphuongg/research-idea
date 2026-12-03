@@ -1,0 +1,5 @@
+# Đối thủ Shopify — đọc danh sách sản phẩm công khai (/products.json) của shop bạn thêm ở trang "Đối thủ Shopify".
+max_pages: 4          # mỗi trang 250 sản phẩm → tối đa 1.000 sản phẩm mỗi shop mỗi lần quét
+request_interval: 1.5 # giây giữa 2 lần gọi (lịch sự với shop)
+new_days: 7           # "Mới" = lần đầu thấy trong 7 ngày gần nhất
+alert_min_new: 3      # 🛍️ báo khi 1 lần quét thấy ≥ 3 mẫu mới của cùng shop

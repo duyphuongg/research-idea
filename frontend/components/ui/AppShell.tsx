@@ -34,7 +34,8 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Nghiên cứu sâu",
     items: [
       { href: "/niche", label: "Phân tích ngách" },
-      { href: "/shops", label: "Shop" },
+      { href: "/shops", label: "Shop Etsy" },
+      { href: "/competitors", label: "Đối thủ Shopify" },
     ],
   },
 ];

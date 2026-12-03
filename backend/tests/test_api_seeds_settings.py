@@ -28,6 +28,7 @@ def test_settings_defaults(client):
             {"name": "nfl", "kind": "sports", "configured": True, "enabled": True},
             {"name": "nfl_moments", "kind": "sports", "configured": True, "enabled": True},
             {"name": "events", "kind": "sports", "configured": True, "enabled": True},
+            {"name": "shopify", "kind": "competitors", "configured": True, "enabled": True},
         ],
     }
 

@@ -8,16 +8,18 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analysis.alerts import (
-    AlertCandidate, AlertsConfig, HotRow, ListingRow, MomentRow, NflRow, NicheRow, PastAlert, ShopRow, TopicRow,
+    AlertCandidate, AlertsConfig, HotRow, ListingRow, MomentRow, NflRow, NicheRow, PastAlert, ShopRow, ShopifyRow, TopicRow,
     dedupe, hot_candidates, listing_candidates, load_alerts_config, moment_candidates, nfl_candidates, niche_candidates,
-    shop_candidates, topic_candidates,
+    shop_candidates, shopify_candidates, topic_candidates,
 )
 from app.analysis.topics import load_topics_config
 from app.analysis.listing_signals import load_signals_config
 from app.db import utcnow
 from app.models import (
     Alert, Keyword, KeywordScore, ListingSignal, NflMoment, NflPerformance, NflPlayer, Product, ProductKeyword, Shop,
+    ShopifyProduct, ShopifyStore,
 )
+from app.analysis.shopify import load_shopify_config
 from app.services.hot import compute_product_metrics
 from app.services.nfl import standouts
 from app.services.shops import shop_metrics
@@ -107,6 +109,21 @@ def _shop_rows(session: Session) -> list[ShopRow]:
         for m in shop_metrics(session, watched)
         if m.sales_7d is not None
     ]
+
+
+def _shopify_candidates(session: Session, today: date) -> list[AlertCandidate]:
+    rows = []
+    for store in session.scalars(select(ShopifyStore).order_by(ShopifyStore.domain)):
+        new = list(session.scalars(
+            select(ShopifyProduct).where(
+                ShopifyProduct.store_domain == store.domain, ShopifyProduct.is_new.is_(True),
+                ShopifyProduct.first_seen_on == today,
+            ).order_by(ShopifyProduct.published_at.desc().nulls_last(), ShopifyProduct.id.desc())
+        ))
+        if new:
+            rows.append(ShopifyRow(topic_subject_id(store.domain), store.domain, store.name, len(new),
+                                   next((p.image_url for p in new if p.image_url), None), [p.title for p in new]))
+    return shopify_candidates(rows, load_shopify_config().alert_min_new)
 
 
 def _topic_candidates(session: Session) -> list[AlertCandidate]:
@@ -206,6 +223,7 @@ def detect_alerts(
         *shop_candidates(_shop_rows(session), cfg),
         *hot_candidates(_hot_rows(session, seeds)),
         *_topic_candidates(session),
+        *_shopify_candidates(session, today),
         *_nfl_candidates(session, now, cfg),
         *_moment_candidates(session, now, cfg),
     ]

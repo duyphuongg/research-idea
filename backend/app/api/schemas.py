@@ -165,6 +165,13 @@ class CalendarMatch(BaseModel):
     score: float
 
 
+class CalendarTopic(BaseModel):
+    key: str
+    score: float
+    listings: int
+    rank: int
+
+
 class CalendarEventOut(BaseModel):
     key: str
     name: str
@@ -184,6 +191,7 @@ class CalendarEventOut(BaseModel):
     theme_words: list[str]
     seed_ideas: list[CalendarIdea]
     radar_matches: list[CalendarMatch]
+    topic_matches: list[CalendarTopic] = []  # Ngách mới nổi whose key/aliases contain a theme word
 
 
 class CalendarPage(BaseModel):
@@ -314,6 +322,7 @@ class ShopOut(BaseModel):
     pace: float | None = None  # 7-day sales / previous week's (both per 7 days)
     median_price: float | None = None
     revenue_7d: float | None = None  # sales_7d × median price (estimate)
+    listings_7d: DeltaOut | None = None  # listings added (net) over 7 days
     spark: list[int] = []  # sold_count per snapshot date, last 30 days, oldest first
 
 
@@ -535,3 +544,35 @@ class TopicPage(BaseModel):
     date: date | None
     total: int
     items: list[TopicOut]
+
+
+class CompetitorOut(BaseModel):
+    domain: str
+    name: str
+    url: str
+    added_at: datetime
+    last_checked_at: datetime | None
+    last_status: str | None
+    last_error: str | None
+    product_count: int | None
+    new_count: int  # products first seen after the baseline, within the "new" window
+
+
+class CompetitorProductOut(BaseModel):
+    product_id: int
+    title: str
+    url: str
+    image_url: str | None
+    price: float | None
+    product_type: str | None
+    tags: list[str]
+    published_at: datetime | None
+    first_seen_on: date
+    new: bool
+    ip_level: str
+
+
+class CompetitorProductPage(BaseModel):
+    store: CompetitorOut
+    total: int
+    items: list[CompetitorProductOut]

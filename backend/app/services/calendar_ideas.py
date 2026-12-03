@@ -6,9 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.analysis.pod_filter import singularize
 from app.analysis.us_calendar import EventDef, Occurrence, load_calendar
-from app.api.schemas import CalendarIdea, CalendarMatch
+from app.api.schemas import CalendarIdea, CalendarMatch, CalendarTopic
 from app.keywords import canonical_keyword, normalize_keyword
-from app.models import Keyword, KeywordScore, Seed
+from app.models import Keyword, KeywordScore, Seed, TopicSnapshot
 
 
 def _tokens(text: str) -> set[str]:
@@ -86,3 +86,26 @@ def radar_matches(
     ]
     matches.sort(key=lambda m: (-m.score, m.keyword))
     return matches[:limit]
+
+
+def latest_topic_rows(session: Session) -> list[TopicSnapshot]:
+    latest = session.scalar(select(func.max(TopicSnapshot.date)))
+    if latest is None:
+        return []
+    return list(session.scalars(
+        select(TopicSnapshot).where(TopicSnapshot.date == latest, TopicSnapshot.ip_level != "red")
+        .order_by(TopicSnapshot.rank)
+    ))
+
+
+def topic_matches(occ: Occurrence, topics: list[TopicSnapshot], limit: int = 6) -> list[CalendarTopic]:
+    """Latest Ngách mới nổi (best rank first) whose key or an alias contains one of the event's theme words."""
+    themes = [_tokens(w) for w in occ.event.theme_words if w]
+    out = []
+    for t in topics:
+        names = [t.key, *(t.aliases or [])]
+        if any(theme <= _tokens(name) for theme in themes for name in names):
+            out.append(CalendarTopic(key=t.key, score=t.score, listings=t.listings, rank=t.rank))
+            if len(out) >= limit:
+                break
+    return out

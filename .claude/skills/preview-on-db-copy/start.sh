@@ -13,6 +13,16 @@ API_PORT=${API_PORT:-8091}
 UI_PORT=${UI_PORT:-3091}
 DB="$DIR/radar-copy.db"
 
+# Run the real work with output in a log file: the servers started below would otherwise inherit (and keep open)
+# the caller's stdout pipe, so `start.sh | tail` or a wrapping tool would wait forever.
+if [ -z "${_PREVIEW_INNER:-}" ]; then
+  mkdir -p "$DIR"
+  status=0
+  _PREVIEW_INNER=1 "$0" "$@" > "$DIR/start.log" 2>&1 < /dev/null || status=$?
+  cat "$DIR/start.log"
+  exit "$status"
+fi
+
 for port in "$API_PORT" "$UI_PORT"; do
   if [ "$port" = 8020 ] || [ "$port" = 3737 ]; then echo "Refusing to use the live app's port $port" >&2; exit 1; fi
 done

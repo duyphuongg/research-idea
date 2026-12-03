@@ -4,7 +4,7 @@
 fulfillment_days: 10
 ship_buffer_days: 3
 events:
-  - {key: new_year, name: "New Year", type: holiday, rule: {kind: fixed, month: 1, day: 1}, theme_words: [new year, cheers]}
+  - {key: new_year, name: "New Year", type: holiday, rule: {kind: fixed, month: 1, day: 1}, theme_words: [new year, new years eve, nye]}
   - {key: black_history_month, name: "Black History Month", type: awareness, rule: {kind: month, month: 2}, theme_words: [black history, melanin]}
   - {key: super_bowl, name: "Super Bowl", type: occasion, rule: {kind: nth_weekday, month: 2, weekday: sun, n: 2}, theme_words: [game day, football, super bowl]}
   - {key: valentines, name: "Valentine's Day", type: holiday, rule: {kind: fixed, month: 2, day: 14}, theme_words: [valentine, love, heart, galentine]}

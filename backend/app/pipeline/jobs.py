@@ -8,6 +8,7 @@ from app.config import Settings
 from app.pipeline.etsy_counts import SOURCE as ETSY_COUNTS, run_etsy_counts
 from app.pipeline.nfl import SOURCE as NFL, run_nfl
 from app.pipeline.listing_signals import SOURCE as ETSY_SIGNALS, run_listing_signals
+from app.pipeline.shopify import SOURCE as SHOPIFY, run_shopify
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,7 @@ def build_jobs(
         ScanJob(ETSY_COUNTS, lambda sf, kw, today: run_etsy_counts(sf, key, today)),
     ] if key else []
     jobs.append(ScanJob(NFL, lambda sf, kw, today: run_nfl(sf, key, today)))  # Etsy demand only with a key
+    jobs.append(ScanJob(SHOPIFY, lambda sf, kw, today: run_shopify(sf, today)))
     return [
         job for job in jobs
         if overrides.get(job.name, True) and (only is None or job.name in only)

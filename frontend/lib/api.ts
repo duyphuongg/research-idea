@@ -250,10 +250,11 @@ export type CalendarEvent = {
   theme_words: string[];
   seed_ideas: CalendarIdea[];
   radar_matches: CalendarMatch[];
+  topic_matches: { key: string; score: number; listings: number; rank: number }[];
 };
 export type CalendarPage = { today: string; fulfillment_days: number; events: CalendarEvent[] };
 
-export type AlertKind = "niche" | "listing" | "hot_product" | "shop" | "nfl" | "nfl_moment" | "event" | "topic";
+export type AlertKind = "niche" | "listing" | "hot_product" | "shop" | "nfl" | "nfl_moment" | "event" | "topic" | "shopify";
 export type AlertItem = {
   id: number;
   /** A known AlertKind, or a kind this UI does not know (shown with a fallback icon). */
@@ -306,6 +307,7 @@ export type Shop = {
   pace: number | null;
   median_price: number | null;
   revenue_7d: number | null;
+  listings_7d: ShopDelta | null;
   spark: number[];
 };
 export type ShopPage = { total: number; latest_date: string | null; items: Shop[] };
@@ -321,7 +323,8 @@ export type ShopSort =
   | "review_average"
   | "last_seen"
   | "pace"
-  | "revenue_7d";
+  | "revenue_7d"
+  | "listings_7d";
 export type ShopListings = "lt200" | "200_1000" | "gt1000";
 export type ShopOpened = "2026" | "2025plus" | "2024plus" | "before2024";
 export type ShopQuery = {
@@ -357,6 +360,32 @@ export type Topic = {
 };
 export type TopicPage = { date: string | null; total: number; items: Topic[] };
 export type TopicQuery = { sort?: TopicSort; new_only?: boolean; hide_ip?: boolean };
+
+export type Competitor = {
+  domain: string;
+  name: string;
+  url: string;
+  added_at: string;
+  last_checked_at: string | null;
+  last_status: "ok" | "failed" | null;
+  last_error: string | null;
+  product_count: number | null;
+  new_count: number;
+};
+export type CompetitorProduct = {
+  product_id: number;
+  title: string;
+  url: string;
+  image_url: string | null;
+  price: number | null;
+  product_type: string | null;
+  tags: string[];
+  published_at: string | null;
+  first_seen_on: string;
+  new: boolean;
+  ip_level: IpLevel;
+};
+export type CompetitorProductPage = { store: Competitor; total: number; items: CompetitorProduct[] };
 
 export type NflWeek = { season: number; season_type: number; week: number; games: number };
 export type NflLine = { category: string; stat_line: string };
@@ -437,6 +466,19 @@ export const api = {
       `/api/products${toQuery({ ...q, hide_licensed: q.hide_licensed ? "true" : undefined })}`,
     ),
   listSignals: (q: SignalQuery = {}) => request<SignalPage>(`/api/signals${toQuery(q)}`),
+  listCompetitors: () => request<Competitor[]>("/api/competitors"),
+  addCompetitor: (url: string) =>
+    request<Competitor>("/api/competitors", { method: "POST", body: JSON.stringify({ url }) }),
+  removeCompetitor: (domain: string) =>
+    request<void>(`/api/competitors/${encodeURIComponent(domain)}`, { method: "DELETE" }),
+  competitorProducts: (domain: string, q: { new_only?: boolean; limit?: number; offset?: number } = {}) =>
+    request<CompetitorProductPage>(
+      `/api/competitors/${encodeURIComponent(domain)}/products${toQuery({
+        new_only: q.new_only ? "true" : undefined,
+        limit: q.limit,
+        offset: q.offset,
+      })}`,
+    ),
   listTopics: (q: TopicQuery = {}) =>
     request<TopicPage>(
       `/api/topics${toQuery({

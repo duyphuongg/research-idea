@@ -373,3 +373,37 @@ class TopicSnapshot(Base):
     score: Mapped[float] = mapped_column(Float)
     product_ids: Mapped[Any] = mapped_column(JSON, default=list)  # top listings by gain
     ip_level: Mapped[str] = mapped_column(String(10), default="green")
+
+
+class ShopifyStore(Base):
+    """A competitor's Shopify store, tracked through its public products.json feed."""
+
+    __tablename__ = "shopify_stores"
+
+    domain: Mapped[str] = mapped_column(String(200), primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    added_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    last_checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_status: Mapped[str | None] = mapped_column(String(10), nullable=True)  # ok | failed
+    last_error: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    product_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    baseline_done: Mapped[bool] = mapped_column(Boolean, default=False)  # first catalogue fetch is not "new"
+
+
+class ShopifyProduct(Base):
+    __tablename__ = "shopify_products"
+    __table_args__ = (UniqueConstraint("store_domain", "product_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    store_domain: Mapped[str] = mapped_column(ForeignKey("shopify_stores.domain"), index=True)
+    product_id: Mapped[int] = mapped_column(Integer)
+    handle: Mapped[str] = mapped_column(String(300))
+    title: Mapped[str] = mapped_column(String(500))
+    product_type: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    tags: Mapped[Any] = mapped_column(JSON, default=list)
+    price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    image_url: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    url: Mapped[str] = mapped_column(String(1000))
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    first_seen_on: Mapped[date] = mapped_column(Date, index=True)
+    is_new: Mapped[bool] = mapped_column(Boolean, default=False)  # first seen after the store's baseline

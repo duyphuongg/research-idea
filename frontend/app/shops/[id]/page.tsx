@@ -140,7 +140,7 @@ export default function ShopDetailPage() {
           <StatBlock label="+30 ngày" value={<SalesDelta delta={shop.sales_30d} window={30} />} />
           <StatBlock label="Đơn/listing" value={formatSpl(shop.sales_per_listing)} />
           <StatBlock label="+Yêu thích 7 ngày" value={<SalesDelta delta={shop.favorers_7d} window={7} />} />
-          <div className="bg-sheet" aria-hidden="true" />
+          <StatBlock label="+Mẫu 7 ngày" value={<SalesDelta delta={shop.listings_7d} window={7} />} />
         </div>
       </section>
 

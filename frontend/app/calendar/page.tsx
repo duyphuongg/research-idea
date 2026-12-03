@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ApiError, api, type CalendarEvent, type CalendarPage } from "@/lib/api";
+import HorizonStrip, { eventAnchor } from "@/components/HorizonStrip";
 import { Button, Card, EmptyState, Notice, PageHeader, Select, StatusBadge } from "@/components/ui";
 
 type Result = { key: string; data?: CalendarPage; error?: string };
@@ -83,6 +84,8 @@ export default function CalendarPageView() {
         <EmptyState title="Không có sự kiện nào trong khoảng này" body="Thử chọn khoảng thời gian dài hơn." />
       )}
 
+      {page && !loading && <HorizonStrip events={page.events} today={page.today} />}
+
       <ol className="space-y-5">
         {page?.events.map((event) => {
           const deadline = event.phase === "peak" ? event.order_by : event.ship_by;
@@ -94,7 +97,11 @@ export default function CalendarPageView() {
             deadline && deadline >= today && `Hạn chót đặt hàng ${shortDate(deadline)}`,
           ].filter(Boolean) as string[];
           return (
-            <li key={`${event.key}-${event.start}`} className="grid gap-2 md:grid-cols-[9.5rem_1fr] md:gap-6">
+            <li
+              key={`${event.key}-${event.start}`}
+              id={eventAnchor(event)}
+              className="grid scroll-mt-6 gap-2 md:grid-cols-[9.5rem_1fr] md:gap-6"
+            >
               <div className="md:pt-4 md:text-right">
                 <p className="font-mono text-sm font-medium text-ink">
                   {shortDate(event.start)}
@@ -167,6 +174,24 @@ export default function CalendarPageView() {
                           className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-sheet px-3 py-0.5 text-sm text-ink hover:border-ink-2"
                         >
                           {m.keyword} <span className="font-mono text-xs text-ink-2">{Math.round(m.score)}</span>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {event.topic_matches.length > 0 && (
+                  <div className="mt-3">
+                    <p className="eyebrow mb-1.5 text-ink-2">Ngách mới nổi khớp dịp</p>
+                    <div className="flex flex-wrap gap-2">
+                      {event.topic_matches.map((t) => (
+                        <Link
+                          key={t.key}
+                          href={`/topics?key=${encodeURIComponent(t.key)}`}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-0.5 text-sm text-ink hover:border-cyan"
+                          title={`Hạng ${t.rank} · ${t.listings} listing`}
+                        >
+                          {t.key} <span className="font-mono text-xs text-ink-2">{t.score.toFixed(1)}×</span>
                         </Link>
                       ))}
                     </div>

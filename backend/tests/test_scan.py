@@ -307,4 +307,4 @@ async def test_purge_vacuums_a_file_database(tmp_path):
     with engine.connect() as con:
         after = con.exec_driver_sql("pragma page_count").scalar()
     engine.dispose()
-    assert after < before / 10
+    assert after < before / 5  # ~550 pages of payloads freed; the empty schema itself is ~60 pages

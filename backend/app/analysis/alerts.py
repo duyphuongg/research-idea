@@ -45,7 +45,7 @@ LISTING_LABEL = {"super_breakout": "Super Breakout", "steady_grower": "Steady Gr
 METRIC_LABEL = {"reviews": "reviews", "favorites": "lượt lưu", "views": "lượt xem"}
 # Telegram order: super breakout, niche, steady grower, shop, hot product (unknown kinds last)
 KIND_RANK = {("listing", 2): 0, ("nfl_moment", 1): 1, ("nfl", 1): 1, ("niche", 1): 2, ("topic", 1): 2,
-             ("listing", 1): 3, ("shop", 1): 4, ("hot_product", 1): 5}
+             ("listing", 1): 3, ("shop", 1): 4, ("shopify", 1): 4, ("hot_product", 1): 5}
 
 
 @dataclass(frozen=True)
@@ -172,6 +172,32 @@ def listing_candidates(rows: Iterable[ListingRow]) -> list[AlertCandidate]:
             kind="listing", subject_id=r.product_id, level=level, priority=r.delta_saves or 0.0,
             title=r.title, reason=" · ".join(parts), image_url=r.image_url, link=r.link,
             external_url=r.url, watch_keyword=r.watch_keyword,
+        ))
+    return out
+
+
+@dataclass(frozen=True)
+class ShopifyRow:
+    subject_id: int
+    domain: str
+    name: str
+    new_today: int
+    image_url: str | None
+    sample_titles: list[str]
+
+
+def shopify_candidates(rows: Iterable[ShopifyRow], min_new: int) -> list[AlertCandidate]:
+    """🛍️ a tracked Shopify competitor published at least `min_new` products since the last scan."""
+    out = []
+    for r in rows:
+        if r.new_today < min_new:
+            continue
+        sample = "; ".join(t[:40] for t in r.sample_titles[:2])
+        out.append(AlertCandidate(
+            kind="shopify", subject_id=r.subject_id, level=1, priority=float(r.new_today), title=r.name,
+            reason=f"{r.new_today} mẫu mới" + (f" · {sample}" if sample else ""), image_url=r.image_url,
+            link="/competitors?" + urlencode({"domain": r.domain, "new": 1}), external_url=f"https://{r.domain}",
+            watch_keyword=None,
         ))
     return out
 

@@ -14,7 +14,7 @@ from app.analysis.us_calendar import (
 )
 from app.api.deps import get_session
 from app.api.schemas import CalendarEventOut, CalendarPage
-from app.services.calendar_ideas import latest_scores, radar_matches, seed_ideas
+from app.services.calendar_ideas import latest_scores, latest_topic_rows, radar_matches, seed_ideas, topic_matches
 
 router = APIRouter(prefix="/api")
 
@@ -29,6 +29,7 @@ def get_calendar(
     cfg = load_calendar()
     defs, fulfillment_days, buffer = cfg.events, cfg.fulfillment_days, cfg.ship_buffer_days
     scores = latest_scores(session)
+    topics = latest_topic_rows(session)
     events = []
     for occ in occurrences(defs, today, days):
         m = milestones(occ, fulfillment_days, buffer)
@@ -53,6 +54,7 @@ def get_calendar(
                 theme_words=list(occ.event.theme_words),
                 seed_ideas=seed_ideas(session, occ, scores, defs),
                 radar_matches=radar_matches(session, occ, scores),
+                topic_matches=topic_matches(occ, topics),
             )
         )
     return CalendarPage(today=today, fulfillment_days=fulfillment_days, events=events)

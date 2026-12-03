@@ -38,6 +38,7 @@ KIND_STYLE = {
     "nfl_moment": ("🗯️", "Khoảnh khắc NFL"),
     "event": ("🏆", "Sự kiện lớn"),
     "topic": ("🧭", "Ngách mới nổi"),
+    "shopify": ("🛍️", "Đối thủ Shopify ra mẫu mới"),
 }
 
 

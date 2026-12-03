@@ -1,6 +1,6 @@
 # POD Trend Radar — Hướng dẫn sử dụng
 
-Cập nhật: 09/10/2026
+Cập nhật: 12/11/2026
 
 POD Trend Radar tìm ngách áo (t-shirt, sweatshirt, hoodie) đang lên ở thị trường Mỹ, mẫu Etsy đang bứt phá và shop đang ra đơn, rồi báo về Telegram. App chạy trên máy Mac, tự quét 2 lần/ngày lúc **8:00** và **20:00**.
 
@@ -24,7 +24,7 @@ Thường ngày **không cần gõ lệnh**: app tự bật khi đăng nhập Ma
 | Mở từ điện thoại / máy khác (bật Tailscale) | http://phuongbd.tail3efd85.ts.net:3737 |
 | Bật app (backend + giao diện) | `make up` |
 | Tắt app | `make down` |
-| Khởi động lại | `make down && make up` |
+| Khởi động lại (sau khi sửa code — build lại giao diện nếu cần, không mở trình duyệt) | `make restart` |
 | Quét ngay, không chờ 8:00/20:00 | `make scan-now` (~8–12 phút, có thể gửi tin Telegram) |
 | Trạng thái lịch quét + log gần nhất | `make daily-status` |
 | Sao lưu database ngay | `make backup` |
@@ -48,6 +48,22 @@ Mac phải bật và không ngủ thì điện thoại mới vào được app. 
 
 ## 2. Các menu
 
+Menu trái chia 3 nhóm theo việc bạn đang làm:
+
+- **Hôm nay** — Tin mới, Việc của tôi, Watchlist: việc cần xem/xử lý trong ngày.
+- **Tìm ý tưởng** — Trend Radar, Ngách mới nổi, Listing Signals, Bán chạy, NFL tuần này, Lịch mùa vụ: nơi ý tưởng xuất hiện.
+- **Nghiên cứu sâu** — Phân tích ngách, Shop Etsy, Đối thủ Shopify: đào kỹ một ngách hay một shop trước khi làm design.
+
+**Cài đặt** và khối **"Bản in hôm nay"** nằm ở đáy menu.
+
+**Gợi ý thứ tự mỗi sáng**
+
+1. **Tin mới** / tin ☀️ Hôm nay làm gì — có gì đáng chú ý.
+2. **Ngách mới nổi** → tab *Mới vào tuần này* — chọn 1–2 ngách, bấm **Phân tích ngách**.
+3. **Listing Signals** → sắp xếp *Tăng đều (trừ spike)* — xem design thật trong ngách đó, bỏ qua mẫu có ⚡.
+4. **Shop Etsy** → lọc nhanh *Đang tăng tốc* / *Đang tung mẫu*; **Đối thủ Shopify** → tab *Mới 7 ngày* — đối thủ vừa ra mẫu gì.
+5. Đưa ý tưởng vào **Việc của tôi**.
+
 ### Trend Radar — "Ngách đang lên" (`/`)
 
 Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
@@ -61,6 +77,22 @@ Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
 - Sắp xếp **Cơ hội** = độ hot (nhu cầu + đà tăng) × độ ít cạnh tranh — ngách đang lên mà ít đối thủ lên đầu.
 - Bấm tên ngách → **trang chi tiết**: 5 chỉ số, biểu đồ theo nguồn, keyword liên quan (ngách con/cha), sản phẩm Etsy.
 - Nút **Theo dõi** → đưa ngách vào Watchlist. Link **Phân tích** → trang Phân tích ngách.
+
+### Ngách mới nổi (`/topics`)
+
+Chủ đề nhỏ trên Etsy đang được **lưu nhiều lên ở nhiều shop cùng lúc**. Tính lại sau mỗi lần quét (8:00/20:00).
+
+- **Cách gom**: mỗi tag bỏ từ chung (shirt, tee, gift, women…) → "Black Cat Shirts" thành "black cat"; listing cùng tag gom thành một ngách. Hai ngách chung ≥ 60% listing thì gộp (hiện "cùng nhóm: …").
+- Chỉ tính ngách có **≥ 5 listing của ≥ 3 shop**, và **không listing nào chiếm quá nửa** lượt lưu tăng — một listing viral không phải ngách. Listing có bản quyền và file thiết kế bị loại.
+- **Tốc độ lưu** (dãy chấm + số ×): 1× = listing trung bình, 4.5× = gấp 4,5 lần; đủ 10 chấm từ 5×. Ngách ít listing bị kéo về mức trung bình, nên điểm cao là đáng tin.
+- **Lưu 7 ngày**: tổng lượt lưu cả nhóm tăng trong 7 ngày. **So tuần trước** ▲▼: đang tăng tốc hay chậm lại.
+- **Listing · shop**: quy mô — càng nhiều shop cùng lên, càng là xu hướng thật.
+- Nhãn **Mới**: không có trong danh sách 7 ngày trước — đáng xem nhất (tab *Mới vào tuần này*).
+- **🔴 Thương hiệu**: tên ngách dính nhãn hiệu (Disney, Mickey…) — mặc định ẩn (bỏ chọn *Ẩn ngách dính thương hiệu* để xem).
+- 3 ngách đầu hiện thẻ lớn kèm 4 ảnh mẫu; từ hạng 4 là danh sách gọn. Bấm ảnh → mở listing trên Etsy.
+- **Phân tích ngách →** mở trang Phân tích ngách; **+ Theo dõi** → đưa vào Watchlist.
+- Tin 🧭 **Ngách mới nổi** (im lặng) khi ngách mới vào top 10, tối đa 3 tin mỗi lần quét.
+- Ngưỡng chỉnh trong `backend/config/topics.yaml`.
 
 ### Phân tích ngách (`/niche`)
 
@@ -119,33 +151,55 @@ Mẫu áo **mới đăng (≤ 30 ngày)** của shop Mỹ đang tăng lượt xe
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |
-| Super Breakout | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày, DSR ≥ 15% |
-| Steady Grower | ≥ 2 lượt lưu/ngày, DSR ≥ 5% |
+| Super Breakout | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày (tăng đều), DSR ≥ 15% |
+| Steady Grower | ≥ 2 lượt lưu/ngày (tăng đều), DSR ≥ 5% |
 | Graduated | ≥ 30 ngày tuổi, ≥ 30 lượt lưu, vẫn tăng |
 | Calibrating | mới phát hiện, cần ≥ 2 lần quét để tính mức tăng |
 
-- **DSR** = lượt lưu mới ÷ lượt xem mới (tỉ lệ người xem lưu lại).
-- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo Δ lượt lưu, DSR, Δ lượt xem, mới nhất.
+- **Đều +n/ngày** = lượt lưu mỗi ngày tính trên 7 ngày, **đã trừ phần tăng dồn vào 1 ngày**. Khi đủ ≥ 3 lần quét trong 7 ngày, các ngưỡng "lượt lưu/ngày" ở bảng trên so với số này (trước đó dùng mức tăng 1 ngày).
+- **⚡ Spike 1 ngày**: hơn 60% lượt lưu tăng gần đây đến trong 1 ngày — có thể chỉ là đột biến; theo dõi thêm vài ngày trước khi làm theo.
+- **DSR** = lượt lưu mới ÷ lượt xem mới trong 7 ngày (tỉ lệ người xem lưu lại). Tính trên 7 ngày vì Etsy chỉ cập nhật lượt xem 1–2 ngày/lần.
+- **Sparkline** "Lưu 14 ngày": đường lên đều là tốt; một bậc thang duy nhất thường là spike.
+- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo Δ lượt lưu, **Tăng đều (trừ spike)**, DSR, Δ lượt xem, mới nhất.
+- Ngưỡng spike chỉnh ở mục `momentum:` trong `backend/config/listing_signals.yaml`.
 - Listing bán **file thiết kế** (PNG/SVG, mockup, digital download, DTF transfer) bị loại.
 - Bấm ảnh để phóng to; tag dưới thẻ dẫn sang Trend Radar.
 
-### Shop — "Shop đang ra đơn" (`/shops`)
+### Shop Etsy — "Shop đang ra đơn" (`/shops`)
 
 Shop Etsy ở Mỹ app thấy qua các lần quét. App chụp **tổng đơn đã bán** của shop mỗi ngày.
 
 - **+Đơn 7 / 30 ngày** = tổng đơn hôm nay − tổng đơn 7/30 ngày trước. Chưa đủ ngày → kèm "(n ngày)"; chưa đủ dữ liệu → "—".
+- **Nhịp** ▲▼ % (dòng nhỏ dưới +Đơn 7 ngày): tốc độ bán 7 ngày qua so với 7 ngày trước. Chỉ tính khi tuần trước ≥ 10 đơn (shop nhỏ 1 → 15 đơn sẽ thành +1.400% vô nghĩa).
+- **≈ $ 7 ngày** = đơn 7 ngày × giá trung vị các listing của shop — **ước tính**, không phải doanh thu thật.
+- **+N mẫu** (dòng nhỏ dưới Listing): số listing shop thêm trong 7 ngày. Shop vừa **tung nhiều mẫu vừa tăng đơn** đang thử design bán được — xem sản phẩm mới nhất của họ. Shop tạm nghỉ (0 listing) không bị tính là tung mẫu khi mở lại.
+- **30 ngày**: đường tổng đơn theo ngày.
 - **Đơn/listing** = tổng đơn ÷ số listing đang bán (shop ít listing bán nhiều = mẫu mạnh).
-- Tìm theo ngách (ví dụ `game day`), lọc tổng đơn, số listing, đơn/listing, năm mở shop, rating; lọc nhanh: Đang lên 7 ngày, Shop mới 2025–2026, Ít listing bán nhiều, Shop lớn.
+- Tìm theo ngách (ví dụ `game day`), lọc tổng đơn, số listing, đơn/listing, năm mở shop, rating; lọc nhanh: Đang lên 7 ngày, **Đang tăng tốc**, **Đang tung mẫu**, Shop mới 2025–2026, Ít listing bán nhiều, Shop lớn. Sắp xếp thêm: **Tăng tốc**, **≈ Doanh thu 7 ngày**, **Tung mẫu 7 ngày**.
 - **☆** → theo dõi shop (hiện ở Watchlist, cập nhật mỗi lần quét, có tin 🏪).
-- Bấm tên shop → biểu đồ tổng đơn theo ngày + sản phẩm của shop.
+- Bấm tên shop → biểu đồ tổng đơn theo ngày, Nhịp, ≈ doanh thu 7 ngày, +Mẫu 7 ngày + sản phẩm của shop.
 - Bắt đầu thu thập từ 09/10/2026; số **+đơn 7 ngày** đủ chuẩn từ khoảng 16/10/2026.
+
+### Đối thủ Shopify (`/competitors`)
+
+Theo dõi shop POD/DTC chạy **Shopify** của đối thủ: app đọc danh sách sản phẩm công khai của shop (`/products.json`, không cần tài khoản) ở mỗi lần quét 8:00/20:00.
+
+- Dán địa chỉ shop (vd `shopabc.com` hoặc link bất kỳ của shop) → **+ Theo dõi shop**. Shop không chạy Shopify sẽ báo lỗi ngay.
+- Lần đầu thêm, toàn bộ sản phẩm hiện có được lưu **làm mốc** (không tính là mới). Từ lần quét sau, sản phẩm xuất hiện thêm có nhãn **Mới**.
+- Cột trái: các shop, số **+N** = mẫu mới trong 7 ngày, số sản phẩm, lần quét gần nhất (đỏ = lỗi). ✕ = bỏ theo dõi (xoá dữ liệu shop).
+- Bên phải: sản phẩm của shop, tab **Mới 7 ngày** / **Tất cả**; mỗi thẻ có giá, loại, tag, nhãn 🔴/🟡 thương hiệu theo tên sản phẩm. Bấm ảnh/tên → mở trang sản phẩm.
+- Tin 🛍️ (im lặng) khi một lần quét thấy shop ra ≥ 3 mẫu mới.
+- Đọc tối đa 1.000 sản phẩm/shop/lần quét, chậm rãi 1,5 giây/lần gọi. Chỉnh trong `backend/config/shopify.yaml`.
+- Dùng để biết đối thủ đang thử chủ đề gì — **không sao chép design**.
 
 ### Bán chạy — "Best Sellers" (`/products`)
 
 Sản phẩm Etsy bán chạy theo từng keyword trong Watchlist, xếp theo mức tăng gần đây (reviews/lượt lưu/lượt xem mỗi tuần).
 
 - Nhãn **🔥 Hot**: top 10% tăng nhanh nhất trong nhóm cùng loại áo.
-- Lọc theo keyword, loại áo; ẩn sản phẩm có thể có bản quyền (viền đỏ tía "đừng sao chép").
+- Lọc theo keyword, loại áo, **tuổi listing** (≤ 30/60/90 ngày); ẩn sản phẩm có thể có bản quyền (viền đỏ tía "đừng sao chép").
+- **Lọc nhanh "Listing mới đang chạy"**: đăng ≤ 30 ngày, xếp theo tăng trưởng 7 ngày — design mới mà đã bán được, thị trường chưa bão hoà. "Mới trong 90 ngày" tương tự.
+- Sparkline **14 ngày** trên mỗi thẻ (theo chỉ số đang dùng: reviews/lượt xem/lượt lưu).
 - Velocity/🔥 cần ≥ 2 lần quét cách nhau ≥ 3 ngày.
 
 ### Tin mới (`/alerts`)
@@ -159,6 +213,8 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 | 🔥 Etsy bứt phá | listing thành Steady Grower (ngách trong Watchlist) | im lặng |
 | ⭐ Sản phẩm hot | sản phẩm của keyword Watchlist vừa có nhãn 🔥 | im lặng |
 | 🏪 Shop tăng tốc | shop đang theo dõi bán ≥ 30 đơn/7 ngày và ≥ 1,5× tuần trước | im lặng |
+| 🧭 Ngách mới nổi | ngách mới vào top 10 trang Ngách mới nổi, không dính thương hiệu; tối đa 3 tin/lần quét | im lặng |
+| 🛍️ Đối thủ Shopify ra mẫu mới | shop Shopify đang theo dõi có ≥ 3 sản phẩm mới trong 1 lần quét | im lặng |
 | 🏆 Sự kiện lớn | trận chung kết xong (World Series, NBA Finals, Stanley Cup Final, Super Bowl) và đội vô địch — kể cả vô địch AL/NL, AFC/NFC; kiểm tra mỗi giờ | có |
 | 🗯️ Khoảnh khắc NFL | tìm kiếm NFL ≥ 20.000 lượt trên Google Mỹ (quét mỗi giờ); tối đa 2 tin/24 giờ | có |
 | 🏈 Cầu thủ NFL tiềm năng | cầu thủ tuần gần nhất đã đá đủ có tiềm năng làm áo ≥ 85; tối đa 3 cầu thủ/tuần thi đấu, mỗi người 1 lần | có |
@@ -178,6 +234,8 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 
 Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 12.12, Christmas, Valentine, Mother's Day…) với mốc cần làm, tính ngược từ ngày lễ với 10 ngày fulfillment POD:
 
+- **Dải 60 ngày tới** (đầu trang): mỗi dịp một hàng — vạch xanh nhạt = thời gian chuẩn bị (từ lúc nên thiết kế đến ngày sự kiện), vạch đen = sự kiện, **▲** = hạn lên sản phẩm, **vạch đỏ** = hạn chót khách đặt hàng. Bấm tên dịp → nhảy tới thẻ chi tiết.
+- **Ngách mới nổi khớp dịp** (trong thẻ): ngách đang lên trên trang Ngách mới nổi có chứa từ khoá của dịp (vd Thanksgiving → "vintage thanksgiving", "family turkey trot") — bấm để xem.
 - Giai đoạn: **Sắp tới → 🎨 Thiết kế → 🚀 Lên sản phẩm → 📈 Đẩy mạnh → ⏰ Quá hạn đặt hàng → 🔥 Cao điểm → Hết mùa**; giai đoạn hiện tại hiện bằng nhãn kèm lời khuyên. Hạn đặt hàng = ngày lễ − 10 ngày fulfillment − 3 ngày dự phòng.
 - **Ý tưởng ghép ngách**: dịp × keyword Watchlist (ví dụ "halloween football mom"); bấm **Theo dõi** để đưa vào Watchlist.
 - Chỉnh danh sách dịp và số ngày fulfillment trong `backend/config/us_calendar.yaml`.
@@ -188,7 +246,7 @@ Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 1
 - **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Etsy bứt phá, Etsy đếm cạnh tranh, NFL (ESPN)), trạng thái lần quét gần nhất. Nút **Quét ngay**.
 - **Lịch sử quét**: từng lần quét, nguồn, số bản ghi, lỗi (nếu có).
 
-Khối **"Bản in hôm nay"** cuối thanh menu trái cho biết từng nguồn quét lần cuối khi nào và có lỗi không.
+Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví dụ "8 nguồn ổn · 2 giờ trước"); bấm để xem từng nguồn quét lần cuối khi nào. Chữ **vàng** = có nguồn lỗi hoặc chưa cài — khi đó khối tự mở ra.
 
 ---
 
@@ -200,7 +258,9 @@ Khối **"Bản in hôm nay"** cuối thanh menu trái cho biết từng nguồn
 | `backend/config/ip_terms.yaml` | Danh sách thương hiệu/tên riêng cho kiểm tra rủi ro |
 | `backend/config/events.yaml` | Các giải/vòng chung kết được báo 🏆 |
 | `backend/config/alerts.yaml` | Ngưỡng tin, số tin mỗi thông báo, giờ yên lặng |
-| `backend/config/listing_signals.yaml` | Truy vấn Etsy bứt phá, ngưỡng Super Breakout / Steady Grower |
+| `backend/config/listing_signals.yaml` | Truy vấn Etsy bứt phá, ngưỡng Super Breakout / Steady Grower, phạt spike (`momentum:`) |
+| `backend/config/shopify.yaml` | Đối thủ Shopify: số trang đọc, tốc độ gọi, số mẫu mới để báo 🛍️ |
+| `backend/config/topics.yaml` | Ngách mới nổi: số listing/shop tối thiểu, mức gộp, từ chung bị bỏ, tin 🧭 |
 | `backend/config/us_calendar.yaml` | Dịp lễ, ngày fulfillment |
 | `backend/config/pod_filter.yaml` | Từ loại khỏi Trend Radar |
 
@@ -208,7 +268,7 @@ Khối **"Bản in hôm nay"** cuối thanh menu trái cho biết từng nguồn
 | --- | --- |
 | Không mở được localhost:3737 | `make up`; xem `backend/data/logs/frontend.log` và `backend.log` |
 | Điện thoại không vào được | Mac đang bật? Tailscale bật trên cả hai máy, cùng tài khoản? |
-| Trang báo "Không tải được dữ liệu" | Backend tắt: `make down && make up` |
+| Trang báo "Không tải được dữ liệu" | Backend tắt: `make restart` |
 | Không thấy tin Telegram | Tin im lặng không hiện thông báo → mở chat với bot; kiểm tra bằng nút **Gửi tin thử** ở Tin mới |
 | Lần quét lỗi | `make daily-status`; xem `backend/data/logs/daily-scan.log` |
 | Cần khôi phục dữ liệu | `make down`, chép một bản trong `backend/data/backups/` đè lên `backend/data/radar.db`, `make up` |

@@ -20,7 +20,7 @@ router = APIRouter(prefix="/api")
 
 ShopSort = Literal[
     "sales_7d", "sales_30d", "sold_count", "sales_per_listing", "opened_at", "listing_count",
-    "review_average", "last_seen", "pace", "revenue_7d",
+    "review_average", "last_seen", "pace", "revenue_7d", "listings_7d",
 ]
 ListingsBand = Literal["lt200", "200_1000", "gt1000"]
 OpenedBand = Literal["2026", "2025plus", "2024plus", "before2024"]
@@ -39,6 +39,7 @@ SORT_VALUES: dict[str, Callable[[ShopMetrics], Any]] = {
     "last_seen": lambda m: m.shop.last_seen,
     "pace": lambda m: m.pace,
     "revenue_7d": lambda m: m.revenue_7d,
+    "listings_7d": lambda m: m.listings_7d.value if m.listings_7d else None,
 }
 
 LISTING_BANDS: dict[str, Callable[[int], bool]] = {
@@ -69,6 +70,7 @@ def _shop_out(m: ShopMetrics, spark: list[int] | None = None) -> ShopOut:
         sales_per_listing=m.sales_per_listing, review_average=m.review_average, review_count=m.review_count,
         watched=s.watched_at is not None, last_seen=s.last_seen,
         pace=m.pace, median_price=m.median_price, revenue_7d=m.revenue_7d, spark=spark or [],
+        listings_7d=_delta(m.listings_7d),
     )
 
 
@@ -94,6 +96,7 @@ def _at_least(value: float | None, minimum: float | None) -> bool:
 SALES_WINDOWS: dict[str, tuple[Callable[[ShopMetrics], Delta | None], int]] = {
     "sales_7d": (lambda m: m.sales_7d, 7),
     "sales_30d": (lambda m: m.sales_30d, 30),
+    "listings_7d": (lambda m: m.listings_7d, 7),
 }
 
 

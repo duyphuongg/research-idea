@@ -152,3 +152,22 @@ def test_peak_order_by_advice_via_api(client):
     assert bca["advice"].startswith("Vẫn kịp")
     hh = events["hispanic_heritage_month"]
     assert hh["order_by"] == "2026-10-02" and not hh["advice"].startswith("Vẫn kịp")
+
+
+def test_topic_matches_from_latest_topics(client, session):
+    from app.models import TopicSnapshot
+
+    def topic(key, rank, aliases=(), ip="green", day=date(2026, 10, 1)):
+        session.add(TopicSnapshot(date=day, key=key, rank=rank, aliases=list(aliases), listings=9, shops=5,
+                                  rising=3, gain_7d=40, prev_gain_7d=None, score=3.0 - rank / 10,
+                                  product_ids=[], ip_level=ip))
+
+    topic("retro halloween", 1)
+    topic("spooky teacher", 2)
+    topic("disney halloween", 3, ip="red")
+    topic("gingham", 4, aliases=["halloween gingham"])
+    topic("old halloween", 1, day=date(2026, 9, 1))  # not the latest date
+    session.commit()
+    events = client.get("/api/calendar?days=60&today=2026-10-01").json()["events"]
+    halloween = next(e for e in events if e["key"] == "halloween")
+    assert [t["key"] for t in halloween["topic_matches"]] == ["retro halloween", "spooky teacher", "gingham"]

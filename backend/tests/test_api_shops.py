@@ -183,3 +183,20 @@ def test_pace_needs_a_real_previous_week(client, session, shops):
     session.commit()
     six = next(i for i in client.get("/api/shops").json()["items"] if i["id"] == 6)
     assert six["pace"] is None
+
+
+def test_listings_7d_and_sort(client, session, shops):
+    add_shop(session, 7, [(7, 500, 40, 5.0), (0, 520, 95, 5.0)])  # +55 listings in a week
+    session.commit()
+    items = {i["id"]: i for i in client.get("/api/shops").json()["items"]}
+    assert items[7]["listings_7d"] == {"value": 55, "days": 7}
+    assert items[1]["listings_7d"] == {"value": 0, "days": 7}
+    assert items[3]["listings_7d"] is None  # one snapshot only
+    assert ids(client.get("/api/shops?sort=listings_7d"))[0] == 7
+
+
+def test_listings_7d_ignores_vacation_zero(client, session, shops):
+    add_shop(session, 8, [(8, 900, 3000, 5.0), (7, 900, 0, 5.0), (1, 900, 0, 5.0), (0, 905, 3010, 5.0)])
+    session.commit()
+    eight = next(i for i in client.get("/api/shops").json()["items"] if i["id"] == 8)
+    assert eight["listings_7d"] == {"value": 10, "days": 8}  # base = last real count, not the vacation 0

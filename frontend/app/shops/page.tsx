@@ -23,6 +23,7 @@ const SORTS: { value: ShopSort; label: string }[] = [
   { value: "sales_7d", label: "+Đơn 7 ngày" },
   { value: "pace", label: "Tăng tốc (so tuần trước)" },
   { value: "revenue_7d", label: "≈ Doanh thu 7 ngày" },
+  { value: "listings_7d", label: "Tung mẫu 7 ngày" },
   { value: "sales_30d", label: "+Đơn 30 ngày" },
   { value: "sold_count", label: "Tổng đơn" },
   { value: "sales_per_listing", label: "Đơn/listing" },
@@ -63,6 +64,7 @@ const MIN_RATING: { value: number; label: string }[] = [
 const CHIPS: { label: string; patch: Partial<ShopQuery> }[] = [
   { label: "Đang lên 7 ngày", patch: { sort: "sales_7d" } },
   { label: "Đang tăng tốc", patch: { sort: "pace" } },
+  { label: "Đang tung mẫu", patch: { sort: "listings_7d" } },
   { label: "Shop mới 2025–2026", patch: { opened: "2025plus" } },
   { label: "Ít listing bán nhiều", patch: { listings: "lt200", min_spl: 30 } },
   { label: "Shop lớn", patch: { min_sales: 50000 } },
@@ -459,7 +461,18 @@ function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>
               </span>
             </th>
             <td className={TD}>{s.opened_year ?? "—"}</td>
-            <td className={TD}>{formatInt(s.listing_count)}</td>
+            <td className={TD}>
+              {formatInt(s.listing_count)}
+              {s.listings_7d && s.listings_7d.value !== 0 && (
+                <span
+                  className={`block text-[11px] leading-4 ${s.listings_7d.value > 0 ? "text-go" : "text-ink-2"}`}
+                  title={`Listing ${s.listings_7d.value > 0 ? "thêm" : "bớt"} trong ${s.listings_7d.days} ngày`}
+                >
+                  {s.listings_7d.value > 0 ? "+" : "−"}
+                  {formatInt(Math.abs(s.listings_7d.value))} mẫu
+                </span>
+              )}
+            </td>
             <td className={TD}>{formatInt(s.sold_count)}</td>
             <td className={`${TD} font-medium`}>
               <SalesDelta delta={s.sales_7d} window={7} />
