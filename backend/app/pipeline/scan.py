@@ -23,6 +23,7 @@ if TYPE_CHECKING:  # jobs imports listing_signals, which imports this module
 
 logger = logging.getLogger(__name__)
 MAX_ERROR_LEN = 5000
+VACUUM_WEEKDAY = 6  # Sunday
 
 
 async def run_scan(
@@ -80,10 +81,10 @@ async def run_scan(
         logger.exception("Telegram delivery failed")
 
     with session_factory() as session:
-        purged = purge_raw_payloads(session, older_than=utcnow() - timedelta(days=retention_days))
+        purge_raw_payloads(session, older_than=utcnow() - timedelta(days=retention_days))
         session.commit()
         bind = session.get_bind()
-    if purged:
+    if today.weekday() == VACUUM_WEEKDAY:  # give back the week's freed pages; rewriting ~100MB per scan is wasteful
         vacuum(bind)
     return run_ids
 

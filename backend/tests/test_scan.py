@@ -302,9 +302,23 @@ async def test_purge_vacuums_a_file_database(tmp_path):
     with engine.connect() as con:
         before = con.exec_driver_sql("pragma page_count").scalar()
 
-    await run_scan(factory, [], today=TODAY, retention_days=1)
+    await run_scan(factory, [], today=TODAY, retention_days=1)  # a Monday: purge only, no VACUUM
+    with engine.connect() as con:
+        monday = con.exec_driver_sql("pragma page_count").scalar()
+    assert monday == before
 
+    await run_scan(factory, [], today=date(2026, 10, 4), retention_days=1)  # Sunday: VACUUM
     with engine.connect() as con:
         after = con.exec_driver_sql("pragma page_count").scalar()
     engine.dispose()
     assert after < before / 5  # ~550 pages of payloads freed; the empty schema itself is ~60 pages
+
+
+def test_file_database_uses_wal(tmp_path):
+    from app.db import make_engine
+
+    engine = make_engine(f"sqlite:///{tmp_path / 'w.db'}")
+    with engine.connect() as con:
+        assert con.exec_driver_sql("pragma journal_mode").scalar() == "wal"
+        assert con.exec_driver_sql("pragma busy_timeout").scalar() == 15000
+    engine.dispose()
