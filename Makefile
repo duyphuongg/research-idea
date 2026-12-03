@@ -14,20 +14,25 @@ UI_PORT ?= 3737
 API_PORT ?= 8020
 # bật máy mà lần quét gần nhất đã quá số giờ này → quét bù ngay (launchd không chạy bù khi máy tắt)
 CATCHUP_HOURS ?= 13
+# Start a long-running process in its own session (new process group, no controlling terminal), so it survives
+# whatever launched `make up` being stopped or killed together with its process group.
+DETACH := python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'
+
 up:
 	@mkdir -p backend/data/logs
 	@if lsof -ti tcp:$(API_PORT) >/dev/null 2>&1; then echo "Backend đã chạy sẵn (cổng $(API_PORT))"; \
-	else (cd backend && nohup .venv/bin/uvicorn --factory app.main:create_app --port $(API_PORT) > data/logs/backend.log 2>&1 < /dev/null &) ; echo "Đang bật backend…"; fi
+	else (cd backend && $(DETACH) .venv/bin/uvicorn --factory app.main:create_app --port $(API_PORT) > data/logs/backend.log 2>&1 < /dev/null &) ; echo "Đang bật backend…"; fi
 	@if lsof -ti tcp:$(UI_PORT) >/dev/null 2>&1; then echo "Giao diện đã chạy sẵn (cổng $(UI_PORT))"; \
 	else cd frontend && if [ ! -f .next/BUILD_ID ] || [ -n "$$(find app components lib public next.config.ts package.json -newer .next/BUILD_ID 2>/dev/null | head -1)" ]; then \
 	  echo "Đang build giao diện (chỉ khi code thay đổi)…"; BACKEND_URL=http://127.0.0.1:$(API_PORT) npm run build > ../backend/data/logs/frontend-build.log 2>&1 || { echo "Build lỗi — xem backend/data/logs/frontend-build.log"; exit 1; }; fi; \
-	  (BACKEND_URL=http://127.0.0.1:$(API_PORT) nohup npm run start -- -p $(UI_PORT) -H 0.0.0.0 > ../backend/data/logs/frontend.log 2>&1 < /dev/null &) ; echo "Đang bật giao diện…"; fi
+	  (BACKEND_URL=http://127.0.0.1:$(API_PORT) $(DETACH) npm run start -- -p $(UI_PORT) -H 0.0.0.0 > ../backend/data/logs/frontend.log 2>&1 < /dev/null &) ; echo "Đang bật giao diện…"; fi
 	@for i in $$(seq 1 90); do curl -s -m 3 -o /dev/null localhost:$(UI_PORT) && curl -s -m 3 -o /dev/null localhost:$(API_PORT)/api/ping && break; sleep 1; done
-	@(cd backend && nohup .venv/bin/python scripts/daily_scan.py --if-stale $(CATCHUP_HOURS) >> data/logs/daily-scan.log 2>&1 < /dev/null &)
+	@(cd backend && $(DETACH) .venv/bin/python scripts/daily_scan.py --if-stale $(CATCHUP_HOURS) >> data/logs/daily-scan.log 2>&1 < /dev/null &)
 	@[ -n "$(NO_OPEN)" ] || open http://localhost:$(UI_PORT)
 	@echo "Giao diện: http://localhost:$(UI_PORT) — tắt bằng: make down (log: backend/data/logs/)"
+	@# `tailscale status` hangs when the Tailscale app is stuck: give it 5 seconds, then skip the phone hint
 	@TS=$$(command -v tailscale || echo /Applications/Tailscale.app/Contents/MacOS/Tailscale); \
-	NAME=$$($$TS status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))' 2>/dev/null); \
+	NAME=$$(python3 -c 'import json, subprocess, sys; out = subprocess.run([sys.argv[1], "status", "--json"], capture_output=True, timeout=5).stdout; print(json.loads(out)["Self"]["DNSName"].rstrip("."))' "$$TS" 2>/dev/null); \
 	if [ -n "$$NAME" ]; then echo "Từ điện thoại/máy khác (Tailscale): http://$$NAME:$(UI_PORT)"; fi
 
 down:
