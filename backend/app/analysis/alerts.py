@@ -25,13 +25,18 @@ class AlertsConfig:
     nfl_max_per_week: int = 3  # at most this many players per game week
     nfl_moment_min_traffic: int = 20000  # 🗯️ NFL trending search: approx Google searches …
     nfl_moment_max_per_day: int = 2  # … at most this many per day
+    telegram_enabled: bool = True  # false = keep alerts in the app only (no scan alerts, brief or digest)
 
 
 def load_alerts_config() -> AlertsConfig:
     data = load_yaml("alerts.yaml")
     kwargs = {}
     for f in fields(AlertsConfig):
-        if f.name in data:
+        if f.name not in data:
+            continue
+        if f.type in (bool, "bool"):
+            kwargs[f.name] = bool(data[f.name])
+        else:
             kwargs[f.name] = int(data[f.name]) if f.type in (int, "int") else float(data[f.name])
     for name in ("quiet_start", "quiet_end"):
         if name in kwargs and not 0 <= kwargs[name] <= 23:

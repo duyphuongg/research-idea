@@ -50,6 +50,11 @@ def telegram_configured(settings: Settings) -> bool:
     return bool(settings.telegram_bot_token) and bool(settings.telegram_chat_id)
 
 
+def telegram_enabled(settings: Settings, cfg: AlertsConfig | None = None) -> bool:
+    """Configured and not switched off in alerts.yaml (telegram_enabled). The test button ignores the switch."""
+    return telegram_configured(settings) and (cfg or load_alerts_config()).telegram_enabled
+
+
 async def _post(client: httpx.AsyncClient, settings: Settings, method: str, payload: dict) -> int:
     """POST to the Bot API; returns the HTTP status. Raises TelegramError on transport failure."""
     url = f"{API}/bot{settings.telegram_bot_token}/{method}"
@@ -154,9 +159,9 @@ async def send_pending(session: Session, settings: Settings, cfg: AlertsConfig |
 
     Returns how many alerts were marked sent.
     """
-    if not telegram_configured(settings):
-        return 0
     cfg = cfg or load_alerts_config()
+    if not telegram_enabled(settings, cfg):
+        return 0
     local_now = local_now or datetime.now().astimezone()
     if in_quiet_hours(local_now.hour, cfg):
         return 0  # held: the next scan outside quiet hours sends them

@@ -14,7 +14,7 @@ from app.analysis.us_calendar import PHASE_LABEL, load_calendar, occurrences, ph
 from app.config import Settings
 from app.db import utcnow
 from app.models import Alert, Keyword, KeywordScore, ListingSignal, Product
-from app.notify.telegram import KIND_STYLE, TelegramError, in_quiet_hours, send_text, telegram_configured
+from app.notify.telegram import KIND_STYLE, TelegramError, in_quiet_hours, send_text, telegram_enabled
 from app.services.shops import is_full_window, shop_metrics, shops_matching
 from app.services.watchlist import listing_keyword_filter, seed_keyword_ids, watch_keywords
 from app.settings_store import get_setting, set_setting
@@ -183,7 +183,7 @@ async def maybe_send_weekly_digest(session: Session, settings: Settings, *, loca
                                    cfg: AlertsConfig | None = None,
                                    client: httpx.AsyncClient | None = None) -> bool:
     """Send the digest once per ISO week (the first scan of the week outside quiet hours). True if sent."""
-    if not telegram_configured(settings):
+    if not telegram_enabled(settings):
         return False
     cfg = cfg or load_alerts_config()
     local_now = local_now or datetime.now().astimezone()

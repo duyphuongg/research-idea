@@ -271,7 +271,7 @@ export type AlertItem = {
   read: boolean;
 };
 export type AlertPage = { unread: number; items: AlertItem[] };
-export type TelegramStatus = { configured: boolean; app_url: string | null };
+export type TelegramStatus = { configured: boolean; enabled: boolean; app_url: string | null };
 export type WatchItem = {
   seed_id: number;
   keyword: string;

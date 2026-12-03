@@ -4,7 +4,10 @@ from app.config import Settings
 
 
 def test_defaults_match_yaml():
-    assert load_alerts_config() == AlertsConfig(
+    from dataclasses import replace
+
+    # telegram_enabled is the user's on/off switch, not a threshold default
+    assert replace(load_alerts_config(), telegram_enabled=True) == AlertsConfig(
         niche_min_score=60, niche_min_growth=0.20, cooldown_days=7, telegram_max_items=5,
         quiet_start=22, quiet_end=7, shop_min_sales_7d=30, shop_growth=1.5,
     )

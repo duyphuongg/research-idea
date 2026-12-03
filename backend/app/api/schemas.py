@@ -263,6 +263,7 @@ class UnreadCount(BaseModel):
 
 class TelegramStatus(BaseModel):
     configured: bool
+    enabled: bool = True  # alerts.yaml telegram_enabled: false pauses automatic messages
     app_url: str | None
 
 

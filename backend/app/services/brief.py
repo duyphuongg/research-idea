@@ -14,7 +14,7 @@ from app.analysis.us_calendar import PHASE_LABEL, load_calendar, milestones, occ
 from app.config import Settings
 from app.db import utcnow
 from app.models import Alert, Keyword, KeywordScore, NflMoment, WorkItem
-from app.notify.telegram import TelegramError, in_quiet_hours, send_text, telegram_configured
+from app.notify.telegram import TelegramError, in_quiet_hours, send_text, telegram_enabled
 from app.services.ip import ip_index
 from app.services.niche import opportunity  # the same "Cơ hội" as the Trend Radar sort
 from app.services.nfl import standouts
@@ -132,7 +132,7 @@ async def maybe_send_morning_brief(session: Session, settings: Settings, *, loca
                                    cfg: AlertsConfig | None = None,
                                    client: httpx.AsyncClient | None = None) -> bool:
     """Send once per local day, from the first scan between 07:00 and 11:59 outside quiet hours. True if sent."""
-    if not telegram_configured(settings):
+    if not telegram_enabled(settings):
         return False
     cfg = cfg or load_alerts_config()
     local_now = local_now or datetime.now().astimezone()

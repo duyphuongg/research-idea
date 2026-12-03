@@ -77,3 +77,14 @@ def _fresh_ip_index():
     clear_cache()
     yield
     clear_cache()
+
+
+@pytest.fixture(autouse=True)
+def _telegram_switch_on(monkeypatch):
+    """alerts.yaml may pause Telegram (telegram_enabled: false) on the user's machine; tests assume it is on."""
+    from dataclasses import replace
+
+    import app.notify.telegram as telegram_mod
+
+    real = telegram_mod.load_alerts_config
+    monkeypatch.setattr(telegram_mod, "load_alerts_config", lambda: replace(real(), telegram_enabled=True))

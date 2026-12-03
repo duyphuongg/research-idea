@@ -1,4 +1,5 @@
 # Thông báo (Tin mới + Telegram) — kiểm tra sau mỗi lần quét. Chỉnh tự do.
+telegram_enabled: false    # false = tạm tắt mọi tin Telegram tự động (tin vẫn lưu ở trang Tin mới); true để bật lại
 niche_min_score: 60        # 🚀 ngách bứt phá: điểm tối thiểu
 niche_min_growth: 0.20     # … và tăng trưởng > 20%
 cooldown_days: 7           # không báo lại cùng ngách/sản phẩm trong N ngày (trừ khi lên mức cao hơn)

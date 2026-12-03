@@ -316,3 +316,25 @@ async def test_shop_alert_style(session):
     assert "1. 🏪 <b>Shop tăng tốc</b>\n" in body["text"]
     assert '<a href="http://mac.ts.net:3737/shops/1">CoolShop</a> — +45 đơn/7 ngày' in body["text"]
     assert body["disable_notification"] is True
+
+
+async def test_switch_off_sends_nothing_and_keeps_alerts_pending(session):
+    from dataclasses import replace
+
+    from app.analysis.alerts import AlertsConfig
+    from app.config import Settings
+    from app.notify.telegram import send_pending, telegram_enabled
+
+    settings = Settings(_env_file=None, telegram_bot_token="t", telegram_chat_id="1", scheduler_enabled=False)
+    off = replace(AlertsConfig(), telegram_enabled=False)
+    assert telegram_enabled(settings, off) is False
+    assert telegram_enabled(settings, AlertsConfig()) is True
+    assert await send_pending(session, settings, off) == 0
+
+
+def test_yaml_bool_is_read_as_bool(tmp_path, monkeypatch):
+    import app.analysis.alerts as alerts_mod
+
+    monkeypatch.setattr(alerts_mod, "load_yaml", lambda name: {"telegram_enabled": False, "cooldown_days": 3})
+    cfg = alerts_mod.load_alerts_config()
+    assert cfg.telegram_enabled is False and cfg.cooldown_days == 3

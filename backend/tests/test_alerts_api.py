@@ -23,7 +23,7 @@ def test_list_and_mark_read(client, session):
 
 def test_telegram_status_has_no_secret(client):
     body = client.get("/api/alerts/telegram").json()
-    assert body == {"configured": False, "app_url": None}
+    assert body == {"configured": False, "enabled": False, "app_url": None}
 
 
 def test_test_message_unconfigured(client):
@@ -44,4 +44,4 @@ def test_test_message_telegram_error(client, monkeypatch):
     r = client.post("/api/alerts/test")
     assert r.status_code == 502 and "SECRET" not in r.text and "401" in r.json()["detail"]
     body = client.get("/api/alerts/telegram").json()
-    assert body == {"configured": True, "app_url": None}
+    assert body == {"configured": True, "enabled": True, "app_url": None}

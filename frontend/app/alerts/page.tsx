@@ -111,8 +111,11 @@ export default function AlertsPage() {
           {telegram?.configured ? (
             <>
               <span className="inline-flex items-center gap-2 text-sm text-ink">
-                <span aria-hidden="true" className="inline-block size-2 rounded-full bg-go" />
-                Đã kết nối
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-2 rounded-full ${telegram.enabled ? "bg-go" : "bg-yellow"}`}
+                />
+                {telegram.enabled ? "Đã kết nối" : "Đã kết nối · đang tạm tắt tin tự động"}
               </span>
               <Button size="sm" onClick={sendTest} disabled={testing}>
                 {testing ? "Đang gửi…" : "Gửi tin thử"}
@@ -131,6 +134,13 @@ export default function AlertsPage() {
             <span className="text-sm text-ink-2">Đang kiểm tra…</span>
           )}
         </div>
+        {telegram?.configured && !telegram.enabled && (
+          <p className="mt-2 text-xs text-ink-2">
+            Tin sau mỗi lần quét, bản tin sáng và tổng kết tuần không gửi Telegram; tin vẫn lưu ở trang này. Bật lại: đổi{" "}
+            <code className="font-mono">telegram_enabled: true</code> trong{" "}
+            <code className="font-mono">backend/config/alerts.yaml</code>.
+          </p>
+        )}
         {testResult && (
           <Notice tone={testResult.ok ? "info" : "error"} className="mt-3">
             {testResult.text}

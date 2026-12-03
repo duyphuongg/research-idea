@@ -6,7 +6,7 @@ from app.api.deps import get_session
 from app.api.schemas import AlertOut, AlertPage, TelegramStatus, UnreadCount
 from app.db import utcnow
 from app.models import Alert
-from app.notify.telegram import TelegramError, send_text, telegram_configured
+from app.notify.telegram import TelegramError, send_text, telegram_configured, telegram_enabled
 
 router = APIRouter(prefix="/api")
 
@@ -45,7 +45,8 @@ def mark_read(session: Session = Depends(get_session)):
 @router.get("/alerts/telegram", response_model=TelegramStatus)
 def telegram_status(request: Request):
     settings = request.app.state.settings
-    return TelegramStatus(configured=telegram_configured(settings), app_url=settings.app_url)
+    return TelegramStatus(configured=telegram_configured(settings), enabled=telegram_enabled(settings),
+                          app_url=settings.app_url)
 
 
 @router.post("/alerts/test")
