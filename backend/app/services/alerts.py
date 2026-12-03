@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.analysis.alerts import (
     AlertCandidate, AlertsConfig, HotRow, ListingRow, MomentRow, NflRow, NicheRow, PastAlert, ShopRow, ShopifyRow, TopicRow,
-    dedupe, hot_candidates, listing_candidates, load_alerts_config, moment_candidates, nfl_candidates, niche_candidates,
+    cap_kind, dedupe, hot_candidates, listing_candidates, load_alerts_config, moment_candidates, nfl_candidates, niche_candidates,
     shop_candidates, shopify_candidates, topic_candidates,
 )
 from app.analysis.topics import load_topics_config
@@ -234,7 +234,8 @@ def detect_alerts(
         for a in session.scalars(select(Alert).where(
             Alert.created_at >= now - timedelta(days=cfg.cooldown_days), Alert.kind.not_in(("nfl", "nfl_moment"))))
     ]
-    alerts = [_to_alert(c, today, now) for c in dedupe(cands, past, now, cfg.cooldown_days)]
+    fresh = cap_kind(dedupe(cands, past, now, cfg.cooldown_days), "hot_product", cfg.hot_max_per_scan)
+    alerts = [_to_alert(c, today, now) for c in fresh]
     session.add_all(alerts)
     session.flush()
     return alerts

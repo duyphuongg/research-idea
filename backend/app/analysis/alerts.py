@@ -25,6 +25,7 @@ class AlertsConfig:
     nfl_max_per_week: int = 3  # at most this many players per game week
     nfl_moment_min_traffic: int = 20000  # 🗯️ NFL trending search: approx Google searches …
     nfl_moment_max_per_day: int = 2  # … at most this many per day
+    hot_max_per_scan: int = 3  # ⭐ at most this many hot products per scan (the fastest-growing ones)
     telegram_enabled: bool = True  # false = keep alerts in the app only (no scan alerts, brief or digest)
 
 
@@ -325,6 +326,12 @@ def dedupe(
         if key not in best or c.level > best[key].level:
             best[key] = c
     return list(best.values())
+
+
+def cap_kind(cands: list[AlertCandidate], kind: str, limit: int) -> list[AlertCandidate]:
+    """Keep only the `limit` highest-priority candidates of `kind`; other kinds pass through in order."""
+    keep = {id(c) for c in sorted((c for c in cands if c.kind == kind), key=lambda c: -c.priority)[:max(limit, 0)]}
+    return [c for c in cands if c.kind != kind or id(c) in keep]
 
 
 def telegram_order(kind: str, level: int, priority: float) -> tuple[int, float]:

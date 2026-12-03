@@ -155,3 +155,15 @@ def test_nfl_candidates_threshold_cap_and_text():
     assert lamb.link == "/nfl" and lamb.image_url == "https://h/1.png"
     assert "🔥 đang trend" in cands[1].reason and "Etsy" not in cands[1].reason
     assert nfl_candidates([NflRow("x", "Bad Id", None, None, 99, [], None, False, None, 4)], CFG) == []
+
+
+def test_cap_kind_keeps_top_priority_of_one_kind():
+    from app.analysis.alerts import AlertCandidate, cap_kind
+
+    def c(kind, sid, prio):
+        return AlertCandidate(kind, sid, 1, prio, "t", "r", None, "/", None, None)
+
+    cands = [c("hot_product", 1, 5.0), c("niche", 9, 1.0), c("hot_product", 2, 9.0), c("hot_product", 3, 7.0)]
+    kept = cap_kind(cands, "hot_product", 2)
+    assert [(x.kind, x.subject_id) for x in kept] == [("niche", 9), ("hot_product", 2), ("hot_product", 3)]
+    assert cap_kind(cands, "hot_product", 0) == [cands[1]]
