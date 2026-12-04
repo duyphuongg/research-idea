@@ -212,6 +212,20 @@ class ListingSignal(Base):
     momentum: Mapped[float | None] = mapped_column(Float, nullable=True)  # spike-penalised saves/day
     top_share: Mapped[float | None] = mapped_column(Float, nullable=True)  # biggest 1-day share of saves gained
     updated_on: Mapped[date | None] = mapped_column(Date)
+    hot_since: Mapped[date | None] = mapped_column(Date, nullable=True)  # start of the current breakout/steady run
+    heating: Mapped[float | None] = mapped_column(Float, nullable=True)  # saves/day last 3 days − the 3 days before
+
+
+class TagSet(Base):
+    """A saved 13-tag set (Công cụ tag)."""
+
+    __tablename__ = "tag_sets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(200))
+    tags: Mapped[Any] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(DateTime)
 
 
 class AmazonRank(Base):

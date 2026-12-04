@@ -134,6 +134,14 @@ export default function SignalCard({ item }: { item: SignalItem }) {
             </span>
           )}
         </div>
+        {item.heating !== null && item.heating >= 2 && !item.spike && (
+          <span
+            className="inline-flex w-fit items-center gap-1 rounded-full border border-go/50 bg-go/10 px-2 text-[11px] font-medium leading-[18px] text-ink"
+            title="Lượt lưu mỗi ngày trong 3 ngày gần nhất cao hơn 3 ngày trước đó"
+          >
+            Đang nóng lên +{item.heating < 10 ? item.heating.toFixed(1) : Math.round(item.heating)}/ngày
+          </span>
+        )}
         {item.spike && (
           <span
             className="inline-flex w-fit items-center gap-1 rounded-full border border-yellow/60 bg-yellow/15 px-2 text-[11px] font-medium leading-[18px] text-ink"

@@ -176,3 +176,39 @@ def classify(m: ListingMetrics, t: Thresholds) -> str:
     ):
         return "steady_grower"
     return "normal"
+
+
+HOT_RUN = ("super_breakout", "steady_grower")
+HEAT_DAYS = 3
+
+
+def _value_on_or_before(points: list[tuple[date, int]], day: date) -> tuple[date, int] | None:
+    before = [p for p in points if p[0] <= day]
+    return before[-1] if before else None
+
+
+def heating(saves: list[tuple[date, int]], heat_days: int = HEAT_DAYS) -> float | None:
+    """Saves/day over the last `heat_days` minus saves/day over the `heat_days` before ("Đang nóng lên").
+
+    Uses the newest point at or before each boundary; None unless both spans cover at least one day.
+    """
+    ordered = sorted(saves)
+    if len(ordered) < 3:
+        return None
+    end = ordered[-1]
+    mid = _value_on_or_before(ordered[:-1], end[0] - timedelta(days=heat_days))
+    if mid is None:
+        return None
+    start = _value_on_or_before(ordered, mid[0] - timedelta(days=heat_days))
+    if start is None or start[0] >= mid[0]:
+        return None
+    recent = (end[1] - mid[1]) / (end[0] - mid[0]).days
+    before = (mid[1] - start[1]) / (mid[0] - start[0]).days
+    return round(recent - before, 2)
+
+
+def hot_since(previous: date | None, status: str, today: date) -> date | None:
+    """Start of the current breakout/steady run: kept while it lasts, set on entry, cleared on exit."""
+    if status not in HOT_RUN:
+        return None
+    return previous or today

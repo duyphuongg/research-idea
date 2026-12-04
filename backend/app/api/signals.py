@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -8,10 +9,11 @@ from sqlalchemy.orm import Session
 from app.analysis.listing_signals import SIGNAL_STATUSES, load_signals_config
 from app.analysis.velocity import SnapshotPoint, spark_values
 from app.api.deps import get_session
-from app.api.schemas import SignalItem, SignalPage, SignalTag
+from app.api.schemas import HotTag, SignalItem, SignalPage, SignalTag
 from app.keywords import canonical_keyword
 from app.models import Keyword, ListingSignal, Product, ProductSnapshot
 from app.services.ip import ip_index
+from app.services.tools import corpus
 from app.services.watchlist import listing_keyword_filter
 
 router = APIRouter(prefix="/api")
@@ -25,7 +27,7 @@ def list_signals(
     status: str = "signals",
     max_age: int | None = Query(None, ge=1),
     keyword: str | None = None,
-    sort: Literal["speed", "delta_saves", "momentum", "dsr", "delta_views", "newest"] = "speed",
+    sort: Literal["speed", "new_hot", "heating", "delta_saves", "momentum", "dsr", "delta_views", "newest"] = "speed",
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
@@ -66,6 +68,9 @@ def list_signals(
 
     if sort == "newest":
         order = [Product.listed_at.is_(None), Product.listed_at.desc()]
+    elif sort == "new_hot":  # newest breakout/steady runs first, fastest first within a day
+        speed = func.coalesce(ListingSignal.momentum, ListingSignal.delta_saves)
+        order = [ListingSignal.hot_since.is_(None), ListingSignal.hot_since.desc(), speed.is_(None), speed.desc()]
     elif sort == "speed":  # the saves/day the status is judged on: 7-day steady rate, else the 1-day change
         col = func.coalesce(ListingSignal.momentum, ListingSignal.delta_saves)
         order = [col.is_(None), col.desc()]
@@ -116,6 +121,36 @@ def list_signals(
                 spike=sig.momentum is not None and (sig.top_share or 0) > config.momentum.spike_share,
                 ip_level=ip["level"],
                 ip_terms=[h["term"] for h in ip["hits"]],
+                hot_since=sig.hot_since,
+                heating=sig.heating,
             )
         )
-    return SignalPage(updated_on=latest, counts=counts, total=total, items=items)
+    return SignalPage(
+        updated_on=latest, counts=counts, total=total, items=items, missing_days=missing_days(session, latest)
+    )
+
+
+MISSING_WINDOW = 7
+
+
+def missing_days(session: Session, latest: date) -> list[date]:
+    """Days in the week up to `latest` on which no listing got a snapshot (the scan did not run)."""
+    start = latest - timedelta(days=MISSING_WINDOW - 1)
+    seen = set(session.scalars(
+        select(ProductSnapshot.date).where(ProductSnapshot.date >= start, ProductSnapshot.date <= latest).distinct()
+    ))
+    first = session.scalar(select(func.min(ProductSnapshot.date)))
+    return [
+        d for d in (start + timedelta(days=i) for i in range(MISSING_WINDOW))
+        if d not in seen and first is not None and d > first
+    ]
+
+
+HOT_TAGS = 15
+
+
+@router.get("/signals/hot-tags", response_model=list[HotTag])
+def hot_tags(limit: int = Query(HOT_TAGS, ge=1, le=50), session: Session = Depends(get_session)) -> list[HotTag]:
+    """Tags most used by listings rising now (breakout / steady / graduated)."""
+    ranked = sorted(corpus(session).hot_count.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [HotTag(tag=t, hot_listings=n) for t, n in ranked[:limit]]

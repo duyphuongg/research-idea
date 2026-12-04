@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 
@@ -137,3 +137,25 @@ def test_dsr_spans_the_window_when_views_lag():
     assert m.dsr == pytest.approx(0.1)  # 20 saves / 200 views since Oct 3
     old = [pt(date(2026, 9, 20), 0, 0), pt(date(2026, 10, 6), 300, 15), pt(TODAY, 300, 20)]
     assert compute_metrics(old, None, TODAY).dsr is None  # Sep 20 is outside the window; Oct 6 pair has 0 views
+
+
+def test_heating_compares_the_last_three_days_with_the_three_before():
+    from app.analysis.listing_signals import heating
+
+    d = date(2026, 12, 4)
+    pts = [(d - timedelta(days=6), 10), (d - timedelta(days=3), 16), (d, 31)]  # 2/day then 5/day
+    assert heating(pts) == 3.0
+    gap = [(d - timedelta(days=8), 0), (d - timedelta(days=4), 8), (d - timedelta(days=1), 14), (d, 20)]
+    assert heating(gap) == pytest.approx((20 - 8) / 4 - (8 - 0) / 4)  # newest point at or before each boundary
+    assert heating([(d - timedelta(days=1), 1), (d, 5)]) is None
+    assert heating([(d - timedelta(days=2), 1), (d - timedelta(days=1), 2), (d, 5)]) is None  # no 3-day base
+
+
+def test_hot_since_tracks_the_current_run():
+    from app.analysis.listing_signals import hot_since
+
+    d = date(2026, 12, 4)
+    assert hot_since(None, "steady_grower", d) == d
+    assert hot_since(date(2026, 12, 1), "super_breakout", d) == date(2026, 12, 1)
+    assert hot_since(date(2026, 12, 1), "normal", d) is None
+    assert hot_since(None, "graduated", d) is None

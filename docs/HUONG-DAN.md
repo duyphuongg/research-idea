@@ -112,6 +112,7 @@ Chủ đề nhỏ trên Etsy đang được **lưu nhiều lên ở nhiều shop
 Không cần AI — so với tag của ~47.000 mẫu áo Etsy app đang theo dõi.
 - **Chấm bộ tag**: dán tối đa 13 tag → mỗi tag được xếp *Tốt* (mẫu đang lên có dùng), *Yếu* (ít mẫu dùng / chưa mẫu đang lên nào dùng) hoặc *Nên thay* (quá 20 ký tự, trùng số ít/số nhiều với tag khác, dính thương hiệu 🔴). Điểm /100: đủ 13 tag tốt = 100. Bên trái có **tag nên cân nhắc thêm** (hay đi cùng tag của bạn trong mẫu đang lên) — bấm để thêm.
 - **Nghiên cứu một tag**: số mẫu dùng / mẫu đang lên dùng, tag hay đi kèm, gợi ý cụm từ cho tiêu đề, các mẫu đang lên dùng tag đó. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
+- **Bộ tag đã lưu** (dưới ô dán tag): đặt tên rồi *Lưu* để giữ bộ tag dùng lại cho mẫu sau; bấm tên để mở lại, *Lưu đè* để cập nhật bộ đang mở.
 
 ### Phân tích ngách (`/niche`)
 
@@ -165,7 +166,10 @@ Etsy chỉ cập nhật lượt xem 1–2 ngày một lần, nên mẫu mới t�
 - **⚡ Spike 1 ngày**: hơn 60% lượt lưu tăng gần đây đến trong 1 ngày — có thể chỉ là đột biến; theo dõi thêm vài ngày trước khi làm theo.
 - **DSR** = lượt lưu mới ÷ lượt xem mới trong 7 ngày (tỉ lệ người xem lưu lại). Tính trên 7 ngày vì Etsy chỉ cập nhật lượt xem 1–2 ngày/lần.
 - **Sparkline** "Lưu 14 ngày": đường lên đều là tốt; một bậc thang duy nhất thường là spike.
-- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo Δ lượt lưu, **Tăng đều (trừ spike)**, DSR, Δ lượt xem, mới nhất.
+- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo *Lưu nhanh nhất* (mặc định), **Mới bứt phá** (mẫu vừa vào nhóm Bứt phá mạnh / Tăng đều gần đây nhất lên đầu), **Đang nóng lên**, Δ lượt lưu, DSR, Δ lượt xem, mới nhất.
+- **Đang nóng lên +n/ngày** (chip xanh trên thẻ): lượt lưu/ngày của 3 ngày gần nhất cao hơn 3 ngày trước đó n lượt — mẫu đang tăng tốc, chưa chắc đã to. Hiện khi n ≥ 2 và không phải spike. Có từ lần quét sau khi cập nhật 04/12/2026.
+- **Tag hot trong mẫu đang lên**: dải tag ở đầu trang, số = số mẫu đang lên dùng tag đó. Bấm để mở *Nghiên cứu một tag*.
+- **Có ngày app không quét**: nếu trong 7 ngày qua có ngày máy tắt / không quét, trang báo ngày đó — các số "mỗi ngày" quanh ngày đó kém chính xác hơn.
 - Ngưỡng spike chỉnh ở mục `momentum:` trong `backend/config/listing_signals.yaml`.
 - Listing bán **file thiết kế** (PNG/SVG, mockup, digital download, DTF transfer) bị loại.
 - Bấm ảnh để phóng to; tag dưới thẻ dẫn sang Trend Radar.

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
 import { Button, ButtonLink, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
-import { api, type SignalPage, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
+import { api, type HotTag, type SignalPage, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 
 const PAGE_SIZE = 60;
@@ -28,6 +29,8 @@ const AGES: { value: number | undefined; label: string }[] = [
 
 const SORTS: { value: SignalSort; label: string }[] = [
   { value: "speed", label: "Lưu nhanh nhất" },
+  { value: "new_hot", label: "Mới bứt phá" },
+  { value: "heating", label: "Đang nóng lên" },
   { value: "delta_saves", label: "Lượt lưu tăng hôm qua" },
   { value: "dsr", label: "Tỉ lệ lưu cao" },
   { value: "delta_views", label: "Lượt xem tăng" },
@@ -59,12 +62,14 @@ function SignalsView() {
     offset: 0,
   });
   const [seeds, setSeeds] = useState<Seed[]>([]);
+  const [hotTags, setHotTags] = useState<HotTag[]>([]);
   const [result, setResult] = useState<Result | null>(null);
   const key = JSON.stringify(query);
   const loading = result?.key !== key;
 
   useEffect(() => {
     api.listSeeds().then(setSeeds).catch(() => setSeeds([]));
+    api.hotTags(15).then(setHotTags).catch(() => setHotTags([]));
   }, []);
 
   // Keep ?keyword= and ?status= in the URL (only those two) so filters are shareable and deep-linkable.
@@ -163,6 +168,28 @@ function SignalsView() {
             Bỏ lọc
           </Button>
         </p>
+      )}
+      {hotTags.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu đang lên</span>
+          {hotTags.map((t) => (
+            <Link
+              key={t.tag}
+              href={`/tools?tool=research&tag=${encodeURIComponent(t.tag)}`}
+              className="inline-flex items-center gap-1 rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink hover:border-ink-2"
+              title={`${t.hot_listings} mẫu đang lên dùng tag này — bấm để nghiên cứu`}
+            >
+              {t.tag}
+              <span className="font-mono text-[11px] text-ink-2">{t.hot_listings}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      {result?.data && result.data.missing_days.length > 0 && (
+        <Notice tone="warn" title="Có ngày app không quét" className="mb-4">
+          Không có dữ liệu ngày {result.data.missing_days.map((d) => formatDay(d).slice(0, 5)).join(", ")}. Lượt lưu
+          mỗi ngày quanh những ngày đó được chia đều nên kém chính xác hơn.
+        </Notice>
       )}
       <ul className="mb-5 flex flex-wrap gap-x-5 gap-y-1 text-xs leading-5 text-ink-2">
         <li className="inline-flex items-center gap-1">

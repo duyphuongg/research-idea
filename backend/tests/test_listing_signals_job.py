@@ -73,6 +73,7 @@ async def test_two_days_classify_and_emit_tag_signals(session_factory):
         assert rows["501"].status == "super_breakout"
         assert (rows["501"].delta_saves, round(rows["501"].dsr, 2), rows["501"].age_days) == (12.0, 0.2, 6)
         assert rows["502"].status == "steady_grower"
+        assert rows["501"].hot_since == DAY2 and rows["501"].heating is None  # 2 days: no 3-day base yet
         assert s.get(Product, rows["501"].product_id).tags == ["vintage sasquatch", "funny cryptid"]
         tags = {(t.source, t.metric, t.value) for t in s.scalars(select(TrendSignal))}
         assert tags == {("etsy_signals", "breakout_tag_count", 2.0)}  # only "vintage sasquatch" on >= 2

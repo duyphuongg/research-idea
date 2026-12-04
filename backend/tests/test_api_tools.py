@@ -34,3 +34,17 @@ def test_tag_score_and_research(client, session):
     assert r["listings"] == 3 and r["hot_listings"] == 2 and r["ip_level"] == "yellow"  # "dog mom" is a yellow slogan in ip_terms.yaml
     assert [h["id"] for h in r["hot"]] == [1, 2] and r["hot"][0]["speed"] == 4.0
     assert r["title_phrases"] == ["dog lover gift", "funny dog"]
+
+
+def test_tag_sets_crud(client):
+    assert client.get("/api/tools/tag-sets").json() == []
+    r = client.post("/api/tools/tag-sets", json={"name": " Dog mom ", "tags": ["dog mom", " ", "dog lover gift"]})
+    assert r.status_code == 201 and r.json()["name"] == "Dog mom" and r.json()["tags"] == ["dog mom", "dog lover gift"]
+    sid = r.json()["id"]
+    assert client.post("/api/tools/tag-sets", json={"name": "x", "tags": ["t"] * 14}).status_code == 422
+    r = client.put(f"/api/tools/tag-sets/{sid}", json={"name": "Dog mom v2", "tags": ["dog mom"]})
+    assert r.json()["tags"] == ["dog mom"]
+    assert client.put("/api/tools/tag-sets/999", json={"name": "x", "tags": []}).status_code == 404
+    assert [s["name"] for s in client.get("/api/tools/tag-sets").json()] == ["Dog mom v2"]
+    assert client.delete(f"/api/tools/tag-sets/{sid}").status_code == 204
+    assert client.get("/api/tools/tag-sets").json() == []

@@ -50,7 +50,7 @@ def ids(r):
 
 def test_empty(client):
     r = client.get("/api/signals")
-    assert r.json() == {"updated_on": None, "counts": {}, "total": 0, "items": []}
+    assert r.json() == {"updated_on": None, "counts": {}, "total": 0, "items": [], "missing_days": []}
 
 
 def test_default_signals_and_counts(client, data):
@@ -151,3 +151,27 @@ def test_items_carry_ip_label_without_hiding(client, session, data):
     items = {i["product_id"]: i for i in client.get("/api/signals").json()["items"]}
     assert items[1]["ip_level"] == "red" and items[1]["ip_terms"] == ["nfl"]
     assert items[3]["ip_level"] == "green" and items[3]["ip_terms"] == []
+
+
+def test_new_hot_and_heating_sorts(client, session, data):
+    session.query(ListingSignal).filter_by(product_id=1).update({"hot_since": date(2026, 10, 1), "heating": 1.0})
+    session.query(ListingSignal).filter_by(product_id=3).update({"hot_since": date(2026, 10, 4), "heating": 5.0})
+    session.commit()
+    assert ids(client.get("/api/signals?sort=new_hot")) == [3, 1]
+    assert ids(client.get("/api/signals?sort=heating")) == [3, 1]
+    item = client.get("/api/signals?sort=heating").json()["items"][0]
+    assert item["hot_since"] == "2026-10-04" and item["heating"] == 5.0
+
+
+def test_missing_days_and_hot_tags(client, session, data):
+    from app.models import ProductSnapshot
+
+    for d in (date(2026, 9, 1), date(2026, 10, 1), date(2026, 10, 2), date(2026, 10, 5)):
+        session.add(ProductSnapshot(product_id=1, date=d, favorites=1))
+    session.add(ProductSnapshot(product_id=2, date=date(2026, 10, 5), favorites=1))
+    session.query(Product).filter_by(id=2).update({"tags": ["vintage sasquatch"]})
+    session.commit()
+    body = client.get("/api/signals").json()
+    assert body["missing_days"] == ["2026-09-29", "2026-09-30", "2026-10-03", "2026-10-04"]
+    tags = client.get("/api/signals/hot-tags").json()
+    assert tags == [{"tag": "other", "hot_listings": 1}, {"tag": "vintage sasquatch", "hot_listings": 1}]

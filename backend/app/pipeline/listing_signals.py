@@ -16,6 +16,8 @@ from app.analysis.listing_signals import (
     SignalsConfig,
     classify,
     compute_metrics,
+    heating,
+    hot_since,
     load_signals_config,
 )
 from app.analysis.velocity import SnapshotPoint
@@ -364,6 +366,8 @@ def persist_listings(
             momentum_cfg=config.momentum,
         )
         signal.status = classify(metrics, config.thresholds)
+        signal.hot_since = hot_since(signal.hot_since, signal.status, today)
+        signal.heating = heating([(pt.date, pt.favorites) for pt in points if pt.favorites is not None])
         signal.age_days = metrics.age_days
         signal.views = metrics.views
         signal.saves = metrics.saves

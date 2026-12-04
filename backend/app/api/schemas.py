@@ -230,6 +230,8 @@ class SignalItem(BaseModel):
     spike: bool = False  # most of the recent saves came in one day
     ip_level: str = "green"  # red/yellow when the title names a brand, character… (label only, never hidden)
     ip_terms: list[str] = []
+    hot_since: date | None = None  # start of the current breakout/steady run
+    heating: float | None = None  # saves/day last 3 days − the 3 days before
 
 
 class SignalPage(BaseModel):
@@ -237,6 +239,12 @@ class SignalPage(BaseModel):
     counts: dict[str, int]
     total: int
     items: list[SignalItem]
+    missing_days: list[date] = []  # days in the last week with no scan: per-day numbers around them are rougher
+
+
+class HotTag(BaseModel):
+    tag: str
+    hot_listings: int
 
 
 class AlertOut(BaseModel):

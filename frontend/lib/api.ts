@@ -50,7 +50,7 @@ export type ProductQuery = {
 };
 
 export type SignalStatus = "super_breakout" | "steady_grower" | "graduated" | "calibrating" | "normal" | "gone";
-export type SignalSort = "speed" | "delta_saves" | "momentum" | "dsr" | "delta_views" | "newest";
+export type SignalSort = "speed" | "new_hot" | "heating" | "delta_saves" | "momentum" | "dsr" | "delta_views" | "newest";
 export type SignalTag = { tag: string; keyword_id: number | null };
 export type SignalItem = {
   product_id: number;
@@ -78,8 +78,21 @@ export type SignalItem = {
   /** red/yellow when the title names a brand, character… — a label only, nothing is hidden. */
   ip_level: IpLevel;
   ip_terms: string[];
+  /** Start of the current breakout/steady run. */
+  hot_since: string | null;
+  /** Saves/day over the last 3 days minus the 3 days before. */
+  heating: number | null;
 };
-export type SignalPage = { updated_on: string | null; counts: Record<string, number>; total: number; items: SignalItem[] };
+export type SignalPage = {
+  updated_on: string | null;
+  counts: Record<string, number>;
+  total: number;
+  items: SignalItem[];
+  /** Days in the last week with no scan. */
+  missing_days: string[];
+};
+export type HotTag = { tag: string; hot_listings: number };
+export type TagSet = { id: number; name: string; tags: string[]; updated_at: string };
 export type SignalQuery = {
   status?: "signals" | "all" | SignalStatus;
   max_age?: number;
@@ -511,6 +524,14 @@ export const api = {
         hide_ip: q.hide_ip ? "true" : undefined,
       })}`,
     ),
+  hotTags: (limit = 15) => request<HotTag[]>(`/api/signals/hot-tags${toQuery({ limit })}`),
+  listTagSets: () => request<TagSet[]>("/api/tools/tag-sets"),
+  saveTagSet: (body: { name: string; tags: string[] }, id?: number) =>
+    request<TagSet>(id ? `/api/tools/tag-sets/${id}` : "/api/tools/tag-sets", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(body),
+    }),
+  deleteTagSet: (id: number) => request<void>(`/api/tools/tag-sets/${id}`, { method: "DELETE" }),
   scoreTags: (tags: string[]) =>
     request<TagScoreResult>("/api/tools/tag-score", { method: "POST", body: JSON.stringify({ tags }) }),
   researchTag: (tag: string) => request<TagResearch>(`/api/tools/tag${toQuery({ tag })}`),

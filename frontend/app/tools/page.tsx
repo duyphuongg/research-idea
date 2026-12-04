@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import IpBadge from "@/components/IpBadge";
 import { Button, ButtonLink, EmptyState, Notice, PageHeader, Section, StatusBadge, Tabs } from "@/components/ui";
-import { api, type TagResearch, type TagScoreResult, type TagVerdict } from "@/lib/api";
+import { ApiError, api, type TagResearch, type TagScoreResult, type TagSet, type TagVerdict } from "@/lib/api";
 import { formatInt, formatNumber, formatPrice } from "@/lib/format";
 
 type Tool = "score" | "research";
@@ -155,6 +155,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
             </ul>
           </div>
         )}
+        <SavedSets tags={tags} onLoad={(set) => setText(set.tags.join(", "))} />
       </form>
 
       <div>
@@ -217,6 +218,96 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ── Saved 13-tag sets ── */
+
+function SavedSets({ tags, onLoad }: { tags: string[]; onLoad: (set: TagSet) => void }) {
+  const [sets, setSets] = useState<TagSet[] | null>(null);
+  const [name, setName] = useState("");
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api
+      .listTagSets()
+      .then(setSets)
+      .catch((err) => setError(String(err)));
+  }, []);
+
+  async function save(asNew: boolean) {
+    setError(null);
+    try {
+      const saved = await api.saveTagSet({ name: name.trim(), tags: tags.slice(0, 13) }, asNew ? undefined : openId ?? undefined);
+      setSets((all) => [saved, ...(all ?? []).filter((x) => x.id !== saved.id)]);
+      setOpenId(saved.id);
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 422 ? "Cần tên bộ tag và tối đa 13 tag." : String(err));
+    }
+  }
+
+  async function remove(id: number) {
+    await api.deleteTagSet(id).catch(() => {});
+    setSets((all) => (all ?? []).filter((x) => x.id !== id));
+    if (openId === id) setOpenId(null);
+  }
+
+  return (
+    <div className="border-t border-rule pt-4">
+      <p className="mb-2 text-sm font-medium text-ink">Bộ tag đã lưu</p>
+      <div className="flex gap-2">
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Tên bộ tag, vd: Dog mom Christmas"
+          aria-label="Tên bộ tag"
+          className={`${INPUT} h-8 min-w-0 flex-1`}
+        />
+        <Button
+          size="sm"
+          disabled={!name.trim() || tags.length === 0}
+          onClick={() => void save(openId === null)}
+        >
+          {openId === null ? "Lưu" : "Lưu đè"}
+        </Button>
+        {openId !== null && (
+          <Button size="sm" variant="ghost" disabled={!name.trim() || tags.length === 0} onClick={() => void save(true)}>
+            Lưu thành bộ mới
+          </Button>
+        )}
+      </div>
+      {error && <p className="mt-1 text-xs text-stop">{error}</p>}
+      {sets && sets.length > 0 && (
+        <ul className="mt-3 divide-y divide-rule rounded-md border border-rule bg-sheet text-sm">
+          {sets.map((set) => (
+            <li key={set.id} className={`flex items-center gap-2 px-3 py-2 ${set.id === openId ? "bg-paper" : ""}`}>
+              <button
+                type="button"
+                className="min-w-0 flex-1 text-left"
+                onClick={() => {
+                  onLoad(set);
+                  setName(set.name);
+                  setOpenId(set.id);
+                }}
+                title="Mở bộ tag này"
+              >
+                <span className="block truncate font-medium text-ink">{set.name}</span>
+                <span className="block truncate text-xs text-ink-2">
+                  {set.tags.length} tag: {set.tags.join(", ")}
+                </span>
+              </button>
+              <Button size="sm" variant="ghost" onClick={() => void remove(set.id)} aria-label={`Xoá bộ ${set.name}`}>
+                Xoá
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {sets && sets.length === 0 && (
+        <p className="mt-2 text-xs text-ink-2">Chưa lưu bộ nào. Đặt tên rồi bấm Lưu để dùng lại cho mẫu sau.</p>
+      )}
     </div>
   );
 }
