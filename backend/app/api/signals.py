@@ -11,6 +11,7 @@ from app.api.deps import get_session
 from app.api.schemas import SignalItem, SignalPage, SignalTag
 from app.keywords import canonical_keyword
 from app.models import Keyword, ListingSignal, Product, ProductSnapshot
+from app.services.ip import ip_index
 from app.services.watchlist import listing_keyword_filter
 
 router = APIRouter(prefix="/api")
@@ -24,7 +25,7 @@ def list_signals(
     status: str = "signals",
     max_age: int | None = Query(None, ge=1),
     keyword: str | None = None,
-    sort: Literal["delta_saves", "momentum", "dsr", "delta_views", "newest"] = "delta_saves",
+    sort: Literal["speed", "delta_saves", "momentum", "dsr", "delta_views", "newest"] = "speed",
     limit: int = Query(60, ge=1, le=200),
     offset: int = Query(0, ge=0),
     session: Session = Depends(get_session),
@@ -65,6 +66,9 @@ def list_signals(
 
     if sort == "newest":
         order = [Product.listed_at.is_(None), Product.listed_at.desc()]
+    elif sort == "speed":  # the saves/day the status is judged on: 7-day steady rate, else the 1-day change
+        col = func.coalesce(ListingSignal.momentum, ListingSignal.delta_saves)
+        order = [col.is_(None), col.desc()]
     else:
         col = getattr(ListingSignal, sort)
         order = [col.is_(None), col.desc()]
@@ -91,8 +95,10 @@ def list_signals(
     ):
         points[snap.product_id].append(SnapshotPoint(snap.date, snap.reviews, snap.favorites, snap.views))
 
+    index = ip_index(session)
     items = []
     for (sig, p), tags in zip(rows, tags_by_row):
+        ip = index.check(p.title)
         items.append(
             SignalItem(
                 product_id=p.id, title=p.title, url=p.url, image_url=p.image_url,
@@ -108,6 +114,8 @@ def list_signals(
                 spark=spark_values(points[p.id], "favorites"),
                 momentum=sig.momentum,
                 spike=sig.momentum is not None and (sig.top_share or 0) > config.momentum.spike_share,
+                ip_level=ip["level"],
+                ip_terms=[h["term"] for h in ip["hits"]],
             )
         )
     return SignalPage(updated_on=latest, counts=counts, total=total, items=items)

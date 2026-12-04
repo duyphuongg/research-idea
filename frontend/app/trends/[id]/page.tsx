@@ -60,7 +60,7 @@ export default function TrendDetailPage() {
       setMessage("Đã thêm vào watchlist — lần quét tới sẽ lấy sản phẩm Etsy (shop US).");
       setTick((t) => t + 1);
     } catch (err) {
-      setMessage(err instanceof ApiError && err.status === 409 ? "Keyword đã có trong watchlist." : String(err));
+      setMessage(err instanceof ApiError && err.status === 409 ? "Từ khoá đã có trong watchlist." : String(err));
     }
   }
 
@@ -73,10 +73,10 @@ export default function TrendDetailPage() {
   if (loaded?.error || !loaded?.detail)
     return (
       <div className="space-y-4">
-        <Link href="/" className="text-sm text-ink-2 hover:text-ink hover:underline">
+        <Link href="/trends" className="text-sm text-ink-2 hover:text-ink hover:underline">
           ← Trend Radar
         </Link>
-        <Notice tone="error" title="Không tải được keyword">
+        <Notice tone="error" title="Không tải được từ khoá">
           {loaded?.error}
         </Notice>
       </div>
@@ -87,15 +87,15 @@ export default function TrendDetailPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/" className="mb-3 inline-block text-sm text-ink-2 hover:text-ink hover:underline">
+        <Link href="/trends" className="mb-3 inline-block text-sm text-ink-2 hover:text-ink hover:underline">
           ← Trend Radar
         </Link>
         <PageHeader
-          back={{ href: "/", label: "Từ khoá đang lên" }}
+          back={{ href: "/trends", label: "Từ khoá đang lên" }}
           title={detail.keyword}
           description={
             <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{detail.is_seed ? "seed" : "ngách khám phá"}</span>
+              <span>{detail.is_seed ? "Trong Watchlist" : "App tự tìm ra"}</span>
               {!detail.is_pod_relevant && (
                 <span className="inline-flex items-center gap-1.5 text-ink">
                   <InkDot ink="yellow" size={7} />
@@ -185,7 +185,7 @@ export default function TrendDetailPage() {
         </div>
       </Section>
 
-      <Section title="Keyword liên quan">
+      <Section title="Từ khoá liên quan">
         {detail.related.length === 0 && <p className="text-sm text-ink-2">Chưa có.</p>}
         <div className="flex flex-wrap gap-2">
           {detail.related.map((r) => (
@@ -208,7 +208,7 @@ export default function TrendDetailPage() {
         {!detail.is_seed && (products?.items.length ?? 0) === 0 && (
           <EmptyState
             title="Chưa có sản phẩm"
-            body="Theo dõi keyword này để lấy sản phẩm Etsy từ lần quét tới."
+            body="Theo dõi từ khoá này để lấy sản phẩm Etsy từ lần quét tới."
             action={
               <Button variant="primary" onClick={() => follow(detail.keyword)}>
                 + Theo dõi

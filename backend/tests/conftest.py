@@ -71,12 +71,15 @@ def _no_real_telegram(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_ip_index():
-    """The IP index is cached per database URL; every test's in-memory DB starts fresh."""
+    """The IP index and the tag corpus are cached per database URL; every test's in-memory DB starts fresh."""
     from app.services.ip import clear_cache
+    from app.services.tools import clear_cache as clear_tags
 
     clear_cache()
+    clear_tags()
     yield
     clear_cache()
+    clear_tags()
 
 
 @pytest.fixture(autouse=True)

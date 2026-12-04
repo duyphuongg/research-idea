@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterable
 from dataclasses import dataclass, fields
 from datetime import datetime, timedelta
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from app.config_files import load_yaml
 
@@ -198,7 +198,7 @@ def topic_candidates(rows: Iterable[TopicRow], top: int, max_items: int) -> list
             parts.append(f"{'+' if r.growth >= 0 else ''}{r.growth * 100:.0f}% so tuần trước")
         out.append(AlertCandidate(
             kind="topic", subject_id=r.subject_id, level=1, priority=float(-r.rank), title=r.key,
-            reason=" · ".join(parts), image_url=r.image_url, link="/topics?" + urlencode({"key": r.key}),
+            reason=" · ".join(parts), image_url=r.image_url, link="/topics/" + quote(r.key),
             external_url=None, watch_keyword=None,
         ))
     return out

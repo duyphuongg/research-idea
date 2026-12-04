@@ -39,7 +39,7 @@ export default function WatchlistPage() {
       setMessage(null);
       await load();
     } catch (err) {
-      setMessage(err instanceof ApiError && err.status === 409 ? "Keyword đã có trong Watchlist" : String(err));
+      setMessage(err instanceof ApiError && err.status === 409 ? "Từ khoá đã có trong Watchlist" : String(err));
     }
   }
 
@@ -66,7 +66,7 @@ export default function WatchlistPage() {
               value={newKeyword}
               onChange={(e) => setNewKeyword(e.target.value)}
               placeholder="vd: volleyball mom"
-              aria-label="Keyword mới"
+              aria-label="Từ khoá mới"
               className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-64 sm:flex-none"
             />
             <Button type="submit" variant="primary">
@@ -89,7 +89,7 @@ export default function WatchlistPage() {
       {!data && !error && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
       {data && data.items.length === 0 && (
         <EmptyState
-          title="Chưa theo dõi keyword nào"
+          title="Chưa theo dõi từ khoá nào"
           body="Thêm một ngách, ví dụ football mom hoặc pickleball. Dữ liệu có sau lần quét kế tiếp (8:00 hoặc 20:00)."
         />
       )}

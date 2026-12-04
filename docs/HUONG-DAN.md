@@ -50,21 +50,29 @@ Mac phải bật và không ngủ thì điện thoại mới vào được app. 
 
 Menu trái chia 3 nhóm theo việc bạn đang làm:
 
-- **Hôm nay** — Tin mới, Việc của tôi, Watchlist: việc cần xem/xử lý trong ngày.
-- **Tìm ý tưởng** — Trend Radar, Ngách mới nổi, Listing Signals, Bán chạy, Lịch mùa vụ: nơi ý tưởng xuất hiện.
+- **Hôm nay** — Tổng quan, Tin mới, Việc của tôi, Watchlist: việc cần xem/xử lý trong ngày.
+- **Tìm ý tưởng** — Từ khoá đang lên (nay ở `/trends`), Ngách mới nổi, Mẫu Etsy đang lên, Bán chạy, Lịch mùa vụ: nơi ý tưởng xuất hiện.
 - **Nghiên cứu sâu** — Phân tích ngách, Shop Etsy, Đối thủ Shopify: đào kỹ một ngách hay một shop trước khi làm design.
 
 **Cài đặt** và khối **"Bản in hôm nay"** nằm ở đáy menu.
 
+**Trang Tổng quan (trang chủ `/`)** gom trên một màn hình:
+- Sự kiện bán hàng gấp nhất (đếm ngược, việc nên làm, các mốc đăng mẫu / chạy quảng cáo / gửi hàng còn phía trước).
+- Số tin mới chưa đọc, việc đang làm, mẫu mới của đối thủ Shopify.
+- 8 mẫu áo Etsy được lưu nhanh nhất (Bứt phá mạnh trước, rồi Tăng đều). Mẫu, từ khoá, ngách dính thương hiệu vẫn hiện, kèm nhãn 🔴 Thương hiệu / 🟡 Cần kiểm tra.
+- 6 từ khoá nên làm: điểm cơ hội cao nhất, chỉ lấy từ khoá đã có ≥ 100 mẫu trên Etsy (có người mua thật), kèm lý do.
+- 4 ngách mới nổi và 5 shop Etsy đã bán ≥ 30 đơn/tuần mà đang tăng ≥ 20% so với tuần trước.
+
 **Gợi ý thứ tự mỗi sáng**
 
+0. **Tổng quan** — xem nhanh, bấm vào mục nào đáng làm.
 1. **Tin mới** / tin ☀️ Hôm nay làm gì — có gì đáng chú ý.
 2. **Ngách mới nổi** → tab *Mới vào tuần này* — chọn 1–2 ngách, bấm **Phân tích ngách**.
-3. **Listing Signals** → sắp xếp *Tăng đều (trừ spike)* — xem design thật trong ngách đó, bỏ qua mẫu có ⚡.
+3. **Mẫu Etsy đang lên** → mặc định xếp *Lưu nhanh nhất* — xem design thật trong ngách đó, cẩn thận với mẫu có ⚡ Dồn vào 1 ngày.
 4. **Shop Etsy** → lọc nhanh *Đang tăng tốc* / *Đang tung mẫu*; **Đối thủ Shopify** → tab *Mới 7 ngày* — đối thủ vừa ra mẫu gì.
 5. Đưa ý tưởng vào **Việc của tôi**.
 
-### Trend Radar — "Ngách đang lên" (`/`)
+### Từ khoá đang lên (`/trends`)
 
 Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
 
@@ -88,11 +96,22 @@ Chủ đề nhỏ trên Etsy đang được **lưu nhiều lên ở nhiều shop
 - **Lưu 7 ngày**: tổng lượt lưu cả nhóm tăng trong 7 ngày. **So tuần trước** ▲▼: đang tăng tốc hay chậm lại.
 - **Listing · shop**: quy mô — càng nhiều shop cùng lên, càng là xu hướng thật.
 - Nhãn **Mới**: không có trong danh sách 7 ngày trước — đáng xem nhất (tab *Mới vào tuần này*).
-- **🔴 Thương hiệu**: tên ngách dính nhãn hiệu (Disney, Mickey…) — mặc định ẩn (bỏ chọn *Ẩn ngách dính thương hiệu* để xem).
+- **🔴 Thương hiệu**: tên ngách dính nhãn hiệu (Disney, Mickey…) — vẫn hiện kèm nhãn; tick *Ẩn ngách có nhãn 🔴* nếu muốn ẩn.
 - 3 ngách đầu hiện thẻ lớn kèm 4 ảnh mẫu; từ hạng 4 là danh sách gọn. Bấm ảnh → mở listing trên Etsy.
 - **Phân tích ngách →** mở trang Phân tích ngách; **+ Theo dõi** → đưa vào Watchlist.
 - Tin 🧭 **Ngách mới nổi** (im lặng) khi ngách mới vào top 10, tối đa 3 tin mỗi lần quét.
 - Ngưỡng chỉnh trong `backend/config/topics.yaml`.
+
+**Trang chi tiết ngách** (bấm tên ngách, `/topics/<tên>`):
+- **Vòng đời**: Mới thấy (xuất hiện ≤ 3 ngày) → Đang lên → Đã xác nhận (có mặt ≥ 5/7 ngày gần đây) → Hạ nhiệt (tốc độ lưu thấp hơn 80% đỉnh tuần này, hoặc lượt lưu giảm ≥ 20% so tuần trước). Dòng mô tả dưới tên ngách gợi ý nên làm gì ở giai đoạn đó.
+- **Thay đổi từ lần trước**: số mẫu mới vào / rời ngách so với lần quét trước (có từ ngày 05/12/2026 — trước đó app chỉ lưu 8 mẫu mỗi ngách).
+- Biểu đồ tốc độ lưu theo ngày, tối đa 60 mẫu được lưu nhiều nhất (tab *Mới vào*), shop bán ngách đó, tag hay đi kèm (bấm để phân tích), mẫu vừa rời ngách.
+
+### Công cụ tag (`/tools`)
+
+Không cần AI — so với tag của ~47.000 mẫu áo Etsy app đang theo dõi.
+- **Chấm bộ tag**: dán tối đa 13 tag → mỗi tag được xếp *Tốt* (mẫu đang lên có dùng), *Yếu* (ít mẫu dùng / chưa mẫu đang lên nào dùng) hoặc *Nên thay* (quá 20 ký tự, trùng số ít/số nhiều với tag khác, dính thương hiệu 🔴). Điểm /100: đủ 13 tag tốt = 100. Bên trái có **tag nên cân nhắc thêm** (hay đi cùng tag của bạn trong mẫu đang lên) — bấm để thêm.
+- **Nghiên cứu một tag**: số mẫu dùng / mẫu đang lên dùng, tag hay đi kèm, gợi ý cụm từ cho tiêu đề, các mẫu đang lên dùng tag đó. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
 
 ### Phân tích ngách (`/niche`)
 
@@ -123,7 +142,9 @@ Các keyword bạn theo dõi (hiện: football mom, game day, pickleball, hockey
 - Mục **Shop đang theo dõi**: các shop bạn ☆ ở trang Shop — +đơn 7/30 ngày, tổng đơn, +yêu thích 7 ngày.
 - Keyword khớp **nguyên từ**: `nurse` không khớp "nursery"; số nhiều vẫn khớp ("football moms").
 
-### Listing Signals — "Etsy bứt phá" (`/signals`)
+### Mẫu Etsy đang lên (`/signals`)
+
+Mỗi thẻ có một số to: **lượt lưu mỗi ngày** (7 ngày, đã trừ đột biến khi đủ dữ liệu; mẫu mới thì là mức tăng 1 ngày). Bấm *Chi tiết số liệu* để xem lượt xem, lượt lưu, tỉ lệ lưu, tag. Mẫu có tên thương hiệu / nhân vật vẫn hiện, kèm nhãn 🔴 Thương hiệu hoặc 🟡 Cần kiểm tra ở góc ảnh. Nút "⋯" ở trang Từ khoá đang lên và Tổng quan gom các thao tác: xem chi tiết, phân tích ngách, thêm vào Watchlist, đặt trạng thái việc.
 
 Mẫu áo **mới đăng (≤ 45 ngày)** của shop Mỹ đang tăng lượt lưu nhanh, theo dõi đến 60 ngày tuổi.
 
@@ -133,10 +154,12 @@ Mẫu áo **mới đăng (≤ 45 ngày)** của shop Mỹ đang tăng lượt l�
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |
-| Super Breakout | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày (tăng đều), DSR ≥ 15% |
-| Steady Grower | ≥ 2 lượt lưu/ngày (tăng đều), DSR ≥ 5% |
-| Graduated | ≥ 30 ngày tuổi, ≥ 30 lượt lưu, vẫn tăng |
-| Calibrating | mới phát hiện, cần ≥ 2 lần quét để tính mức tăng |
+| Bứt phá mạnh | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 5% |
+| Tăng đều | ≥ 2 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 3% |
+| Đã chín | ≥ 30 ngày tuổi, ≥ 30 lượt lưu, vẫn tăng |
+| Đang đo | mới phát hiện, cần ≥ 2 lần quét để tính mức tăng |
+
+Etsy chỉ cập nhật lượt xem 1–2 ngày một lần, nên mẫu mới tìm thấy thường chưa có tỉ lệ lưu: khi đó app xếp loại chỉ theo lượt lưu/ngày. Ngưỡng tỉ lệ lưu được hạ từ 15%/5% xuống 5%/3% ngày 04/12/2026 vì dữ liệu thật cho thấy mẫu tốt nhất chỉ đạt khoảng 10%.
 
 - **Đều +n/ngày** = lượt lưu mỗi ngày tính trên 7 ngày, **đã trừ phần tăng dồn vào 1 ngày**. Khi đủ ≥ 3 lần quét trong 7 ngày, các ngưỡng "lượt lưu/ngày" ở bảng trên so với số này (trước đó dùng mức tăng 1 ngày).
 - **⚡ Spike 1 ngày**: hơn 60% lượt lưu tăng gần đây đến trong 1 ngày — có thể chỉ là đột biến; theo dõi thêm vài ngày trước khi làm theo.

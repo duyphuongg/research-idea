@@ -135,3 +135,19 @@ def test_momentum_sort_and_spike_flag(client, session, data):
     items = {i["product_id"]: i for i in r.json()["items"]}
     assert items[1]["spike"] is True and items[3]["spike"] is False
     assert items[3]["momentum"] == 3.0
+
+
+def test_speed_sort_uses_steady_rate_else_daily_change(client, session, data):
+    # 1: momentum 2 (delta 9) → 2; 3: no momentum, delta 3 → 3
+    session.query(ListingSignal).filter_by(product_id=1).update({"momentum": 2.0})
+    session.commit()
+    assert ids(client.get("/api/signals")) == [3, 1]  # speed is the default
+    assert ids(client.get("/api/signals?sort=delta_saves")) == [1, 3]
+
+
+def test_items_carry_ip_label_without_hiding(client, session, data):
+    session.query(Product).filter_by(id=1).update({"title": "NFL Sunday Football Shirt"})
+    session.commit()
+    items = {i["product_id"]: i for i in client.get("/api/signals").json()["items"]}
+    assert items[1]["ip_level"] == "red" and items[1]["ip_terms"] == ["nfl"]
+    assert items[3]["ip_level"] == "green" and items[3]["ip_terms"] == []

@@ -7,7 +7,7 @@ import { api, ApiError, type AlertItem, type AlertKind, type TelegramStatus } fr
 
 const KIND: Record<AlertKind, { icon: string; label: string }> = {
   niche: { icon: "🚀", label: "Ngách bứt phá" },
-  listing: { icon: "🔥", label: "Etsy bứt phá" },
+  listing: { icon: "🔥", label: "Mẫu Etsy đang lên" },
   hot_product: { icon: "⭐", label: "Sản phẩm hot" },
   shop: { icon: "🏪", label: "Shop tăng tốc" },
   topic: { icon: "🧭", label: "Ngách mới nổi" },

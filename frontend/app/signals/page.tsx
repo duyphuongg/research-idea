@@ -3,14 +3,14 @@
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
-import { Button, ButtonLink, EmptyState, InkDot, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, ButtonLink, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { api, type SignalPage, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
 import { formatDay } from "@/lib/format";
 
 const PAGE_SIZE = 60;
 
 const TABS: { value: NonNullable<SignalQuery["status"]>; label: string }[] = [
-  { value: "signals", label: "Tất cả tín hiệu" },
+  { value: "signals", label: "Đang lên" },
   { value: "super_breakout", label: "Bứt phá mạnh" },
   { value: "steady_grower", label: "Tăng đều" },
   { value: "graduated", label: "Đã chín" },
@@ -27,11 +27,11 @@ const AGES: { value: number | undefined; label: string }[] = [
 ];
 
 const SORTS: { value: SignalSort; label: string }[] = [
-  { value: "delta_saves", label: "Δ lượt lưu" },
-  { value: "momentum", label: "Tăng đều (trừ spike)" },
-  { value: "dsr", label: "Tỉ lệ lưu" },
-  { value: "delta_views", label: "Δ lượt xem" },
-  { value: "newest", label: "Mới nhất" },
+  { value: "speed", label: "Lưu nhanh nhất" },
+  { value: "delta_saves", label: "Lượt lưu tăng hôm qua" },
+  { value: "dsr", label: "Tỉ lệ lưu cao" },
+  { value: "delta_views", label: "Lượt xem tăng" },
+  { value: "newest", label: "Mới đăng" },
 ];
 
 type Result = { key: string; data?: SignalPage; error?: string };
@@ -54,7 +54,7 @@ function SignalsView() {
   const [query, setQuery] = useState<SignalQuery>({
     status: paramStatus ?? "signals",
     keyword: params.get("keyword")?.trim() || undefined,
-    sort: "delta_saves",
+    sort: "speed",
     limit: PAGE_SIZE,
     offset: 0,
   });
@@ -106,16 +106,16 @@ function SignalsView() {
       <PageHeader
         meta={updatedOn && <>Dữ liệu ngày {formatDay(updatedOn)}</>}
         title="Mẫu Etsy đang lên"
-        description="Mẫu áo mới (≤ 45 ngày) của shop ở Mỹ đang được lưu nhanh."
+        description="Mẫu áo mới đăng (≤ 45 ngày) của shop ở Mỹ đang được khách bấm lưu nhanh — dấu hiệu sớm của mẫu sắp bán chạy."
         actions={
           <>
             <Select
               size="md"
-              aria-label="Keyword"
+              aria-label="Từ khoá trong Watchlist"
               value={query.keyword ?? ""}
               onChange={(e) => update({ keyword: e.target.value || undefined })}
             >
-              <option value="">Mọi keyword</option>
+              <option value="">Mọi từ khoá</option>
               {query.keyword && !seeds.some((s) => s.keyword === query.keyword) && (
                 <option value={query.keyword}>{query.keyword}</option>
               )}
@@ -127,7 +127,7 @@ function SignalsView() {
             </Select>
             <Select
               size="md"
-              aria-label="Tuổi listing"
+              aria-label="Tuổi mẫu"
               value={query.max_age ?? ""}
               onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
             >
@@ -157,21 +157,28 @@ function SignalsView() {
       />
       {query.keyword && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
-          <span className="text-ink-2">Lọc theo keyword:</span>
+          <span className="text-ink-2">Lọc theo từ khoá:</span>
           <span className="font-medium">{query.keyword}</span>
           <Button size="sm" variant="ghost" onClick={() => update({ keyword: undefined })}>
             Bỏ lọc
           </Button>
         </p>
       )}
-      <p className="mb-5 flex items-start gap-2 text-xs leading-5 text-ink-2">
-        <InkDot ink="cyan" size={7} className="mt-1.5" />
-        <span>
-          Listing áo mới (≤ 45 ngày) của shop ở Mỹ, tìm qua từ khoá và qua mẫu mới của ~600 shop bán chạy, cập nhật mỗi lần quét. Lượt lưu = favorites; tỉ lệ lưu = lượt lưu mới / lượt
-          xem mới. Cần ≥ 2 lần quét để có tín hiệu. Lượt xem / lượt lưu là chỉ số ước tính (proxy), không phải doanh số
-          thật.
-        </span>
-      </p>
+      <ul className="mb-5 flex flex-wrap gap-x-5 gap-y-1 text-xs leading-5 text-ink-2">
+        <li className="inline-flex items-center gap-1">
+          Số to = lượt lưu mỗi ngày <Hint term="tang_deu" />
+        </li>
+        <li className="inline-flex items-center gap-1">
+          Bứt phá mạnh <Hint term="bung_no" />
+        </li>
+        <li className="inline-flex items-center gap-1">
+          Tăng đều <Hint term="tang_deu_status" />
+        </li>
+        <li className="inline-flex items-center gap-1">
+          Đã chín <Hint term="da_chin" />
+        </li>
+        <li>Lượt lưu là tín hiệu khách quan tâm, không phải số đơn bán.</li>
+      </ul>
 
       {result?.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
@@ -184,10 +191,10 @@ function SignalsView() {
           <EmptyState
             title={
               <>
-                Đang hiệu chỉnh <span className="font-mono">{counts?.calibrating ?? 0}</span> listing
+                Đang đo <span className="font-mono">{counts?.calibrating ?? 0}</span> mẫu mới
               </>
             }
-            body="Tín hiệu xuất hiện sau lần quét ngày mai — cần ít nhất 2 lần quét để tính mức tăng mỗi ngày."
+            body="Cần ít nhất 2 lần quét (cách nhau ≥ 1 ngày) để biết mẫu có đang lên hay không."
             action={
               query.status !== "calibrating" ? (
                 <Button variant="secondary" size="sm" onClick={() => update({ status: "calibrating" })}>

@@ -26,7 +26,7 @@ const SORTS: { value: ShopSort; label: string }[] = [
   { value: "listings_7d", label: "Tung mẫu 7 ngày" },
   { value: "sales_30d", label: "+Đơn 30 ngày" },
   { value: "sold_count", label: "Tổng đơn" },
-  { value: "sales_per_listing", label: "Đơn/listing" },
+  { value: "sales_per_listing", label: "Đơn/mẫu" },
   { value: "listing_count", label: "Số listing" },
   { value: "opened_at", label: "Năm mở shop" },
   { value: "review_average", label: "Rating" },
@@ -39,15 +39,15 @@ const MIN_SALES: { value: number; label: string }[] = [
   { value: 100000, label: "≥ 100,000 đơn" },
 ];
 const LISTINGS: { value: ShopListings; label: string }[] = [
-  { value: "lt200", label: "< 200 listing" },
-  { value: "200_1000", label: "200–1,000 listing" },
-  { value: "gt1000", label: "> 1,000 listing" },
+  { value: "lt200", label: "< 200 mẫu" },
+  { value: "200_1000", label: "200–1.000 mẫu" },
+  { value: "gt1000", label: "> 1.000 mẫu" },
 ];
 const MIN_SPL: { value: number; label: string }[] = [
-  { value: 5, label: "≥ 5 đơn/listing" },
-  { value: 10, label: "≥ 10 đơn/listing" },
-  { value: 30, label: "≥ 30 đơn/listing" },
-  { value: 100, label: "≥ 100 đơn/listing" },
+  { value: 5, label: "≥ 5 đơn/mẫu" },
+  { value: 10, label: "≥ 10 đơn/mẫu" },
+  { value: 30, label: "≥ 30 đơn/mẫu" },
+  { value: 100, label: "≥ 100 đơn/mẫu" },
 ];
 const OPENED: { value: ShopOpened; label: string }[] = [
   { value: "2026", label: "Mở năm 2026" },
@@ -251,11 +251,11 @@ function ShopsView() {
             ))}
           </Select>
           <Select
-            aria-label="Số listing"
+            aria-label="Số mẫu"
             value={query.listings ?? ""}
             onChange={(e) => update({ listings: (e.target.value || undefined) as ShopListings | undefined })}
           >
-            <option value="">Mọi số listing</option>
+            <option value="">Mọi số mẫu</option>
             {LISTINGS.map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -263,12 +263,12 @@ function ShopsView() {
             ))}
           </Select>
           <Select
-            aria-label="Đơn/listing"
+            aria-label="Đơn/mẫu"
             value={query.min_spl ?? ""}
             onChange={(e) => update({ min_spl: e.target.value ? Number(e.target.value) : undefined })}
           >
-            <option value="">Mọi đơn/listing</option>
-            {withCurrent(MIN_SPL, query.min_spl, (n) => `≥ ${n} đơn/listing`).map((o) => (
+            <option value="">Mọi đơn/mẫu</option>
+            {withCurrent(MIN_SPL, query.min_spl, (n) => `≥ ${n} đơn/mẫu`).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -409,7 +409,7 @@ function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>
             Mở năm
           </th>
           <th scope="col" className={TH}>
-            Listing
+            Số mẫu
           </th>
           <th scope="col" className={TH}>
             Tổng đơn
@@ -417,7 +417,7 @@ function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>
           <th scope="col" className={`${TH} text-ink`} title="Số đơn thêm trong 7 ngày; dòng dưới: nhanh/chậm hơn tuần trước">
             +Đơn 7 ngày
           </th>
-          <th scope="col" className={TH} title="Ước tính doanh thu 7 ngày: đơn 7 ngày × giá trung vị các listing của shop">
+          <th scope="col" className={TH} title="Ước tính doanh thu 7 ngày: đơn 7 ngày × giá trung vị các mẫu của shop">
             ≈ $ 7 ngày
           </th>
           <th scope="col" className={TH}>
@@ -427,7 +427,7 @@ function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>
             30 ngày
           </th>
           <th scope="col" className={TH}>
-            Đơn/listing
+            Đơn/mẫu
           </th>
           <th scope="col" className={TH}>
             Rating

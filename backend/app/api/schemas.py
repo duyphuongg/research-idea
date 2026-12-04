@@ -228,6 +228,8 @@ class SignalItem(BaseModel):
     spark: list[int] = []  # saves per snapshot date, last 14 days, oldest first
     momentum: float | None = None  # spike-penalised saves/day over 7 days
     spike: bool = False  # most of the recent saves came in one day
+    ip_level: str = "green"  # red/yellow when the title names a brand, character… (label only, never hidden)
+    ip_terms: list[str] = []
 
 
 class SignalPage(BaseModel):
@@ -469,6 +471,65 @@ class TopicOut(BaseModel):
     new: bool
     series: list[TopicPoint]
     products: list[TopicProduct]
+
+
+class TopicMember(BaseModel):
+    id: int
+    title: str
+    url: str
+    image_url: str | None
+    price: float | None
+    currency: str | None
+    shop_id: int | None
+    shop_name: str | None
+    saves: int | None
+    speed: float | None  # saves/day the signal status is judged on
+    status: str | None
+    age_days: int | None
+    new: bool  # joined the niche since the previous stored day
+
+
+class TopicDayPoint(BaseModel):
+    date: date
+    score: float
+    rank: int
+    listings: int
+
+
+class TopicShop(BaseModel):
+    shop_id: int | None
+    name: str
+    listings: int
+
+
+class TopicTag(BaseModel):
+    tag: str
+    listings: int
+
+
+class TopicDetail(BaseModel):
+    key: str
+    date: date
+    rank: int
+    aliases: list[str]
+    listings: int
+    shops: int
+    rising: int
+    gain_7d: float
+    prev_gain_7d: float | None
+    growth: float | None
+    score: float
+    ip_level: str
+    stage: Literal["new", "rising", "confirmed", "cooling"]
+    first_seen: date
+    days_present: int
+    series: list[TopicDayPoint]
+    members: list[TopicMember]
+    joined: int | None  # None: no complete previous day to compare with
+    left: list[TopicMember] | None
+    left_count: int | None
+    top_shops: list[TopicShop]
+    related_tags: list[TopicTag]
 
 
 class TopicPage(BaseModel):

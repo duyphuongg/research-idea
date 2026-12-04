@@ -187,9 +187,9 @@ export default function CalendarPageView() {
                       {event.topic_matches.map((t) => (
                         <Link
                           key={t.key}
-                          href={`/topics?key=${encodeURIComponent(t.key)}`}
+                          href={`/topics/${encodeURIComponent(t.key)}`}
                           className="inline-flex items-center gap-1.5 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-0.5 text-sm text-ink hover:border-cyan"
-                          title={`Hạng ${t.rank} · ${t.listings} listing`}
+                          title={`Hạng ${t.rank} · ${t.listings} mẫu`}
                         >
                           {t.key} <span className="font-mono text-xs text-ink-2">{t.score.toFixed(1)}×</span>
                         </Link>

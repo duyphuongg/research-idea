@@ -179,7 +179,7 @@ function NicheView() {
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="vd: hockey mom"
-              aria-label="Keyword cần phân tích"
+              aria-label="Từ khoá cần phân tích"
               className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-64 sm:flex-none"
             />
             <Button type="submit" variant="primary">
@@ -191,12 +191,12 @@ function NicheView() {
 
       {!keyword && (
         <Card className="space-y-3">
-          <p className="text-sm text-ink">Nhập một keyword, hoặc chọn ngách trong Watchlist:</p>
+          <p className="text-sm text-ink">Nhập một từ khoá, hoặc chọn ngách trong Watchlist:</p>
           {watch === null ? (
             <p className="text-sm text-ink-2">Đang tải…</p>
           ) : watch.length === 0 ? (
             <p className="text-sm text-ink-2">
-              Watchlist trống — <Link href="/watchlist" className="text-ink underline underline-offset-2">thêm keyword</Link>{" "}
+              Watchlist trống — <Link href="/watchlist" className="text-ink underline underline-offset-2">thêm từ khoá</Link>{" "}
               để app quét sản phẩm.
             </p>
           ) : (
@@ -236,7 +236,7 @@ function NicheView() {
         </Notice>
       )}
       {keyword && !loading && result?.notFound && (
-        <EmptyState title="Không tìm thấy ngách" body="Thử một keyword khác, ví dụ cụm 2–3 từ như “hockey mom”." />
+        <EmptyState title="Không tìm thấy ngách" body="Thử một từ khoá khác, ví dụ cụm 2–3 từ như “hockey mom”." />
       )}
 
       {data && (
@@ -255,7 +255,7 @@ function NicheView() {
                 </ButtonLink>
               )}
               <ButtonLink size="sm" href={`/signals?keyword=${encodeURIComponent(data.keyword)}&status=all`}>
-                Xem listing
+                Xem mẫu
               </ButtonLink>
               {watch !== null && !watched && (
                 <Button size="sm" onClick={follow}>

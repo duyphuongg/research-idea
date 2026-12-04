@@ -88,7 +88,7 @@ export default function WatchCard({ item, onRemove }: { item: WatchItem; onRemov
           </ButtonLink>
         )}
         <ButtonLink size="sm" href={`/signals?keyword=${encodeURIComponent(item.keyword)}&status=all`}>
-          Xem listing
+          Xem mẫu
         </ButtonLink>
         <Button size="sm" variant="ghost" onClick={() => onRemove(item)}>
           Bỏ theo dõi

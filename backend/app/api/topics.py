@@ -1,11 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session
-from app.api.schemas import TopicOut, TopicPage
-from app.services.topics import latest_topics
+from app.api.schemas import TopicDetail, TopicOut, TopicPage
+from app.services.topics import latest_topics, topic_detail
 
 router = APIRouter(prefix="/api")
 
@@ -26,3 +26,11 @@ def list_topics(
     elif sort == "new":
         items.sort(key=lambda i: (not i.new, i.rank))
     return TopicPage(date=data["date"], total=len(items), items=items[:limit])
+
+
+@router.get("/topics/{key}", response_model=TopicDetail)
+def get_topic(key: str, session: Session = Depends(get_session)) -> TopicDetail:
+    data = topic_detail(session, key)
+    if data is None:
+        raise HTTPException(404, "Ngách không có trong lần quét mới nhất")
+    return TopicDetail(**data)

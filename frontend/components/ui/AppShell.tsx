@@ -14,6 +14,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Hôm nay",
     items: [
+      { href: "/", label: "Tổng quan" },
       { href: "/alerts", label: "Tin mới" },
       { href: "/work", label: "Việc của tôi" },
       { href: "/watchlist", label: "Watchlist" },
@@ -22,7 +23,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: "Tìm ý tưởng",
     items: [
-      { href: "/", label: "Từ khoá đang lên" },
+      { href: "/trends", label: "Từ khoá đang lên" },
       { href: "/topics", label: "Ngách mới nổi" },
       { href: "/signals", label: "Mẫu Etsy đang lên" },
       { href: "/products", label: "Bán chạy" },
@@ -35,6 +36,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: "/niche", label: "Phân tích ngách" },
       { href: "/shops", label: "Shop Etsy" },
       { href: "/competitors", label: "Đối thủ Shopify" },
+      { href: "/tools", label: "Công cụ tag" },
     ],
   },
 ];
@@ -44,7 +46,7 @@ const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Cài đặt" };
 export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
 
 function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/" || pathname.startsWith("/trends");
+  if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

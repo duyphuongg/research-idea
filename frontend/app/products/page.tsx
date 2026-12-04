@@ -33,7 +33,7 @@ const AGES: { value: number | ""; label: string }[] = [
 
 /** One-tap views; clicking an active preset clears its age filter. */
 const PRESETS: { label: string; hint: string; patch: Partial<ProductQuery> }[] = [
-  { label: "Listing mới đang chạy", hint: "Đăng ≤ 30 ngày, xếp theo tăng trưởng 7 ngày", patch: { max_age: 30, sort: "velocity" } },
+  { label: "Mẫu mới đang chạy", hint: "Đăng ≤ 30 ngày, xếp theo tăng trưởng 7 ngày", patch: { max_age: 30, sort: "velocity" } },
   { label: "Mới trong 90 ngày", hint: "Đăng ≤ 90 ngày, xếp theo tăng trưởng 7 ngày", patch: { max_age: 90, sort: "velocity" } },
 ];
 
@@ -86,7 +86,7 @@ function ProductsView() {
       <PageHeader
         meta={result?.data && <>{total} sản phẩm</>}
         title="Bán chạy"
-        description="Sản phẩm bán chạy theo keyword trên Etsy, xếp theo mức tăng gần đây."
+        description="Sản phẩm bán chạy theo từ khoá trên Etsy, xếp theo mức tăng gần đây."
       />
 
       <div className="mb-3 grid grid-cols-2 items-end gap-3 rounded-md max-sm:[&_select]:w-full sm:flex sm:flex-wrap border border-rule bg-sheet p-3 shadow-card">
@@ -106,12 +106,12 @@ function ProductsView() {
           ))}
         </Select>
         <Select
-          label="Keyword"
+          label="Từ khoá"
           className="sm:max-w-[220px]"
           value={query.keyword_id ?? ""}
           onChange={(e) => update({ keyword_id: e.target.value ? Number(e.target.value) : undefined })}
         >
-          <option value="">Tất cả keyword</option>
+          <option value="">Mọi từ khoá</option>
           {seeds.map((s) => (
             <option key={s.id} value={s.keyword_id}>
               {s.keyword}
@@ -119,7 +119,7 @@ function ProductsView() {
           ))}
         </Select>
         <Select
-          label="Tuổi listing"
+          label="Tuổi mẫu"
           value={query.max_age ?? ""}
           onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
         >
@@ -177,7 +177,7 @@ function ProductsView() {
       {!loading && result?.data && result.data.items.length === 0 && (
         <EmptyState
           title="Chưa có sản phẩm"
-          body={<>Thêm keyword trong <Link href="/settings" className="underline">Cài đặt</Link> rồi bấm &quot;Quét ngay&quot;.</>}
+          body={<>Thêm từ khoá trong <Link href="/settings" className="underline">Cài đặt</Link> rồi bấm &quot;Quét ngay&quot;.</>}
           action={
             <ButtonLink href="/settings" variant="primary" size="sm">
               Mở Cài đặt

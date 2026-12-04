@@ -44,7 +44,7 @@ export default function WorkPage() {
       {loaded && !error && all.length === 0 && (
         <EmptyState
           title="Chưa có việc nào"
-          body="Chọn trạng thái (💡 Ý tưởng, 🎨 Đang thiết kế…) ở Trend Radar, Watchlist, Listing Signals hoặc trang Phân tích ngách."
+          body="Chọn trạng thái (💡 Ý tưởng, 🎨 Đang thiết kế…) bằng nút “⋯” ở Từ khoá đang lên, Watchlist, Mẫu Etsy đang lên hoặc trang Phân tích ngách."
         />
       )}
 

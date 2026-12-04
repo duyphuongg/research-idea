@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
 export type ActionItem =
   | { kind?: "action"; label: ReactNode; onSelect: () => void; checked?: boolean; disabled?: boolean }
@@ -9,7 +9,8 @@ export type ActionItem =
 
 /**
  * One "⋯" button per row instead of several inline buttons. Opens a small menu; arrow keys move, Enter picks,
- * Escape or a click outside closes. `align="end"` keeps the menu inside the right edge of tables and cards.
+ * Escape, a click outside or scrolling closes. The menu is fixed to the viewport (so a table's overflow can't clip
+ * it) and opens upwards when there is no room below. `align="end"` lines it up with the button's right edge.
  */
 export default function ActionMenu({
   items,
@@ -24,18 +25,37 @@ export default function ActionMenu({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState<CSSProperties>({ visibility: "hidden" });
   const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const actionIdx = items.flatMap((item, i) => (item.kind === "separator" || item.kind === "heading" ? [] : [i]));
 
+  useLayoutEffect(() => {
+    if (!open || !button.current || !menu.current) return;
+    const b = button.current.getBoundingClientRect();
+    const h = menu.current.offsetHeight;
+    const up = b.bottom + 4 + h > window.innerHeight && b.top - 4 - h > 0;
+    const vertical = up ? { bottom: window.innerHeight - b.top + 4 } : { top: b.bottom + 4 };
+    const horizontal = align === "end" ? { right: window.innerWidth - b.right } : { left: b.left };
+    setPos({ ...vertical, ...horizontal });
+  }, [open, align]);
+
   useEffect(() => {
     if (!open) return;
     refs.current[actionIdx[0]]?.focus();
     const onClick = (e: MouseEvent) => root.current && !root.current.contains(e.target as Node) && setOpen(false);
+    const onScroll = (e: Event) => !menu.current?.contains(e.target as Node) && setOpen(false);
     document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
     // focus only when opening
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -68,19 +88,22 @@ export default function ActionMenu({
         aria-expanded={open}
         aria-controls={id}
         aria-label={label}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          setPos({ visibility: "hidden" });
+          setOpen((o) => !o);
+        }}
         className="inline-flex size-8 items-center justify-center rounded-md border border-transparent text-lg leading-none text-ink-2 hover:border-rule hover:bg-paper hover:text-ink"
       >
         <span aria-hidden="true">⋯</span>
       </button>
       {open && (
         <div
+          ref={menu}
           id={id}
           role="menu"
           aria-label={label}
-          className={`absolute top-9 z-40 min-w-52 rounded-md border border-rule bg-sheet py-1 text-sm shadow-lg ${
-            align === "end" ? "right-0" : "left-0"
-          }`}
+          style={{ position: "fixed", ...pos }}
+          className="z-50 min-w-52 rounded-md border border-rule bg-sheet py-1 text-left text-sm shadow-lg"
         >
           {items.map((item, i) => {
             if (item.kind === "separator") return <div key={i} role="separator" className="my-1 h-px bg-rule" />;

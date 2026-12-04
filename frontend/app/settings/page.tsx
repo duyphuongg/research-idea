@@ -69,16 +69,16 @@ export default function SettingsPage() {
 
       <div className="space-y-6">
         <Card className="p-5">
-          <Section title="Watchlist keyword">
+          <Section title="Từ khoá trong Watchlist">
             <p className="text-sm text-ink-2">
-              Thêm/bỏ keyword ở trang{" "}
+              Thêm/bỏ từ khoá ở trang{" "}
               <Link href="/watchlist" className="font-medium text-ink underline underline-offset-2">
                 Watchlist
               </Link>
               .
             </p>
             <div className="flex flex-wrap gap-2">
-              {seeds.length === 0 && <p className="text-sm text-ink-2">Chưa có keyword nào.</p>}
+              {seeds.length === 0 && <p className="text-sm text-ink-2">Chưa có từ khoá nào.</p>}
               {seeds.map((s) => (
                 <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-rule bg-paper py-0.5 pl-3 pr-1 text-sm text-ink">
                   <Link href={`/trends/${s.keyword_id}`} className="hover:underline">

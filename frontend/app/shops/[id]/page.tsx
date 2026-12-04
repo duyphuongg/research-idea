@@ -135,7 +135,7 @@ export default function ShopDetailPage() {
           <StatBlock label="Nhịp so tuần trước" value={<Pace pace={shop.pace} />} />
           <StatBlock label="≈ Doanh thu 7 ngày" value={formatUsdShort(shop.revenue_7d)} />
           <StatBlock label="+30 ngày" value={<SalesDelta delta={shop.sales_30d} window={30} />} />
-          <StatBlock label="Đơn/listing" value={formatSpl(shop.sales_per_listing)} />
+          <StatBlock label="Đơn/mẫu" value={formatSpl(shop.sales_per_listing)} />
           <StatBlock label="+Yêu thích 7 ngày" value={<SalesDelta delta={shop.favorers_7d} window={7} />} />
           <StatBlock label="+Mẫu 7 ngày" value={<SalesDelta delta={shop.listings_7d} window={7} />} />
         </div>
@@ -177,7 +177,7 @@ export default function ShopDetailPage() {
 
       <Section title="Sản phẩm của shop app đã thấy">
         {shop.products.length === 0 ? (
-          <EmptyState title="Chưa có sản phẩm" body="App chưa lưu listing nào của shop này." />
+          <EmptyState title="Chưa có sản phẩm" body="App chưa lưu mẫu nào của shop này." />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
             {shop.products.map((p) => (

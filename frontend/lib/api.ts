@@ -50,7 +50,7 @@ export type ProductQuery = {
 };
 
 export type SignalStatus = "super_breakout" | "steady_grower" | "graduated" | "calibrating" | "normal" | "gone";
-export type SignalSort = "delta_saves" | "momentum" | "dsr" | "delta_views" | "newest";
+export type SignalSort = "speed" | "delta_saves" | "momentum" | "dsr" | "delta_views" | "newest";
 export type SignalTag = { tag: string; keyword_id: number | null };
 export type SignalItem = {
   product_id: number;
@@ -75,6 +75,9 @@ export type SignalItem = {
   spark: number[];
   momentum: number | null;
   spike: boolean;
+  /** red/yellow when the title names a brand, character… — a label only, nothing is hidden. */
+  ip_level: IpLevel;
+  ip_terms: string[];
 };
 export type SignalPage = { updated_on: string | null; counts: Record<string, number>; total: number; items: SignalItem[] };
 export type SignalQuery = {
@@ -359,6 +362,77 @@ export type Topic = {
   products: { id: number; title: string; url: string; image_url: string | null }[];
 };
 export type TopicPage = { date: string | null; total: number; items: Topic[] };
+export type TagVerdict = "good" | "weak" | "replace";
+export type TagScore = {
+  tag: string;
+  listings: number;
+  hot_listings: number;
+  lift: number;
+  too_long: boolean;
+  duplicate_of: string | null;
+  ip_level: IpLevel;
+  verdict: TagVerdict;
+  reason: string;
+};
+export type TagScoreResult = {
+  score: number;
+  listings_total: number;
+  tags: TagScore[];
+  suggestions: { tag: string; hot_listings: number; listings: number }[];
+};
+export type TagResearch = {
+  tag: string;
+  keyword_id: number | null;
+  ip_level: IpLevel;
+  listings: number;
+  hot_listings: number;
+  lift: number | null;
+  together: { tag: string; listings: number; hot_listings: number; ip_level: IpLevel }[];
+  title_phrases: string[];
+  hot: {
+    id: number;
+    title: string;
+    url: string;
+    image_url: string | null;
+    price: number | null;
+    currency: string | null;
+    status: SignalStatus;
+    age_days: number | null;
+    speed: number | null;
+  }[];
+};
+export type TopicStage = "new" | "rising" | "confirmed" | "cooling";
+export type TopicMember = {
+  id: number;
+  title: string;
+  url: string;
+  image_url: string | null;
+  price: number | null;
+  currency: string | null;
+  shop_id: number | null;
+  shop_name: string | null;
+  saves: number | null;
+  /** Saves/day the signal status is judged on. */
+  speed: number | null;
+  status: SignalStatus | null;
+  age_days: number | null;
+  /** Joined the niche since the previous stored day. */
+  new: boolean;
+};
+export type TopicDetail = Omit<Topic, "new" | "series" | "products"> & {
+  date: string;
+  stage: TopicStage;
+  first_seen: string;
+  days_present: number;
+  series: { date: string; score: number; rank: number; listings: number }[];
+  members: TopicMember[];
+  /** null: no complete previous day to compare with. */
+  joined: number | null;
+  left: TopicMember[] | null;
+  left_count: number | null;
+  top_shops: { shop_id: number | null; name: string; listings: number }[];
+  related_tags: { tag: string; listings: number }[];
+};
 export type TopicQuery = { sort?: TopicSort; new_only?: boolean; hide_ip?: boolean };
 
 export type Competitor = {
@@ -437,6 +511,10 @@ export const api = {
         hide_ip: q.hide_ip ? "true" : undefined,
       })}`,
     ),
+  scoreTags: (tags: string[]) =>
+    request<TagScoreResult>("/api/tools/tag-score", { method: "POST", body: JSON.stringify({ tags }) }),
+  researchTag: (tag: string) => request<TagResearch>(`/api/tools/tag${toQuery({ tag })}`),
+  getTopic: (key: string) => request<TopicDetail>(`/api/topics/${encodeURIComponent(key)}`),
   listTrends: (q: TrendQuery = {}) =>
     request<TrendPage>(
       `/api/trends${toQuery({ ...q, pod_only: q.pod_only === undefined ? undefined : String(q.pod_only) })}`,

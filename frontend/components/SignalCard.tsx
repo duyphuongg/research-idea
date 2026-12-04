@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import Sparkline from "@/components/Sparkline";
 import WorkStatus from "@/components/WorkStatus";
-import { HalftoneMeter, ImageZoom, StatusBadge } from "@/components/ui";
+import IpBadge from "@/components/IpBadge";
+import { ImageZoom, StatusBadge } from "@/components/ui";
 import type { SignalItem, SignalStatus } from "@/lib/api";
 import { formatNumber, formatPrice } from "@/lib/format";
 
@@ -93,7 +94,13 @@ function formatDsr(dsr: number | null): string {
   return dsr === null ? "—" : `${(dsr * 100).toFixed(1)}%`;
 }
 
+/** The saves/day a status is judged on: the 7-day steady rate once known, else the 1-day change. */
+export function signalSpeed(item: Pick<SignalItem, "momentum" | "delta_saves">): number | null {
+  return item.momentum ?? item.delta_saves;
+}
+
 export default function SignalCard({ item }: { item: SignalItem }) {
+  const speed = signalSpeed(item);
   return (
     <article className={CARD_CLASS}>
       <CardImage
@@ -101,16 +108,40 @@ export default function SignalCard({ item }: { item: SignalItem }) {
         alt={item.title}
         href={item.url}
         topLeft={
-          <span className="inline-flex rounded-full bg-sheet">
-            <StatusBadge kind="signal" status={item.status} />
+          <span className="flex flex-col items-start gap-1">
+            <span className="inline-flex rounded-full bg-sheet">
+              <StatusBadge kind="signal" status={item.status} />
+            </span>
+            {item.ip_level !== "green" && (
+              <span className="inline-flex rounded-full bg-sheet" title={`Có từ: ${item.ip_terms.join(", ")}`}>
+                <IpBadge level={item.ip_level} />
+              </span>
+            )}
           </span>
         }
       />
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <div className="flex items-center justify-between gap-2 font-mono text-xs">
-          <span className="text-ink-2">{item.age_days !== null ? `${item.age_days} ngày tuổi` : "—"}</span>
-          <span className="text-[13px] font-medium text-ink">{formatPrice(item.price, item.currency)}</span>
+      <div className="flex flex-1 flex-col gap-1.5 p-3">
+        <div className="flex items-end justify-between gap-2">
+          <p className="font-mono leading-none" title="Lượt lưu mỗi ngày (7 ngày, đã trừ đột biến 1 ngày khi đủ dữ liệu)">
+            <span className="text-[22px] font-semibold tracking-tight text-ink">
+              {speed === null ? "—" : `+${speed < 10 ? speed.toFixed(1) : Math.round(speed)}`}
+            </span>
+            <span className="ml-1 text-xs text-ink-2">lưu/ngày</span>
+          </p>
+          {item.spark.length >= 2 && (
+            <span title="Lượt lưu 14 ngày gần nhất" className="shrink-0 pb-0.5 max-sm:hidden">
+              <Sparkline values={item.spark} width={64} height={20} />
+            </span>
+          )}
         </div>
+        {item.spike && (
+          <span
+            className="inline-flex w-fit items-center gap-1 rounded-full border border-yellow/60 bg-yellow/15 px-2 text-[11px] font-medium leading-[18px] text-ink"
+            title="Hơn 60% lượt lưu gần đây đến trong 1 ngày — có thể chỉ là đột biến"
+          >
+            ⚡ Dồn vào 1 ngày
+          </span>
+        )}
         <a
           href={item.url}
           target="_blank"
@@ -120,78 +151,46 @@ export default function SignalCard({ item }: { item: SignalItem }) {
           {item.title}
         </a>
         <p className="truncate text-xs text-ink-2">
-          {item.shop_name ?? "—"}
-          {item.shop_sold_count !== null && (
-            <>
-              {" · đã bán "}
-              <span className="font-mono">{formatNumber(item.shop_sold_count)}</span>
-            </>
-          )}
+          {item.age_days !== null ? `Đăng ${item.age_days} ngày` : "—"}
+          {" · "}
+          <span className="font-mono text-ink">{formatPrice(item.price, item.currency)}</span>
+          {item.shop_name && <> · {item.shop_name}</>}
         </p>
-        <WorkStatus kind="product" id={item.product_id} title={item.title} />
-        <div className="grid grid-cols-3 gap-2 border-t border-rule pt-2">
-          <SpecCell label="Lượt xem" value={formatNumber(item.views)} sub={<PerDay delta={item.delta_views} />} />
-          <SpecCell label="Lưu" value={formatNumber(item.saves)} sub={<PerDay delta={item.delta_saves} />} />
-          <SpecCell
-            label="Tỉ lệ lưu"
-            value={formatDsr(item.dsr)}
-            sub={
-              item.dsr !== null ? (
-                <HalftoneMeter value={Math.min(item.dsr * 10, 1)} size="sm" className="mt-1 flex w-full max-w-[88px] [&_svg]:h-auto [&_svg]:w-full" />
-              ) : undefined
-            }
-          />
-        </div>
-        {(item.spark.length >= 2 || item.momentum !== null) && (
-          <div className="-mt-1 flex items-center justify-between gap-2">
-            {item.spike ? (
-              <span
-                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-yellow/60 bg-yellow/15 px-2 text-[11px] font-medium leading-[18px] text-ink"
-                title={`Phần lớn lượt lưu gần đây đến trong 1 ngày — có thể chỉ là spike. Tăng đều 7 ngày: ${
-                  item.momentum !== null ? item.momentum.toFixed(1) : "—"
-                } lưu/ngày`}
-              >
-                ⚡ Spike 1 ngày
-              </span>
-            ) : (
-              <span
-                className="truncate font-mono text-[11px] leading-4 text-ink-2"
-                title="Lượt lưu/ngày trong 7 ngày, đã trừ phần tăng dồn vào 1 ngày"
-              >
-                {item.momentum !== null ? (
-                  <>
-                    Đều <PerDay delta={item.momentum} />
-                  </>
+        <WorkStatus kind="product" id={item.product_id} title={item.title} className="mt-1" />
+        <details className="group/details mt-auto border-t border-rule pt-2">
+          <summary className="cursor-pointer list-none text-xs text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+            <span className="inline-block transition-transform group-open/details:rotate-90" aria-hidden="true">
+              ›
+            </span>{" "}
+            Chi tiết số liệu
+          </summary>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <SpecCell label="Lượt xem" value={formatNumber(item.views)} sub={<PerDay delta={item.delta_views} />} />
+            <SpecCell label="Lượt lưu" value={formatNumber(item.saves)} sub={<PerDay delta={item.delta_saves} />} />
+            <SpecCell label="Tỉ lệ lưu" value={formatDsr(item.dsr)} />
+          </div>
+          {item.shop_sold_count !== null && (
+            <p className="mt-2 text-xs text-ink-2">
+              Shop đã bán <span className="font-mono text-ink">{formatNumber(item.shop_sold_count)}</span> đơn
+            </p>
+          )}
+          {item.tags.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-1">
+              {item.tags.slice(0, 6).map((t) =>
+                t.keyword_id !== null ? (
+                  <Link key={t.tag} href={`/trends/${t.keyword_id}`} className={`${TAG_CHIP} text-ink hover:border-ink-2`}>
+                    <span aria-hidden="true" className="mr-1 size-1.5 shrink-0 rounded-full bg-cyan" />
+                    {t.tag}
+                  </Link>
                 ) : (
-                  "Lưu 14 ngày"
-                )}
-              </span>
-            )}
-            <span title="Lượt lưu 14 ngày gần nhất" className="shrink-0">
-              <Sparkline values={item.spark} width={64} height={18} />
-            </span>
-          </div>
-        )}
-        {item.tags.length > 0 && (
-          <div className="mt-auto flex flex-wrap gap-1 pt-1">
-            {item.tags.slice(0, 4).map((t) =>
-              t.keyword_id !== null ? (
-                <Link
-                  key={t.tag}
-                  href={`/trends/${t.keyword_id}`}
-                  className={`${TAG_CHIP} text-ink hover:border-ink-2`}
-                >
-                  <span aria-hidden="true" className="mr-1 size-1.5 shrink-0 rounded-full bg-cyan" />
-                  {t.tag}
-                </Link>
-              ) : (
-                <span key={t.tag} className={TAG_CHIP}>
-                  {t.tag}
-                </span>
-              ),
-            )}
-          </div>
-        )}
+                  <span key={t.tag} className={TAG_CHIP}>
+                    {t.tag}
+                  </span>
+                ),
+              )}
+            </div>
+          )}
+        </details>
       </div>
     </article>
   );

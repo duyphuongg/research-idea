@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import IpBadge from "@/components/IpBadge";
 import Sparkline from "@/components/Sparkline";
 import { TAG_CHIP } from "@/components/SignalCard";
-import { Button, Checkbox, Delta, EmptyState, HalftoneMeter, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, Checkbox, Delta, EmptyState, HalftoneMeter, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { ApiError, api, type Topic, type TopicPage } from "@/lib/api";
 import { formatDay, formatNumber } from "@/lib/format";
 
@@ -36,7 +36,7 @@ function TopicsView() {
   const [result, setResult] = useState<Result | null>(null);
   const [scope, setScope] = useState<Scope>("all");
   const [sort, setSort] = useState<Sort>("score");
-  const [hideIp, setHideIp] = useState(true);
+  const [hideIp, setHideIp] = useState(false);
   const [watched, setWatched] = useState<Set<string>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
 
@@ -94,7 +94,7 @@ function TopicsView() {
       <PageHeader
         meta={data?.date && <>Dữ liệu ngày {formatDay(data.date)}</>}
         title="Ngách mới nổi"
-        description="Listing Etsy cùng chủ đề, gom theo tag. Ngách tăng đều ở nhiều shop là lúc nên làm design — trước khi đông."
+        description="Mẫu Etsy cùng chủ đề được gom thành ngách. Ngách được lưu nhanh ở nhiều shop cùng lúc là lúc nên làm mẫu, trước khi đông người bán."
       />
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -110,12 +110,12 @@ function TopicsView() {
         />
         <div className="flex flex-wrap items-end gap-4 max-sm:w-full max-sm:[&>*]:flex-1">
           <Select label="Xếp theo" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="score">Tốc độ lưu</option>
-            <option value="growth">Tăng so tuần trước</option>
+            <option value="score">Được lưu nhanh nhất</option>
+            <option value="growth">Tăng nhiều nhất so với tuần trước</option>
           </Select>
           <Checkbox
             className="h-9"
-            label="Ẩn ngách dính thương hiệu"
+            label="Ẩn ngách có nhãn 🔴 thương hiệu"
             checked={hideIp}
             onChange={(e) => setHideIp(e.target.checked)}
           />
@@ -130,10 +130,10 @@ function TopicsView() {
           Cách gom và chấm điểm
         </summary>
         <ul className="mt-2 max-w-3xl list-disc space-y-1 pl-5">
-          <li>Mỗi tag bỏ từ chung (shirt, tee, gift, women…) thành một ngách; ngách trùng ≥ 60% listing được gộp.</li>
-          <li>Cần ≥ 5 listing của ≥ 3 shop, và không listing nào chiếm quá nửa lượt lưu tăng — một listing viral không phải ngách.</li>
+          <li>Mỗi tag (bỏ từ chung như shirt, tee, gift, women…) thành một ngách; hai ngách trùng ≥ 60% mẫu được gộp lại.</li>
+          <li>Cần ≥ 5 mẫu của ≥ 3 shop, và không mẫu nào chiếm quá nửa lượt lưu tăng: một mẫu viral chưa phải là ngách.</li>
           <li>
-            Tốc độ 1× = listing trung bình. Ngách ít listing bị kéo về mức trung bình, nên điểm cao là đáng tin. Chấm
+            Tốc độ 1× = mẫu trung bình. Ngách ít mẫu bị kéo về mức trung bình, nên điểm cao là đáng tin. Chấm
             đầy = từ 5×.
           </li>
           <li>
@@ -159,7 +159,7 @@ function TopicsView() {
           title={!data.date ? "Chưa có ngách nào" : scope === "new" ? "Tuần này chưa có ngách mới" : "Không còn ngách sau khi lọc"}
           body={
             !data.date
-              ? "Ngách được tính sau mỗi lần quét (8:00 và 20:00) và cần vài ngày lượt lưu của listing."
+              ? "Ngách được tính sau mỗi lần quét (8:00 và 20:00) và cần vài ngày dữ liệu lượt lưu."
               : scope === "new"
                 ? "Xem tab Tất cả, hoặc quay lại sau lần quét tới."
                 : "Bỏ chọn “Ẩn ngách dính thương hiệu” để xem cả các ngách đó."
@@ -187,9 +187,9 @@ function TopicsView() {
           <div className="hidden grid-cols-[2.5rem_minmax(0,1fr)_9rem_6.5rem_7.5rem_12rem] items-center gap-4 border-b border-rule px-4 py-2 text-ink-2 lg:grid">
             <span className="eyebrow">#</span>
             <span className="eyebrow">Ngách</span>
-            <span className="eyebrow">Tốc độ</span>
+            <span className="eyebrow flex items-center gap-1">Tốc độ lưu <Hint term="toc_do" /></span>
             <span className="eyebrow text-right">Lưu 7 ngày</span>
-            <span className="eyebrow text-right">Quy mô</span>
+            <span className="eyebrow text-right">Số mẫu · shop</span>
             <span className="sr-only">Thao tác</span>
           </div>
           <ol className="divide-y divide-rule">
@@ -257,32 +257,7 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         focused ? "border-ink ring-2 ring-ink/15" : "border-rule"
       }`}
     >
-      <div className="grid grid-cols-4 gap-px border-b border-rule bg-rule">
-        {Array.from({ length: 4 }, (_, i) => t.products[i]).map((p, i) =>
-          p ? (
-            <a
-              key={p.id}
-              href={p.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              title={p.title}
-              className="group/img relative aspect-[4/5] overflow-hidden bg-paper"
-            >
-              {p.image_url && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={p.image_url}
-                  alt={p.title}
-                  loading="lazy"
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
-                />
-              )}
-            </a>
-          ) : (
-            <div key={`empty-${i}`} className="aspect-[4/5] bg-paper" />
-          ),
-        )}
-      </div>
+      <ContactStrip products={t.products.filter((p) => p.image_url).slice(0, 4)} />
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start gap-3">
           <span className="font-wider font-display text-3xl font-black leading-none text-rule" aria-label={`Hạng ${place}`}>
@@ -292,7 +267,11 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
             <div className="flex flex-wrap items-center gap-1.5">
               <Badges topic={t} />
             </div>
-            <h2 className="font-wide mt-1 font-display text-xl font-extrabold leading-6 text-ink">{t.key}</h2>
+            <h2 className="font-wide mt-1 font-display text-xl font-extrabold leading-6 text-ink">
+              <Link href={`/topics/${encodeURIComponent(t.key)}`} className="hover:underline">
+                {t.key}
+              </Link>
+            </h2>
             {t.aliases.length > 0 && (
               <p className="mt-0.5 truncate text-xs text-ink-2">cùng nhóm: {t.aliases.slice(0, 3).join(", ")}</p>
             )}
@@ -301,7 +280,7 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
 
         <div className="flex items-end justify-between gap-3 border-t border-rule pt-3">
           <div>
-            <p className="eyebrow text-ink-2">Tốc độ lưu</p>
+            <p className="eyebrow flex items-center gap-1 text-ink-2">Tốc độ lưu <Hint term="toc_do" /></p>
             <HalftoneMeter value={meterValue(t.score)} label={`${t.score.toFixed(1)}×`} className="mt-1" />
           </div>
           {t.series.length >= 2 && (
@@ -323,7 +302,7 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
             </dd>
           </div>
           <div>
-            <dt className="eyebrow text-[10px] text-ink-2">Listing · shop</dt>
+            <dt className="eyebrow text-[10px] text-ink-2">Mẫu · shop</dt>
             <dd className="text-ink">
               {t.listings} · {t.shops}
             </dd>
@@ -336,6 +315,35 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         </div>
       </div>
     </article>
+  );
+}
+
+const STRIP_COLS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-4"];
+
+/** The niche's best listings side by side; as many columns as there are pictures, nothing when there are none. */
+function ContactStrip({ products }: { products: Topic["products"] }) {
+  if (products.length === 0) return null;
+  return (
+    <div className={`grid ${STRIP_COLS[products.length]} gap-px border-b border-rule bg-rule`}>
+      {products.map((p) => (
+        <a
+          key={p.id}
+          href={p.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={p.title}
+          className="group/img relative aspect-[4/5] max-h-56 overflow-hidden bg-paper"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={p.image_url ?? ""}
+            alt={p.title}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-105"
+          />
+        </a>
+      ))}
+    </div>
   );
 }
 
@@ -367,7 +375,9 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate font-medium text-ink">{t.key}</span>
+            <Link href={`/topics/${encodeURIComponent(t.key)}`} className="truncate font-medium text-ink hover:underline">
+              {t.key}
+            </Link>
             <Badges topic={t} />
           </div>
           {t.aliases.length > 0 && (
@@ -395,7 +405,7 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
           )}
         </span>
         <span className="text-right text-ink-2 lg:block">
-          {t.listings} listing · {t.shops} shop
+          {t.listings} mẫu · {t.shops} shop
         </span>
       </div>
 

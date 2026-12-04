@@ -72,7 +72,7 @@ def test_new_flag_and_alert(session, catalog):
     alerts = [a for a in detect_alerts(session, REF) if a.kind == "topic"]
     assert [a.title for a in alerts] == ["gingham applique"]
     assert alerts[0].subject_id == topic_subject_id("gingham applique")
-    assert alerts[0].link == "/topics?key=gingham+applique"
+    assert alerts[0].link == "/topics/gingham%20applique"
     assert alerts[0].image_url.startswith("https://img/")
     session.commit()
     assert not [a for a in detect_alerts(session, REF) if a.kind == "topic"]  # cooldown
@@ -89,3 +89,42 @@ def test_api(client, session, catalog, monkeypatch):
     body = client.get("/api/topics?sort=growth").json()
     assert body["date"] == "2026-10-23" and body["items"][0]["key"] == "gingham applique"
     assert client.get("/api/topics?new_only=true").json()["total"] == 0
+
+
+def test_detail_stage_members_and_diff(client, session, catalog, monkeypatch):
+    import app.services.topics as topics_mod
+
+    monkeypatch.setattr(topics_mod, "load_topics_config", lambda: CFG)
+    ids = [r[0] for r in session.query(Product.id).filter(Product.external_id.in_(["1", "2", "3", "4", "5"]))]
+    gone = add(session, 50, ["other"], 0, days=1)
+    # Yesterday's full membership: 4 of today's listings plus one that has since left.
+    session.add(TopicSnapshot(date=REF - timedelta(days=1), key="gingham applique", rank=2, aliases=[], listings=5,
+                              shops=5, rising=5, gain_7d=100, prev_gain_7d=None, score=1.5,
+                              product_ids=[*ids[:4], gone.id], ip_level="green"))
+    session.add(TopicSnapshot(date=REF - timedelta(days=20), key="older niche", rank=1, aliases=[], listings=5,
+                              shops=5, rising=5, gain_7d=10, prev_gain_7d=None, score=1.0, product_ids=[],
+                              ip_level="green"))  # history starts before this niche appeared
+    compute_topics(session, REF, CFG)
+    session.commit()
+
+    assert client.get("/api/topics/nope").status_code == 404
+    body = client.get("/api/topics/gingham applique").json()
+    assert body["stage"] == "new" and body["first_seen"] == "2026-10-22" and body["days_present"] == 2
+    assert [p["rank"] for p in body["series"]] == [2, 1]
+    assert len(body["members"]) == 5 and body["joined"] == 1
+    assert [m["id"] for m in body["members"] if m["new"]] == [ids[4]]
+    assert body["left_count"] == 1 and body["left"][0]["id"] == gone.id
+    assert body["top_shops"][0]["listings"] == 1 and len(body["top_shops"]) == 5
+
+
+def test_detail_without_complete_previous_day(client, session, catalog, monkeypatch):
+    import app.services.topics as topics_mod
+
+    monkeypatch.setattr(topics_mod, "load_topics_config", lambda: CFG)
+    session.add(TopicSnapshot(date=REF - timedelta(days=1), key="gingham applique", rank=1, aliases=[], listings=40,
+                              shops=5, rising=5, gain_7d=100, prev_gain_7d=None, score=2.0, product_ids=[1, 2],
+                              ip_level="green"))  # only a sample was stored back then
+    compute_topics(session, REF, CFG)
+    session.commit()
+    body = client.get("/api/topics/gingham applique").json()
+    assert body["joined"] is None and body["left"] is None and not any(m["new"] for m in body["members"])
