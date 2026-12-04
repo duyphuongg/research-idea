@@ -46,3 +46,13 @@ Thanksgiving 26/11/2026 and Christmas (22 days) match.
 - Raise `max_tracked` (20,000 cap) so the larger sample can be followed for 45 days (~500 batch requests/scan).
 - Keep refreshing top shops directly so they never go stale.
 - After 1–2 weeks of the larger sample, re-run this comparison.
+
+## Follow-up 04/12 (after the 03/12 20:00 and 04/12 08:00 scans)
+- Coverage of the 12 relevant podtrends listings: 2 → 8 (shop-based discovery works; numbers agree).
+- New problem: **0 listings classed "super breakout"**, and podtrends' #3 (Family Christmas Pajamas, ~18 saves/day
+  on our side) was "normal". Two causes:
+  1. `breakout_min_dsr: 0.15` was unreachable — the best young listing in the DB has DSR 9.7%; of 46 listings
+     ≤ 14 days at ≥ 5 saves/day, none reached 15%.
+  2. A listing whose views Etsy had not refreshed yet (DSR unknown) fell to "normal" even at 18 saves/day.
+- Fix: DSR only vetoes when measured; thresholds 5% (breakout) / 3% (steady). Dry run on the 04/12 data:
+  super breakout 0 → 28, steady grower 70 → 370, graduated unchanged (465).

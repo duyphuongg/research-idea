@@ -15,12 +15,12 @@ BREAKOUT_STATUSES = ("super_breakout", "steady_grower")
 class Thresholds:
     breakout_max_age: int = 14
     breakout_min_saves_per_day: float = 5.0
-    breakout_min_dsr: float = 0.15
+    breakout_min_dsr: float = 0.05
     graduated_min_age: int = 30
     graduated_min_saves: int = 30
     graduated_min_saves_per_day: float = 1.0
     steady_min_saves_per_day: float = 2.0
-    steady_min_dsr: float = 0.05
+    steady_min_dsr: float = 0.03
     dsr_min_delta_views: int = 10
 
 
@@ -146,6 +146,12 @@ def compute_metrics(
     )
 
 
+def _dsr_ok(dsr: float | None, minimum: float) -> bool:
+    """DSR only vetoes when measured: Etsy refreshes views every 1-2 days, so a newly found listing often has
+    none yet, and saves/day alone must not leave a fast seller labelled "normal"."""
+    return dsr is None or dsr >= minimum
+
+
 def classify(m: ListingMetrics, t: Thresholds) -> str:
     """Status from saves/day: the spike-penalised rate once known, so one lucky day does not qualify."""
     rate = m.saves_per_day
@@ -155,8 +161,7 @@ def classify(m: ListingMetrics, t: Thresholds) -> str:
     if (
         age <= t.breakout_max_age
         and rate >= t.breakout_min_saves_per_day
-        and m.dsr is not None
-        and m.dsr >= t.breakout_min_dsr
+        and _dsr_ok(m.dsr, t.breakout_min_dsr)
     ):
         return "super_breakout"
     if (
@@ -167,8 +172,7 @@ def classify(m: ListingMetrics, t: Thresholds) -> str:
         return "graduated"
     if (
         rate >= t.steady_min_saves_per_day
-        and m.dsr is not None
-        and m.dsr >= t.steady_min_dsr
+        and _dsr_ok(m.dsr, t.steady_min_dsr)
     ):
         return "steady_grower"
     return "normal"

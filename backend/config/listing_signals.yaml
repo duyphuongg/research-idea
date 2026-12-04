@@ -25,12 +25,12 @@ max_tags: 50
 thresholds:
   breakout_max_age: 14
   breakout_min_saves_per_day: 5
-  breakout_min_dsr: 0.15
+  breakout_min_dsr: 0.05      # tỉ lệ lưu ≥ 5% (dữ liệu thật: mẫu tốt nhất ~10%); chưa có lượt xem thì xét theo lượt lưu/ngày
   graduated_min_age: 30
   graduated_min_saves: 30
   graduated_min_saves_per_day: 1
   steady_min_saves_per_day: 2
-  steady_min_dsr: 0.05
+  steady_min_dsr: 0.03
   dsr_min_delta_views: 10
 # Tăng đều (phạt spike): lượt lưu/ngày tính trên 7 ngày, bị giảm khi phần lớn mức tăng dồn vào 1 ngày.
 # Khi đã đủ dữ liệu, các ngưỡng *_saves_per_day ở trên so với số này thay cho mức tăng 1 ngày.

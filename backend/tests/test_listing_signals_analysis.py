@@ -55,11 +55,13 @@ def metrics(age, saves, dsave, dsr):
         (ListingMetrics(5, 10, 1, None, None, None), "calibrating"),
         (metrics(6, 22, 12, 0.2), "super_breakout"),
         (metrics(20, 22, 12, 0.2), "steady_grower"),  # too old for breakout
-        (metrics(6, 22, 12, 0.10), "steady_grower"),  # DSR too low for breakout
+        (metrics(6, 22, 12, 0.04), "steady_grower"),  # DSR too low for breakout
         (metrics(35, 40, 1.5, 0.01), "graduated"),
         (metrics(10, 5, 2, 0.06), "steady_grower"),
         (metrics(10, 5, 1, 0.5), "normal"),
-        (metrics(10, 5, 3, None), "normal"),  # no DSR → not steady
+        (metrics(10, 5, 3, None), "steady_grower"),  # views not refreshed yet → judged on saves/day
+        (metrics(6, 80, 18, None), "super_breakout"),
+        (metrics(10, 5, 3, 0.02), "normal"),  # measured DSR too low
     ],
 )
 def test_classify(m, expected):
