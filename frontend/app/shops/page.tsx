@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pace, SalesDelta, ShopIcon, WatchToggle, formatRating, formatSpl, formatUsdShort } from "@/components/ShopBits";
@@ -11,10 +11,10 @@ import {
   type Shop,
   type ShopListings,
   type ShopOpened,
-  type ShopPage,
   type ShopQuery,
   type ShopSort,
 } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt } from "@/lib/format";
 
 const PAGE_SIZE = 50;
@@ -105,8 +105,6 @@ function withCurrent(options: { value: number; label: string }[], current: numbe
     : options;
 }
 
-type Result = { key: string; data?: ShopPage; error?: string };
-
 export default function ShopsPage() {
   return (
     <Suspense fallback={null}>
@@ -121,11 +119,12 @@ function ShopsView() {
   const pathname = usePathname();
   const [query, setQuery] = useState<ShopQuery>(() => fromParams(params));
   const [text, setText] = useState(query.q ?? "");
-  const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState<Set<number>>(new Set());
   const [message, setMessage] = useState<string | null>(null);
+  const [hiddenCols, toggleCol] = useHiddenColumns();
   const key = JSON.stringify(query);
-  const loading = result?.key !== key;
+  const result = useApi(key, () => api.listShops(query));
+  const loading = result.loading;
 
   // Debounce the niche search box into the query.
   useEffect(() => {
@@ -144,17 +143,6 @@ function ShopsView() {
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   }, [key, query, pathname, router]);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listShops(query)
-      .then((data) => !cancelled && setResult({ key, data }))
-      .catch((err) => !cancelled && setResult({ key, error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, query]);
 
   const update = (patch: Partial<ShopQuery>) => setQuery((q) => ({ ...q, offset: 0, ...patch }));
   const chipActive = (patch: Partial<ShopQuery>) =>
@@ -179,9 +167,7 @@ function ShopsView() {
     setMessage(null);
     try {
       const updated = shop.watched ? await api.unwatchShop(shop.id) : await api.watchShop(shop.id);
-      setResult((r) =>
-        r?.data ? { ...r, data: { ...r.data, items: r.data.items.map((s) => (s.id === updated.id ? updated : s)) } } : r,
-      );
+      result.mutate((d) => ({ ...d, items: d.items.map((s) => (s.id === updated.id ? updated : s)) }));
     } catch (err) {
       setMessage(String(err));
     } finally {
@@ -193,7 +179,7 @@ function ShopsView() {
     }
   }
 
-  const data = result?.data;
+  const data = result.data;
   const offset = query.offset ?? 0;
   const total = data?.total ?? 0;
   const items = data?.items ?? [];
@@ -304,23 +290,26 @@ function ShopsView() {
             </Button>
           )}
         </div>
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc nhanh">
-          {CHIPS.map((c) => {
-            const active = chipActive(c.patch);
-            return (
-              <button
-                key={c.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => toggleChip(c.patch)}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink-2"
-                }`}
-              >
-                {c.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="flex flex-1 flex-wrap gap-2" role="group" aria-label="Lọc nhanh">
+            {CHIPS.map((c) => {
+              const active = chipActive(c.patch);
+              return (
+                <button
+                  key={c.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => toggleChip(c.patch)}
+                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink-2"
+                  }`}
+                >
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+          <ColumnChooser hidden={hiddenCols} onToggle={toggleCol} />
         </div>
       </div>
 
@@ -336,7 +325,7 @@ function ShopsView() {
           <span className="break-all font-mono text-xs">{message}</span>
         </Notice>
       )}
-      {result?.error && !loading && (
+      {result.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
@@ -364,7 +353,7 @@ function ShopsView() {
 
       {items.length > 0 && (
         <Card padded={false} className={`relative overflow-x-auto ${loading ? "opacity-60" : ""}`}>
-          <ShopTable items={items} busy={busy} onToggle={toggleWatch} />
+          <ShopTable items={items} busy={busy} onToggle={toggleWatch} hidden={hiddenCols} />
         </Card>
       )}
 
@@ -397,41 +386,157 @@ const TH_BASE = "eyebrow whitespace-nowrap px-2 py-2 font-bold text-ink-2";
 const TH = `${TH_BASE} text-right`;
 const TD = "whitespace-nowrap px-2 py-2 text-right font-mono text-[13px] text-ink";
 
-function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>; onToggle: (s: Shop) => void }) {
+type Col = { key: string; label: string; title?: string; head?: string; cell: (s: Shop) => ReactNode };
+
+/** Columns the user can hide. Shop name, +Đơn 7 ngày and the watch toggle always show. */
+const COLUMNS: Col[] = [
+  { key: "opened", label: "Mở năm", cell: (s) => <td className={TD}>{s.opened_year ?? "—"}</td> },
+  {
+    key: "listings",
+    label: "Số mẫu",
+    cell: (s) => (
+      <td className={TD}>
+        {formatInt(s.listing_count)}
+        {s.listings_7d && s.listings_7d.value !== 0 && (
+          <span
+            className={`block text-[11px] leading-4 ${s.listings_7d.value > 0 ? "text-go" : "text-ink-2"}`}
+            title={`Listing ${s.listings_7d.value > 0 ? "thêm" : "bớt"} trong ${s.listings_7d.days} ngày`}
+          >
+            {s.listings_7d.value > 0 ? "+" : "−"}
+            {formatInt(Math.abs(s.listings_7d.value))} mẫu
+          </span>
+        )}
+      </td>
+    ),
+  },
+  { key: "sold", label: "Tổng đơn", cell: (s) => <td className={TD}>{formatInt(s.sold_count)}</td> },
+  {
+    key: "sales_7d",
+    label: "+Đơn 7 ngày",
+    title: "Số đơn thêm trong 7 ngày; dòng dưới: nhanh/chậm hơn tuần trước",
+    head: "text-ink",
+    cell: (s) => (
+      <td className={`${TD} font-medium`}>
+        <SalesDelta delta={s.sales_7d} window={7} />
+        {s.pace !== null && (
+          <span className="block text-[11px] leading-4">
+            <Pace pace={s.pace} />
+            <span className="sr-only"> so với tuần trước</span>
+          </span>
+        )}
+      </td>
+    ),
+  },
+  {
+    key: "revenue_7d",
+    label: "≈ $ 7 ngày",
+    title: "Ước tính doanh thu 7 ngày: đơn 7 ngày × giá trung vị các mẫu của shop",
+    cell: (s) => <td className={TD}>{formatUsdShort(s.revenue_7d)}</td>,
+  },
+  {
+    key: "sales_30d",
+    label: "+Đơn 30 ngày",
+    cell: (s) => (
+      <td className={TD}>
+        <SalesDelta delta={s.sales_30d} window={30} />
+      </td>
+    ),
+  },
+  {
+    key: "spark",
+    label: "30 ngày",
+    title: "Tổng đơn theo ngày, 30 ngày gần nhất",
+    cell: (s) => (
+      <td className="px-3 py-1.5 text-right">
+        <span className="inline-flex align-middle">
+          <Sparkline values={s.spark} width={64} height={20} />
+        </span>
+      </td>
+    ),
+  },
+  { key: "spl", label: "Đơn/mẫu", cell: (s) => <td className={TD}>{formatSpl(s.sales_per_listing)}</td> },
+  { key: "rating", label: "Rating", cell: (s) => <td className={TD}>{formatRating(s.review_average)}</td> },
+];
+const FIXED_COLUMNS = new Set(["sales_7d"]);
+
+/* Hidden columns live in localStorage; useSyncExternalStore keeps the server render (all columns) hydration-safe. */
+const HIDDEN_KEY = "shops.hiddenColumns";
+const hiddenListeners = new Set<() => void>();
+function readHidden(): string {
+  try {
+    return localStorage.getItem(HIDDEN_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+function writeHidden(keys: string[]) {
+  try {
+    localStorage.setItem(HIDDEN_KEY, keys.join(","));
+  } catch {
+    // private mode: the choice just isn't kept
+  }
+  hiddenListeners.forEach((l) => l());
+}
+function subscribeHidden(listener: () => void) {
+  hiddenListeners.add(listener);
+  return () => {
+    hiddenListeners.delete(listener);
+  };
+}
+function useHiddenColumns(): [Set<string>, (key: string) => void] {
+  const raw = useSyncExternalStore(subscribeHidden, readHidden, () => "");
+  const hidden = new Set(raw.split(",").filter(Boolean));
+  const toggle = (key: string) => {
+    const next = new Set(hidden);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    writeHidden([...next]);
+  };
+  return [hidden, toggle];
+}
+
+function ColumnChooser({ hidden, onToggle }: { hidden: Set<string>; onToggle: (key: string) => void }) {
   return (
-    <table className="w-full min-w-[960px] border-collapse text-sm">
+    <details className="relative">
+      <summary className="cursor-pointer list-none rounded-md border border-rule bg-sheet px-3 py-1 text-xs font-medium text-ink hover:border-ink-2">
+        Cột{hidden.size > 0 && <span className="text-ink-2"> (ẩn {hidden.size})</span>}
+      </summary>
+      <div className="absolute right-0 z-20 mt-1 w-48 rounded-md border border-rule bg-sheet p-2 shadow-sm">
+        {COLUMNS.filter((c) => !FIXED_COLUMNS.has(c.key)).map((c) => (
+          <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm text-ink hover:bg-paper">
+            <input type="checkbox" checked={!hidden.has(c.key)} onChange={() => onToggle(c.key)} />
+            {c.label}
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+function ShopTable({
+  items,
+  busy,
+  onToggle,
+  hidden,
+}: {
+  items: Shop[];
+  busy: Set<number>;
+  onToggle: (s: Shop) => void;
+  hidden: Set<string>;
+}) {
+  const cols = COLUMNS.filter((c) => !hidden.has(c.key));
+  return (
+    <table className={`w-full border-collapse text-sm ${cols.length > 5 ? "min-w-[960px]" : "min-w-[600px]"}`}>
       <thead className="border-b border-rule">
         <tr>
           <th scope="col" className={`${TH_BASE} sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] text-left`}>
             Shop
           </th>
-          <th scope="col" className={TH}>
-            Mở năm
-          </th>
-          <th scope="col" className={TH}>
-            Số mẫu
-          </th>
-          <th scope="col" className={TH}>
-            Tổng đơn
-          </th>
-          <th scope="col" className={`${TH} text-ink`} title="Số đơn thêm trong 7 ngày; dòng dưới: nhanh/chậm hơn tuần trước">
-            +Đơn 7 ngày
-          </th>
-          <th scope="col" className={TH} title="Ước tính doanh thu 7 ngày: đơn 7 ngày × giá trung vị các mẫu của shop">
-            ≈ $ 7 ngày
-          </th>
-          <th scope="col" className={TH}>
-            +Đơn 30 ngày
-          </th>
-          <th scope="col" className={TH} title="Tổng đơn theo ngày, 30 ngày gần nhất">
-            30 ngày
-          </th>
-          <th scope="col" className={TH}>
-            Đơn/mẫu
-          </th>
-          <th scope="col" className={TH}>
-            Rating
-          </th>
+          {cols.map((c) => (
+            <th key={c.key} scope="col" className={`${TH} ${c.head ?? ""}`} title={c.title}>
+              {c.label}
+            </th>
+          ))}
           <th scope="col" className={`${TH_BASE} w-12 text-center`}>
             <span className="sr-only">Theo dõi</span>
           </th>
@@ -460,40 +565,9 @@ function ShopTable({ items, busy, onToggle }: { items: Shop[]; busy: Set<number>
                 )}
               </span>
             </th>
-            <td className={TD}>{s.opened_year ?? "—"}</td>
-            <td className={TD}>
-              {formatInt(s.listing_count)}
-              {s.listings_7d && s.listings_7d.value !== 0 && (
-                <span
-                  className={`block text-[11px] leading-4 ${s.listings_7d.value > 0 ? "text-go" : "text-ink-2"}`}
-                  title={`Listing ${s.listings_7d.value > 0 ? "thêm" : "bớt"} trong ${s.listings_7d.days} ngày`}
-                >
-                  {s.listings_7d.value > 0 ? "+" : "−"}
-                  {formatInt(Math.abs(s.listings_7d.value))} mẫu
-                </span>
-              )}
-            </td>
-            <td className={TD}>{formatInt(s.sold_count)}</td>
-            <td className={`${TD} font-medium`}>
-              <SalesDelta delta={s.sales_7d} window={7} />
-              {s.pace !== null && (
-                <span className="block text-[11px] leading-4">
-                  <Pace pace={s.pace} />
-                  <span className="sr-only"> so với tuần trước</span>
-                </span>
-              )}
-            </td>
-            <td className={TD}>{formatUsdShort(s.revenue_7d)}</td>
-            <td className={TD}>
-              <SalesDelta delta={s.sales_30d} window={30} />
-            </td>
-            <td className="px-3 py-1.5 text-right">
-              <span className="inline-flex align-middle">
-                <Sparkline values={s.spark} width={64} height={20} />
-              </span>
-            </td>
-            <td className={TD}>{formatSpl(s.sales_per_listing)}</td>
-            <td className={TD}>{formatRating(s.review_average)}</td>
+            {cols.map((c) => (
+              <Fragment key={c.key}>{c.cell(s)}</Fragment>
+            ))}
             <td className="px-3 py-1.5 text-center">
               <WatchToggle shop={s} busy={busy.has(s.id)} onToggle={() => onToggle(s)} />
             </td>

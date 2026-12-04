@@ -111,8 +111,10 @@ Chủ đề nhỏ trên Etsy đang được **lưu nhiều lên ở nhiều shop
 
 Không cần AI — so với tag của ~47.000 mẫu áo Etsy app đang theo dõi.
 - **Chấm bộ tag**: dán tối đa 13 tag → mỗi tag được xếp *Tốt* (mẫu đang lên có dùng), *Yếu* (ít mẫu dùng / chưa mẫu đang lên nào dùng) hoặc *Nên thay* (quá 20 ký tự, trùng số ít/số nhiều với tag khác, dính thương hiệu 🔴). Điểm /100: đủ 13 tag tốt = 100. Bên trái có **tag nên cân nhắc thêm** (hay đi cùng tag của bạn trong mẫu đang lên) — bấm để thêm.
-- **Nghiên cứu một tag**: số mẫu dùng / mẫu đang lên dùng, tag hay đi kèm, gợi ý cụm từ cho tiêu đề, các mẫu đang lên dùng tag đó. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
-- **Bộ tag đã lưu** (dưới ô dán tag): đặt tên rồi *Lưu* để giữ bộ tag dùng lại cho mẫu sau; bấm tên để mở lại, *Lưu đè* để cập nhật bộ đang mở.
+- **Nghiên cứu một tag**: số mẫu dùng / mẫu đang lên dùng, tag hay đi kèm, các mẫu đang lên dùng tag đó. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
+  - **Lượt lưu mới 30 ngày**: mỗi cột là tổng lượt lưu mới trong một ngày quét, cộng trên mọi mẫu dùng tag. Dòng trên biểu đồ so nửa sau với nửa đầu (+% = tag đang được quan tâm hơn). Cần ít nhất 3 ngày quét. Số mẫu được theo dõi thay đổi theo ngày, nên chỉ đọc chiều lên/xuống, đừng đọc con số tuyệt đối.
+  - **Gợi ý tiêu đề**: 3 tiêu đề Etsy (≤ 140 ký tự) ghép từ tag và các cụm hay đi kèm, đã bỏ cụm dính thương hiệu 🔴. Bấm *Copy* rồi sửa cho khớp mẫu.
+- **Bộ tag đã lưu** (dưới ô dán tag): đặt tên rồi *Lưu* để giữ bộ tag dùng lại cho mẫu sau; bấm tên để mở lại, *Lưu đè* để cập nhật bộ đang mở. Có từ 2 bộ trở lên thì mở **So sánh 2 bộ tag**: chọn hai bộ để xem tag có ở cả hai và tag chỉ bộ nào có.
 
 ### Phân tích ngách (`/niche`)
 
@@ -185,6 +187,7 @@ Shop Etsy ở Mỹ app thấy qua các lần quét. App chụp **tổng đơn đ
 - **30 ngày**: đường tổng đơn theo ngày.
 - **Đơn/listing** = tổng đơn ÷ số listing đang bán (shop ít listing bán nhiều = mẫu mạnh).
 - Tìm theo ngách (ví dụ `game day`), lọc tổng đơn, số listing, đơn/listing, năm mở shop, rating; lọc nhanh: Đang lên 7 ngày, **Đang tăng tốc**, **Đang tung mẫu**, Shop mới 2025–2026, Ít listing bán nhiều, Shop lớn. Sắp xếp thêm: **Tăng tốc**, **≈ Doanh thu 7 ngày**, **Tung mẫu 7 ngày**.
+- **Cột** (góc phải hàng lọc nhanh): bật/tắt cột hiển thị; máy nhớ lựa chọn này. *+Đơn 7 ngày* luôn hiện.
 - **☆** → theo dõi shop (hiện ở Watchlist, cập nhật mỗi lần quét, có tin 🏪).
 - Bấm tên shop → biểu đồ tổng đơn theo ngày, Nhịp, ≈ doanh thu 7 ngày, +Mẫu 7 ngày + sản phẩm của shop.
 - Bắt đầu thu thập từ 09/10/2026; số **+đơn 7 ngày** đủ chuẩn từ khoảng 16/10/2026.
@@ -242,7 +245,11 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 
 Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 12.12, Christmas, Valentine, Mother's Day…) với mốc cần làm, tính ngược từ ngày lễ với 10 ngày fulfillment POD:
 
-- **Dải 60 ngày tới** (đầu trang): mỗi dịp một hàng — vạch xanh nhạt = thời gian chuẩn bị (từ lúc nên thiết kế đến ngày sự kiện), vạch đen = sự kiện, **▲** = hạn lên sản phẩm, **vạch đỏ** = hạn chót khách đặt hàng. Bấm tên dịp → nhảy tới thẻ chi tiết.
+- **Làm ngay** (đầu trang): số dịp và tên dịp đang ở từng giai đoạn — Thiết kế, Lên sản phẩm, Đẩy mạnh, Cao điểm. Bấm tên dịp → thẻ chi tiết. Dịp đang cao điểm có thêm gợi ý dịp cần chuẩn bị tiếp.
+- **3 cách xem**: *Danh sách* (dải 60 ngày + thẻ chi tiết), *Lưới tháng* (12 tháng tới, mỗi tháng liệt kê dịp bắt đầu trong tháng, chấm màu = giai đoạn), *Lộ trình quý* (dải thời gian 91 ngày). Cách xem được giữ trên đường link (`?view=month`, `?view=quarter`).
+- **Tiếp theo: chuẩn bị …** (trong thẻ dịp đang cao điểm, quá hạn đặt hàng hoặc đã qua): dịp lễ/sale kế tiếp (bỏ qua tháng nhận thức) và giai đoạn hiện tại của nó.
+- Tháng nhận thức thêm 04/12/2026: American Heart Month (2), Mental Health Awareness Month, Military Appreciation Month (5), Alzheimer's & Brain Awareness Month (6), Childhood Cancer Awareness Month, Suicide Prevention Awareness Month (9), Down Syndrome Awareness Month, Bullying Prevention Month (10), Diabetes Awareness Month (11).
+- **Dải 60 ngày tới** (cách xem Danh sách): mỗi dịp một hàng — vạch xanh nhạt = thời gian chuẩn bị (từ lúc nên thiết kế đến ngày sự kiện), vạch đen = sự kiện, **▲** = hạn lên sản phẩm, **vạch đỏ** = hạn chót khách đặt hàng. Bấm tên dịp → nhảy tới thẻ chi tiết.
 - **Ngách mới nổi khớp dịp** (trong thẻ): ngách đang lên trên trang Ngách mới nổi có chứa từ khoá của dịp (vd Thanksgiving → "vintage thanksgiving", "family turkey trot") — bấm để xem.
 - Giai đoạn: **Sắp tới → 🎨 Thiết kế → 🚀 Lên sản phẩm → 📈 Đẩy mạnh → ⏰ Quá hạn đặt hàng → 🔥 Cao điểm → Hết mùa**; giai đoạn hiện tại hiện bằng nhãn kèm lời khuyên. Hạn đặt hàng = ngày lễ − 10 ngày fulfillment − 3 ngày dự phòng.
 - **Ý tưởng ghép ngách**: dịp × keyword Watchlist (ví dụ "halloween football mom"); bấm **Theo dõi** để đưa vào Watchlist.

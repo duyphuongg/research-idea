@@ -1,41 +1,31 @@
+"""Collecting data from every source, plus the clean-up after a scan."""
+
 import logging
 from collections.abc import Sequence
-from typing import TYPE_CHECKING
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timedelta
 
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.connectors.base import Connector
 from app.db import utcnow
-from app.models import RawPayload, ScanRun, Seed, TrendSignal
-from app.config import Settings, get_settings
-from app.notify.telegram import send_pending
+from app.models import ProductSnapshot, RawPayload, Seed, ShopSnapshot, TrendSignal
+from app.pipeline.jobs import ScanJob
 from app.pipeline.rescore import rescore
+from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.store import persist_batch
-from app.services.alerts import detect_alerts
-from app.services.brief import maybe_send_morning_brief
-from app.services.digest import maybe_send_weekly_digest
-from app.services.topics import compute_topics
-
-if TYPE_CHECKING:  # jobs imports listing_signals, which imports this module
-    from app.pipeline.jobs import ScanJob
 
 logger = logging.getLogger(__name__)
-MAX_ERROR_LEN = 5000
 VACUUM_WEEKDAY = 6  # Sunday
 
 
-async def run_scan(
+async def collect(
     session_factory: sessionmaker[Session],
     connectors: list[Connector],
-    *,
-    jobs: Sequence["ScanJob"] = (),
-    today: date | None = None,
-    retention_days: int = 30,
-    settings: Settings | None = None,
+    jobs: Sequence[ScanJob],
+    today: date,
 ) -> list[int]:
-    today = today or datetime.now(timezone.utc).date()
+    """Run every connector and job, then rescore. Returns the scan run ids."""
     with session_factory() as session:
         keywords = list(
             session.scalars(select(Seed.keyword).where(Seed.active.is_(True)).order_by(Seed.id))
@@ -54,67 +44,20 @@ async def run_scan(
             session.commit()
     except Exception:  # scoring must never break a scan
         logger.exception("Rescoring failed")
+    return run_ids
 
-    try:
-        with session_factory() as session:
-            compute_topics(session, today)
-            session.commit()
-    except Exception:  # topics must never break a scan
-        logger.exception("Topic clustering failed")
 
-    try:
-        with session_factory() as session:
-            detect_alerts(session, today)
-            session.commit()
-    except Exception:  # alerts must never break a scan
-        logger.exception("Alert detection failed")
-
-    try:
-        with session_factory() as session:
-            try:
-                await send_pending(session, settings or get_settings())
-                await maybe_send_weekly_digest(session, settings or get_settings())
-                await maybe_send_morning_brief(session, settings or get_settings())
-            finally:  # keep sent_at for alerts already delivered (and the digest week marker)
-                session.commit()
-    except Exception:  # Telegram must never break a scan
-        logger.exception("Telegram delivery failed")
-
+def clean_up(
+    session_factory: sessionmaker[Session], today: date, *, retention_days: int, snapshot_days: int
+) -> None:
+    """Drop old raw payloads and snapshots; VACUUM once a week."""
     with session_factory() as session:
         purge_raw_payloads(session, older_than=utcnow() - timedelta(days=retention_days))
+        prune_snapshots(session, before=today - timedelta(days=snapshot_days))
         session.commit()
         bind = session.get_bind()
     if today.weekday() == VACUUM_WEEKDAY:  # give back the week's freed pages; rewriting ~100MB per scan is wasteful
         vacuum(bind)
-    return run_ids
-
-
-def start_run(session_factory: sessionmaker[Session], source: str) -> int:
-    with session_factory() as session:
-        run = ScanRun(source=source, status="running")
-        session.add(run)
-        session.commit()
-        return run.id
-
-
-def finish_run(
-    session_factory: sessionmaker[Session],
-    run_id: int,
-    source: str,
-    status: str,
-    records: int,
-    error: str | None,
-) -> None:
-    try:
-        with session_factory() as session:
-            run = session.get(ScanRun, run_id)
-            run.status = status
-            run.records = records
-            run.error = error
-            run.finished_at = utcnow()
-            session.commit()
-    except Exception:
-        logger.exception("Could not finalize scan run %s for %s", run_id, source)
 
 
 async def _run_one(
@@ -168,3 +111,11 @@ def vacuum(engine: Engine) -> None:
 def purge_raw_payloads(session: Session, older_than: datetime) -> int:
     result = session.execute(delete(RawPayload).where(RawPayload.fetched_at < older_than))
     return result.rowcount or 0
+
+
+def prune_snapshots(session: Session, before: date) -> int:
+    """Delete daily listing and shop snapshots older than `before`; every view reads at most ~90 days back."""
+    removed = 0
+    for model in (ProductSnapshot, ShopSnapshot):
+        removed += session.execute(delete(model).where(model.date < before)).rowcount or 0
+    return removed

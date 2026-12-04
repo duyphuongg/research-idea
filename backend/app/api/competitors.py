@@ -1,8 +1,10 @@
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session
@@ -58,11 +60,20 @@ async def add_competitor(body: CompetitorIn, session: Session = Depends(get_sess
         except ConnectorError as exc:
             raise HTTPException(422, f"Không đọc được sản phẩm của {domain} — có phải shop Shopify không? ({exc})")
         name = await client.store_name(domain)
-    store = ShopifyStore(domain=domain, name=name, baseline_done=False)
-    session.add(store)
-    session.flush()
-    store_catalogue(session, store, raws, date.today())  # baseline: nothing is "new" yet
-    session.commit()
+
+    def save() -> ShopifyStore:
+        store = ShopifyStore(domain=domain, name=name, baseline_done=False)
+        session.add(store)
+        session.flush()
+        store_catalogue(session, store, raws, date.today())  # baseline: nothing is "new" yet
+        session.commit()
+        return store
+
+    try:  # thousands of products: keep the synchronous writes off the event loop
+        store = await run_in_threadpool(save)
+    except IntegrityError:  # added twice at once: the other request won
+        session.rollback()
+        raise HTTPException(409, "Shop đã có trong danh sách")
     return _out(session, store, _new_since())
 
 

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 import IpBadge from "@/components/IpBadge";
-import { Button, ButtonLink, EmptyState, Notice, PageHeader, Section, StatusBadge, Tabs } from "@/components/ui";
+import { Button, ButtonLink, CopyButton, EmptyState, Notice, PageHeader, Section, StatusBadge, Tabs } from "@/components/ui";
 import { ApiError, api, type TagResearch, type TagScoreResult, type TagSet, type TagVerdict } from "@/lib/api";
+import { copyText } from "@/lib/clipboard";
+import { useApi } from "@/lib/useApi";
 import { formatInt, formatNumber, formatPrice } from "@/lib/format";
 
 type Tool = "score" | "research";
@@ -98,7 +100,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(tags.join(", "));
+    if (!(await copyText(tags.join(", ")))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
@@ -308,29 +310,134 @@ function SavedSets({ tags, onLoad }: { tags: string[]; onLoad: (set: TagSet) => 
       {sets && sets.length === 0 && (
         <p className="mt-2 text-xs text-ink-2">Chưa lưu bộ nào. Đặt tên rồi bấm Lưu để dùng lại cho mẫu sau.</p>
       )}
+      {sets && sets.length >= 2 && <CompareSets sets={sets} />}
     </div>
+  );
+}
+
+/** Pick two saved sets and see which tags they share and which only one has. */
+function CompareSets({ sets }: { sets: TagSet[] }) {
+  const [aId, setAId] = useState<number | null>(null);
+  const [bId, setBId] = useState<number | null>(null);
+  const a = sets.find((x) => x.id === aId) ?? sets[0];
+  const b = sets.find((x) => x.id === bId) ?? sets.find((x) => x.id !== a.id)!;
+  const norm = (t: string) => t.trim().toLowerCase();
+  const inA = new Set(a.tags.map(norm));
+  const inB = new Set(b.tags.map(norm));
+  const both = [...inA].filter((t) => inB.has(t));
+  const onlyA = [...inA].filter((t) => !inB.has(t));
+  const onlyB = [...inB].filter((t) => !inA.has(t));
+  const pick = (value: number, set: (id: number) => void) => (
+    <select
+      value={value}
+      onChange={(e) => set(Number(e.target.value))}
+      className={`${INPUT} h-8 min-w-0 flex-1`}
+      aria-label="Chọn bộ tag để so"
+    >
+      {sets.map((x) => (
+        <option key={x.id} value={x.id}>
+          {x.name}
+        </option>
+      ))}
+    </select>
+  );
+  const column = (title: string, list: string[]) => (
+    <div className="min-w-0">
+      <p className="mb-1 text-xs text-ink-2">
+        {title} <span className="font-mono">({list.length})</span>
+      </p>
+      {list.length === 0 ? (
+        <p className="text-xs text-ink-2">—</p>
+      ) : (
+        <ul className="flex flex-wrap gap-1">
+          {list.map((t) => (
+            <li key={t} className="rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink">
+              {t}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+  return (
+    <details className="mt-4 rounded-md border border-rule bg-paper p-3">
+      <summary className="cursor-pointer text-sm font-medium text-ink">So sánh 2 bộ tag</summary>
+      <div className="mt-3 flex items-center gap-2">
+        {pick(a.id, setAId)}
+        <span className="text-xs text-ink-2">với</span>
+        {pick(b.id, setBId)}
+      </div>
+      {a.id === b.id ? (
+        <p className="mt-3 text-xs text-ink-2">Chọn hai bộ khác nhau.</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {column("Có ở cả hai", both)}
+          {column(`Chỉ có ở “${a.name}”`, onlyA)}
+          {column(`Chỉ có ở “${b.name}”`, onlyB)}
+        </div>
+      )}
+    </details>
   );
 }
 
 /* ── Research one tag ── */
 
+/** Bars of new saves per scan day: is interest in this tag growing or fading? */
+function SavesTrend({ trend }: { trend: TagResearch["trend"] }) {
+  if (trend.length < 2) {
+    return (
+      <Section id="trend" title="Lượt lưu mới 30 ngày">
+        <p className="text-sm text-ink-2">Chưa đủ dữ liệu: cần ít nhất 3 lần quét có mẫu dùng tag này.</p>
+      </Section>
+    );
+  }
+  const max = Math.max(1, ...trend.map((d) => d.new_saves));
+  const half = Math.floor(trend.length / 2);
+  const sum = (xs: typeof trend) => xs.reduce((a, d) => a + d.new_saves, 0);
+  const first = sum(trend.slice(0, half)) / Math.max(1, half);
+  const second = sum(trend.slice(half)) / Math.max(1, trend.length - half);
+  const change = first > 0 ? (second - first) / first : null;
+  const day = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return (
+    <Section id="trend" title="Lượt lưu mới 30 ngày">
+      <p className="mb-3 text-xs text-ink-2">
+        Tổng lượt lưu (yêu thích) mới mỗi lần quét, cộng trên mọi mẫu dùng tag này.
+        {change !== null && (
+          <>
+            {" "}
+            Nửa sau so với nửa đầu:{" "}
+            <span className={`font-mono ${change >= 0 ? "text-ink" : "text-ink-2"}`}>
+              {change >= 0 ? "+" : ""}
+              {Math.round(change * 100)}%
+            </span>
+            .
+          </>
+        )}
+      </p>
+      <div className="flex h-28 items-end gap-[3px]" role="img" aria-label="Biểu đồ lượt lưu mới theo ngày">
+        {trend.map((d) => (
+          <div
+            key={d.date}
+            title={`${day(d.date)}: ${formatInt(d.new_saves)} lượt lưu mới (${formatInt(d.listings)} mẫu)`}
+            className="min-w-0 flex-1 rounded-t-sm bg-ink/80 hover:bg-ink"
+            style={{ height: `${Math.max(2, (d.new_saves / max) * 100)}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between font-mono text-[11px] text-ink-2">
+        <span>{day(trend[0].date)}</span>
+        <span>đỉnh {formatInt(max)}/ngày</span>
+        <span>{day(trend[trend.length - 1].date)}</span>
+      </div>
+    </Section>
+  );
+}
+
 function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) => void }) {
   const [input, setInput] = useState(tag);
-  const [load, setLoad] = useState<{ tag: string; data?: TagResearch; error?: string } | null>(null);
-
-  useEffect(() => {
-    if (!tag) return;
-    let cancelled = false;
-    api
-      .researchTag(tag)
-      .then((data) => !cancelled && setLoad({ tag, data }))
-      .catch((err) => !cancelled && setLoad({ tag, error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [tag]);
-
-  const data = load?.tag === tag ? load.data : undefined;
+  const load = useApi(tag || null, () => api.researchTag(tag));
+  const data = load.loading ? undefined : load.data;
+  const error = load.loading ? undefined : load.error;
 
   return (
     <div>
@@ -359,12 +466,12 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
           body="Bao nhiêu mẫu áo đang dùng tag này, tag nào hay đi kèm, cụm từ nào nên đưa vào tiêu đề, và các mẫu đang lên dùng nó."
         />
       )}
-      {tag && load?.tag === tag && load.error && (
+      {tag && error && (
         <Notice tone="error" title="Không tra cứu được">
-          {load.error}
+          {error}
         </Notice>
       )}
-      {tag && !data && !load?.error && <p className="text-sm text-ink-2">Đang tải…</p>}
+      {tag && !data && !error && <p className="text-sm text-ink-2">Đang tải…</p>}
       {data && data.listings === 0 && (
         <EmptyState
           title={`Chưa mẫu áo nào dùng tag “${data.tag}”`}
@@ -404,6 +511,8 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
             </span>
           </div>
 
+          <SavesTrend trend={data.trend} />
+
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
             <Section id="together" title="Tag hay đi kèm">
               <table className="w-full text-sm">
@@ -436,20 +545,34 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
               </table>
             </Section>
 
-            <Section id="phrases" title="Cụm từ cho tiêu đề">
-              <p className="mb-3 text-xs text-ink-2">
-                Cụm nhiều từ hay đi cùng tag này. Tiêu đề Etsy nên mở đầu bằng cụm người mua gõ tìm, ví dụ:
+            <Section id="titles" title="Gợi ý tiêu đề">
+              {data.titles.length > 0 ? (
+                <ul className="space-y-2">
+                  {data.titles.map((t) => (
+                    <li key={t} className="flex items-start gap-3 rounded-md border border-rule bg-sheet p-3">
+                      <p className="min-w-0 flex-1 text-sm leading-6 text-ink">{t}</p>
+                      <span className="flex shrink-0 flex-col items-end gap-1">
+                        <CopyButton text={t} label="Copy" variant="ghost" />
+                        <span className="font-mono text-[11px] text-ink-2">{t.length}/140</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-ink-2">—</p>
+              )}
+              <p className="mt-3 text-xs text-ink-2">
+                Ghép từ tag này và các cụm hay đi kèm (đã bỏ cụm dính thương hiệu). Sửa lại cho khớp mẫu của bạn.
               </p>
-              <p className="rounded-md border border-rule bg-sheet p-3 text-sm leading-6 text-ink">
-                {[data.tag, ...data.title_phrases.slice(0, 3)].map((p) => p.replace(/\b\w/g, (c) => c.toUpperCase())).join(", ")}
-              </p>
-              <ul className="mt-3 flex flex-wrap gap-1.5">
-                {data.title_phrases.map((p) => (
-                  <li key={p} className="rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink">
-                    {p}
-                  </li>
-                ))}
-              </ul>
+              {data.title_phrases.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-1.5">
+                  {data.title_phrases.map((p) => (
+                    <li key={p} className="rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink">
+                      {p}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Section>
           </div>
 
@@ -464,7 +587,7 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
                       rel="noreferrer"
                       className="block overflow-hidden rounded-md border border-rule bg-sheet hover:border-ink-2"
                     >
-                      <div className="aspect-[4/5] bg-paper">
+                      <div className="aspect-[4/5] overflow-hidden bg-paper">
                         {m.image_url && (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img src={m.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />

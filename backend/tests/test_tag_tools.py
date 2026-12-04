@@ -42,3 +42,37 @@ def test_research_tag():
     assert research_tag("nothing", corpus())["lift"] is None
     wider = research_tag("dog", corpus())  # inside "dog mom", "funny dog"… but not "dogs" in another word
     assert wider["listings"] == 3 and {t["tag"] for t in wider["together"]} == {"pet portrait"}
+
+
+def test_research_tag_lists_every_listing_id():
+    assert research_tag("dog mom", corpus())["ids"] == [1, 2, 3]
+
+
+def test_daily_new_saves_from_consecutive_snapshots():
+    from datetime import date
+
+    from app.analysis.tag_tools import daily_new_saves
+
+    d = lambda n: date(2026, 12, n)  # noqa: E731
+    points = [
+        (1, d(1), 10), (1, d(2), 14), (1, d(3), 20),
+        (2, d(2), 5), (2, d(3), 4),  # a drop (unsaved) counts as 0, the listing still counts
+        (3, d(1), 7), (3, d(3), 9),  # a missed day: the 2 saves land on 03/12
+    ]
+    assert daily_new_saves(points) == [
+        {"date": d(2), "new_saves": 4, "listings": 1},
+        {"date": d(3), "new_saves": 8, "listings": 3},
+    ]
+    assert daily_new_saves([]) == []
+
+
+def test_build_titles_follow_etsy_shape():
+    from app.analysis.tag_tools import ETSY_TITLE_CHARS, build_titles
+
+    titles = build_titles("dog mom", ["dog lover gift", "funny dog", "pet lover", "mothers day gift"], "tshirt")
+    assert titles[0] == "Dog Mom Shirt, Dog Lover Gift, Funny Dog Tee, Pet Lover, Mothers Day Gift"
+    assert len(titles) == 3 and len(set(titles)) == 3
+    assert all(len(t) <= ETSY_TITLE_CHARS for t in titles)
+    assert build_titles("dog mom", [], "sweatshirt") == ["Dog Mom Sweatshirt, Dog Mom Crewneck, Dog Mom Gift"]
+    long = build_titles("x" * 60, ["y" * 50, "z" * 50, "w" * 50], "hoodie")
+    assert all(len(t) <= ETSY_TITLE_CHARS for t in long)

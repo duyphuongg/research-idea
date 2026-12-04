@@ -5,7 +5,8 @@ import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
 import { Button, ButtonLink, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
-import { api, type HotTag, type SignalPage, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
+import { api, type HotTag, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay } from "@/lib/format";
 
 const PAGE_SIZE = 60;
@@ -37,8 +38,6 @@ const SORTS: { value: SignalSort; label: string }[] = [
   { value: "newest", label: "Mới đăng" },
 ];
 
-type Result = { key: string; data?: SignalPage; error?: string };
-
 export default function SignalsPage() {
   return (
     <Suspense fallback={null}>
@@ -48,54 +47,50 @@ export default function SignalsPage() {
 }
 
 const STATUS_VALUES = TABS.map((t) => t.value);
+const SORT_VALUES = SORTS.map((s) => s.value);
+const AGE_VALUES = AGES.map((a) => a.value).filter((v): v is number => v !== undefined);
 
 function SignalsView() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
   const paramStatus = STATUS_VALUES.find((v) => v === params.get("status"));
+  const paramSort = SORT_VALUES.find((v) => v === params.get("sort"));
+  const paramAge = AGE_VALUES.find((v) => String(v) === params.get("max_age"));
   const [query, setQuery] = useState<SignalQuery>({
     status: paramStatus ?? "signals",
     keyword: params.get("keyword")?.trim() || undefined,
-    sort: "speed",
+    sort: paramSort ?? "speed",
+    max_age: paramAge,
     limit: PAGE_SIZE,
     offset: 0,
   });
   const [seeds, setSeeds] = useState<Seed[]>([]);
   const [hotTags, setHotTags] = useState<HotTag[]>([]);
-  const [result, setResult] = useState<Result | null>(null);
   const key = JSON.stringify(query);
-  const loading = result?.key !== key;
+  const result = useApi(key, () => api.listSignals(query));
+  const loading = result.loading;
 
   useEffect(() => {
     api.listSeeds().then(setSeeds).catch(() => setSeeds([]));
     api.hotTags(15).then(setHotTags).catch(() => setHotTags([]));
   }, []);
 
-  // Keep ?keyword= and ?status= in the URL (only those two) so filters are shareable and deep-linkable.
+  // Keep the filters (not the page offset) in the URL so a view is shareable and deep-linkable.
   useEffect(() => {
     const next = new URLSearchParams();
     if (query.keyword) next.set("keyword", query.keyword);
     if (query.status && query.status !== "signals") next.set("status", query.status);
+    if (query.sort && query.sort !== "speed") next.set("sort", query.sort);
+    if (query.max_age) next.set("max_age", String(query.max_age));
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [query.keyword, query.status, pathname, router]);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listSignals(query)
-      .then((data) => !cancelled && setResult({ key, data }))
-      .catch((err) => !cancelled && setResult({ key, error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, query]);
+  }, [query.keyword, query.status, query.sort, query.max_age, pathname, router]);
 
   const update = (patch: Partial<SignalQuery>) => setQuery((q) => ({ ...q, offset: 0, ...patch }));
   const offset = query.offset ?? 0;
-  const total = result?.data?.total ?? 0;
-  const counts = result?.data?.counts;
+  const total = result.data?.total ?? 0;
+  const counts = result.data?.counts;
   const tabCount = (value: string): number | undefined => {
     if (!counts) return undefined;
     if (value === "all") return Object.values(counts).reduce((a, b) => a + b, 0);
@@ -103,7 +98,7 @@ function SignalsView() {
     return counts[value] ?? 0;
   };
 
-  const updatedOn = result?.data?.updated_on;
+  const updatedOn = result.data?.updated_on;
   const tabs = TABS.map((t) => ({ value: t.value, label: t.label, count: tabCount(t.value) }));
 
   return (
@@ -185,7 +180,7 @@ function SignalsView() {
           ))}
         </div>
       )}
-      {result?.data && result.data.missing_days.length > 0 && (
+      {result.data && result.data.missing_days.length > 0 && (
         <Notice tone="warn" title="Có ngày app không quét" className="mb-4">
           Không có dữ liệu ngày {result.data.missing_days.map((d) => formatDay(d).slice(0, 5)).join(", ")}. Lượt lưu
           mỗi ngày quanh những ngày đó được chia đều nên kém chính xác hơn.
@@ -207,13 +202,13 @@ function SignalsView() {
         <li>Lượt lưu là tín hiệu khách quan tâm, không phải số đơn bán.</li>
       </ul>
 
-      {result?.error && !loading && (
+      {result.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
       {loading && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
-      {!loading && result?.data && result.data.items.length === 0 &&
+      {!loading && result.data && result.data.items.length === 0 &&
         (result.data.updated_on ? (
           <EmptyState
             title={
@@ -243,7 +238,7 @@ function SignalsView() {
         ))}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-        {result?.data?.items.map((item) => <SignalCard key={item.product_id} item={item} />)}
+        {result.data?.items.map((item) => <SignalCard key={item.product_id} item={item} />)}
       </div>
 
       {total > PAGE_SIZE && (

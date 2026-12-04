@@ -37,3 +37,13 @@ events:
   - {key: grandparents_day, name: "Grandparents Day", type: holiday, rule: {kind: offset, of: labor_day, days: 6}, theme_words: [grandparents day, grandma, grandpa, nana]}
   - {key: hispanic_heritage_month, name: "Hispanic Heritage Month", type: awareness, rule: {kind: fixed, month: 9, day: 15}, duration_days: 31, theme_words: [hispanic heritage, latina, latino]}
   - {key: dia_de_los_muertos, name: "Dia de los Muertos", type: holiday, rule: {kind: fixed, month: 11, day: 1}, duration_days: 2, theme_words: [dia de los muertos, day of the dead, sugar skull]}
+  # Tháng nhận thức thêm 04/12/2026: chủ đề áo "awareness" hay bán, không có tên thương hiệu.
+  - {key: american_heart_month, name: "American Heart Month", type: awareness, rule: {kind: month, month: 2}, theme_words: [heart health, heart warrior, chd awareness]}
+  - {key: mental_health_awareness_month, name: "Mental Health Awareness Month", type: awareness, rule: {kind: month, month: 5}, theme_words: [mental health, mental health matters, self care]}
+  - {key: military_appreciation_month, name: "Military Appreciation Month", type: awareness, rule: {kind: month, month: 5}, theme_words: [military, army mom, military spouse]}
+  - {key: alzheimers_brain_awareness_month, name: "Alzheimer's & Brain Awareness Month", type: awareness, rule: {kind: month, month: 6}, theme_words: [alzheimers, dementia awareness, brain health]}
+  - {key: childhood_cancer_awareness_month, name: "Childhood Cancer Awareness Month", type: awareness, rule: {kind: month, month: 9}, theme_words: [childhood cancer, gold ribbon]}
+  - {key: suicide_prevention_month, name: "Suicide Prevention Awareness Month", type: awareness, rule: {kind: month, month: 9}, theme_words: [suicide prevention, semicolon, you matter]}
+  - {key: down_syndrome_awareness_month, name: "Down Syndrome Awareness Month", type: awareness, rule: {kind: month, month: 10}, theme_words: [down syndrome, t21, extra chromosome]}
+  - {key: bullying_prevention_month, name: "Bullying Prevention Month", type: awareness, rule: {kind: month, month: 10}, theme_words: [anti bullying, choose kindness, be kind]}
+  - {key: diabetes_awareness_month, name: "Diabetes Awareness Month", type: awareness, rule: {kind: month, month: 11}, theme_words: [diabetes, type 1 diabetes, t1d, blue ribbon]}

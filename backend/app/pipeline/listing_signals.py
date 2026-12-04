@@ -26,7 +26,7 @@ from app.connectors.etsy import BASE_URL, _created_at, _to_product
 from app.connectors.http import RateLimiter, Sleep, request_with_retry
 from app.keywords import canonical_keyword
 from app.models import ListingSignal, Product, ProductKeyword, ProductSnapshot
-from app.pipeline.scan import MAX_ERROR_LEN, finish_run, start_run
+from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.shops import refresh_watched_shops
 from app.pipeline.store import persist_batch, upsert_product
 from app.services.shops import shop_metrics

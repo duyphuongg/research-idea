@@ -125,3 +125,18 @@ def test_api_add_list_products_remove(client, session, fake_shopify):
     assert client.delete("/api/competitors/cooltees.com").status_code == 204
     assert client.get("/api/competitors").json() == []
     assert session.query(ShopifyProduct).count() == 0
+
+
+def test_api_add_twice_at_once_is_409(client, session, fake_shopify, monkeypatch, session_factory):
+    from app.models import ShopifyStore
+
+    async def catalogue(self, domain, max_pages=None):  # another request adds the shop while this one fetches
+        with session_factory() as other:
+            other.add(ShopifyStore(domain=domain, name="X", baseline_done=False))
+            other.commit()
+        return [raw(1)]
+
+    monkeypatch.setattr(shopify_mod.ShopifyClient, "catalogue", catalogue)
+    r = client.post("/api/competitors", json={"url": "race.com"})
+    assert r.status_code == 409, r.text
+    assert [c["domain"] for c in client.get("/api/competitors").json()] == ["race.com"]

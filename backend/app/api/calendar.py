@@ -5,18 +5,22 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
 from app.analysis.us_calendar import (
+    HANDOFF_PHASES,
     advice_for,
     PHASE_LABEL,
     load_calendar,
     milestones,
+    next_up,
     occurrences,
     phase,
 )
 from app.api.deps import get_session
-from app.api.schemas import CalendarEventOut, CalendarPage
+from app.api.schemas import CalendarEventOut, CalendarNextUp, CalendarPage
 from app.services.calendar_ideas import latest_scores, latest_topic_rows, radar_matches, seed_ideas, topic_matches
 
 router = APIRouter(prefix="/api")
+
+HANDOFF_LOOKAHEAD_DAYS = 180  # past the requested horizon, so an event near its end still finds the next one
 
 
 @router.get("/calendar", response_model=CalendarPage)
@@ -31,6 +35,20 @@ def get_calendar(
     scores = latest_scores(session)
     topics = latest_topic_rows(session)
     events = []
+    lookup = occurrences(defs, today, days + HANDOFF_LOOKAHEAD_DAYS)
+
+    def handoff(occ, current: str) -> CalendarNextUp | None:
+        if current not in HANDOFF_PHASES:
+            return None
+        nxt = next_up(lookup, occ)
+        if nxt is None:
+            return None
+        nxt_phase = phase(nxt, today, fulfillment_days, buffer)
+        return CalendarNextUp(
+            key=nxt.event.key, name=nxt.event.name, start=nxt.start, days_until=(nxt.start - today).days,
+            phase=nxt_phase, phase_label=PHASE_LABEL[nxt_phase],
+        )
+
     for occ in occurrences(defs, today, days):
         m = milestones(occ, fulfillment_days, buffer)
         current = phase(occ, today, fulfillment_days, buffer)
@@ -55,6 +73,7 @@ def get_calendar(
                 seed_ideas=seed_ideas(session, occ, scores, defs),
                 radar_matches=radar_matches(session, occ, scores),
                 topic_matches=topic_matches(occ, topics),
+                next_up=handoff(occ, current),
             )
         )
     return CalendarPage(today=today, fulfillment_days=fulfillment_days, events=events)

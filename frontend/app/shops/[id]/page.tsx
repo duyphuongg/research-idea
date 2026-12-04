@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductCard from "@/components/ProductCard";
 import { Pace, SalesDelta, ShopIcon, WatchToggle, formatRating, formatSpl, formatUsdShort } from "@/components/ShopBits";
 import { Card, EmptyState, Notice, PageHeader, Section } from "@/components/ui";
-import { ApiError, api, type ShopDetail } from "@/lib/api";
+import { api, type ShopDetail } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt } from "@/lib/format";
-
-type Loaded = { id: number; detail?: ShopDetail; error?: string };
 
 /** Hex values of the Press Room inks (app/globals.css @theme) — Recharts needs raw colours. */
 const INK_HEX = "#15171E";
@@ -30,32 +29,16 @@ function StatBlock({ label, value }: { label: string; value: ReactNode }) {
 export default function ShopDetailPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const loaded = useApi(String(id), () => api.getShop(id));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const loading = loaded?.id !== id;
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .getShop(id)
-      .then((detail) => !cancelled && setLoaded({ id, detail }))
-      .catch(
-        (err) =>
-          !cancelled &&
-          setLoaded({ id, error: err instanceof ApiError && err.status === 404 ? "Không tìm thấy shop." : String(err) }),
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
 
   async function toggleWatch(detail: ShopDetail) {
     setBusy(true);
     setMessage(null);
     try {
       const updated = detail.watched ? await api.unwatchShop(detail.id) : await api.watchShop(detail.id);
-      setLoaded({ id, detail: { ...detail, ...updated } });
+      loaded.mutate((d) => ({ ...d, ...updated }));
     } catch (err) {
       setMessage(String(err));
     } finally {
@@ -63,24 +46,24 @@ export default function ShopDetailPage() {
     }
   }
 
-  if (loading)
+  if (loaded.loading)
     return (
       <Card className="text-sm text-ink-2" role="status">
         Đang tải…
       </Card>
     );
-  if (loaded?.error || !loaded?.detail)
+  if (!loaded.data)
     return (
       <div className="space-y-4">
         <Link href="/shops" className="text-sm text-ink-2 hover:text-ink hover:underline">
           ← Shop Explorer
         </Link>
         <Notice tone="error" title="Không tải được shop">
-          {loaded?.error}
+          {loaded.notFound ? "Không tìm thấy shop." : loaded.error}
         </Notice>
       </div>
     );
-  const shop = loaded.detail;
+  const shop = loaded.data;
   const points = shop.series.filter((p) => p.sold_count !== null);
 
   return (

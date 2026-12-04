@@ -10,6 +10,15 @@ queries:
   - comfort colors shirt
   - halloween shirt
   - christmas shirt
+  # Thêm 04/12/2026 (mỗi từ khoá tốn 3 lượt gọi Etsy mỗi lần quét; một lần quét dùng ~850/5.000 lượt mỗi ngày)
+  - personalized shirt
+  - custom name shirt
+  - family shirt
+  - pet shirt
+  - mama sweatshirt
+  - teacher shirt
+  - embroidered sweatshirt
+  - vintage graphic tee
 seed_query_suffix: shirt        # thêm "<seed> shirt" cho mỗi seed đang theo dõi
 pages_per_query: 3              # 100 listing / trang, sắp theo ngày tạo
 max_age_days: 45                # chỉ nhận listing đăng trong 45 ngày

@@ -36,7 +36,7 @@ export function CardImage({
   topRight?: ReactNode;
 }) {
   return (
-    <div className="relative aspect-[4/5] border-b border-rule bg-paper">
+    <div className="relative aspect-[4/5] overflow-hidden border-b border-rule bg-paper">
       {src ? (
         <ImageZoom src={src} alt={alt} href={href} className="relative z-10 h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}

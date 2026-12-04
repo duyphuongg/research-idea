@@ -172,6 +172,15 @@ class CalendarTopic(BaseModel):
     rank: int
 
 
+class CalendarNextUp(BaseModel):
+    key: str
+    name: str
+    start: date
+    days_until: int
+    phase: str
+    phase_label: str
+
+
 class CalendarEventOut(BaseModel):
     key: str
     name: str
@@ -192,6 +201,7 @@ class CalendarEventOut(BaseModel):
     seed_ideas: list[CalendarIdea]
     radar_matches: list[CalendarMatch]
     topic_matches: list[CalendarTopic] = []  # Ngách mới nổi whose key/aliases contain a theme word
+    next_up: CalendarNextUp | None = None  # the event to prepare next, for events at their peak or done
 
 
 class CalendarPage(BaseModel):

@@ -11,6 +11,7 @@ from app.analysis.us_calendar import (
     last_weekday,
     load_calendar,
     milestones,
+    next_up,
     nth_weekday,
     occurrences,
     phase,
@@ -72,14 +73,17 @@ def test_occurrences_next_120_days():
     defs = load_calendar().events
     keys = [o.event.key for o in occurrences(defs, TODAY, 120)]
     assert keys == [
-        "hispanic_heritage_month", "breast_cancer_awareness", "halloween",
-        "dia_de_los_muertos", "sale_11_11", "veterans_day", "black_friday",
-        "thanksgiving", "sale_12_12", "christmas", "new_year",
-        "black_history_month",
+        # September awareness months ended 30/09, still within AFTER_DAYS of 05/10.
+        "childhood_cancer_awareness_month", "suicide_prevention_month",
+        "hispanic_heritage_month", "breast_cancer_awareness", "bullying_prevention_month",
+        "down_syndrome_awareness_month", "halloween", "dia_de_los_muertos", "diabetes_awareness_month",
+        "sale_11_11", "veterans_day", "black_friday", "thanksgiving", "sale_12_12", "christmas", "new_year",
+        "american_heart_month", "black_history_month",
     ]
-    occs = occurrences(defs, TODAY, 120)
-    assert (occs[1].start, occs[1].end) == (date(2026, 10, 1), date(2026, 10, 31))
-    assert (occs[0].start, occs[0].end) == (date(2026, 9, 15), date(2026, 10, 15))
+    occs = {o.event.key: o for o in occurrences(defs, TODAY, 120)}
+    bca, hh = occs["breast_cancer_awareness"], occs["hispanic_heritage_month"]
+    assert (bca.start, bca.end) == (date(2026, 10, 1), date(2026, 10, 31))
+    assert (hh.start, hh.end) == (date(2026, 9, 15), date(2026, 10, 15))
 
 
 def test_recently_ended_event_is_kept_for_seven_days():
@@ -285,3 +289,28 @@ def test_offset_cycle_names_event(monkeypatch):
     _patch_yaml(monkeypatch, evs)
     with pytest.raises(ValueError, match="'p'|'q'"):
         load_calendar()
+
+
+def test_next_up_skips_awareness_and_crosses_the_year():
+    defs = load_calendar().events
+    occs = occurrences(defs, date(2026, 12, 20), 200)
+    christmas = next(o for o in occs if o.event.key == "christmas")
+    nxt = next_up(occs, christmas)
+    assert nxt is not None and nxt.event.key == "new_year" and nxt.start == date(2027, 1, 1)
+    new_year = next(o for o in occs if o.event.key == "new_year")
+    after_ny = next_up(occs, new_year)
+    assert after_ny is not None and after_ny.event.type != "awareness"  # Feb awareness months are skipped
+    assert (after_ny.event.key, after_ny.start) == ("mardi_gras", date(2027, 2, 9))  # Easter 2027 is 28/03
+    assert next_up([christmas], christmas) is None
+
+
+def test_new_awareness_months_load():
+    _, by_key = defs_by_key()
+    for key, month in [
+        ("american_heart_month", 2), ("mental_health_awareness_month", 5), ("military_appreciation_month", 5),
+        ("alzheimers_brain_awareness_month", 6), ("childhood_cancer_awareness_month", 9),
+        ("suicide_prevention_month", 9), ("down_syndrome_awareness_month", 10), ("bullying_prevention_month", 10),
+        ("diabetes_awareness_month", 11),
+    ]:
+        e = by_key[key]
+        assert e.type == "awareness" and e.rule == {"kind": "month", "month": month} and e.theme_words

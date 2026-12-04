@@ -34,6 +34,17 @@ def test_tag_score_and_research(client, session):
     assert r["listings"] == 3 and r["hot_listings"] == 2 and r["ip_level"] == "yellow"  # "dog mom" is a yellow slogan in ip_terms.yaml
     assert [h["id"] for h in r["hot"]] == [1, 2] and r["hot"][0]["speed"] == 4.0
     assert r["title_phrases"] == ["dog lover gift", "funny dog"]
+    assert r["titles"][0].startswith("Dog Mom") and all(len(t) <= 140 for t in r["titles"])
+    assert r["trend"] == []  # a single scan day has no rise to measure yet
+
+
+def test_tag_research_trend(client, session):
+    from datetime import timedelta
+    p = add(session, 1, ["cat mom"])
+    session.add(ProductSnapshot(product_id=p.id, date=D + timedelta(days=1), favorites=15))
+    session.commit()
+    r = client.get("/api/tools/tag", params={"tag": "cat mom"}).json()
+    assert r["trend"] == [{"date": str(D + timedelta(days=1)), "new_saves": 5, "listings": 1}]
 
 
 def test_tag_sets_crud(client):

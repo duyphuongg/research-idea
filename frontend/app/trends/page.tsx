@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import CompetitionBadge from "@/components/CompetitionBadge";
 import IpBadge from "@/components/IpBadge";
 import Sparkline from "@/components/Sparkline";
@@ -21,10 +21,10 @@ import {
   Select,
   Tabs,
 } from "@/components/ui";
-import { ApiError, api, type IpLevel, type TrendItem, type TrendPage, type TrendQuery } from "@/lib/api";
+import { ApiError, api, type IpLevel, type TrendItem, type TrendQuery } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt, formatNumber, SOURCE_LABEL } from "@/lib/format";
 
-type Result = { key: string; data?: TrendPage; ip?: Map<string, IpLevel>; error?: string };
 type SortTab = "score" | "opportunity";
 
 const TH = "eyebrow whitespace-nowrap px-4 py-2.5 text-left text-ink-2 max-md:px-2";
@@ -47,24 +47,13 @@ export default function TrendRadarPage() {
   const router = useRouter();
   const [query, setQuery] = useState<TrendQuery>({ pod_only: true, limit: 100 });
   const [tick, setTick] = useState(0);
-  const [result, setResult] = useState<Result | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const key = `${JSON.stringify(query)}#${tick}`;
-  const loading = result?.key !== key;
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listTrends(query)
-      .then(async (data) => {
-        const ip = await ipLevels(data.items).catch(() => undefined);
-        if (!cancelled) setResult({ key, data, ip });
-      })
-      .catch((err) => !cancelled && setResult({ key, error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, query]);
+  const result = useApi(key, async () => {
+    const page = await api.listTrends(query);
+    return { page, ip: await ipLevels(page.items).catch(() => undefined) };
+  });
+  const loading = result.loading;
 
   async function follow(keyword: string) {
     try {
@@ -76,13 +65,13 @@ export default function TrendRadarPage() {
     }
   }
 
-  const items = result?.data?.items ?? [];
+  const items = result.data?.page.items ?? [];
   const sort: SortTab = query.sort === "opportunity" ? "opportunity" : "score";
 
   return (
     <div>
       <PageHeader
-        meta={result?.data?.date && <>Dữ liệu ngày {formatDay(result.data.date)}</>}
+        meta={result.data?.page.date && <>Dữ liệu ngày {formatDay(result.data.page.date)}</>}
         title="Từ khoá đang lên"
         description="Từ khoá người Mỹ đang tìm nhiều hơn trên Etsy và Google. Chọn từ khoá để phân tích ngách rồi làm mẫu."
       />
@@ -136,7 +125,7 @@ export default function TrendRadarPage() {
           {message}
         </Notice>
       )}
-      {result?.error && !loading && (
+      {result.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
           <span className="font-mono text-xs">{result.error}</span>
         </Notice>
@@ -146,7 +135,7 @@ export default function TrendRadarPage() {
           Đang tải…
         </Card>
       )}
-      {!loading && result?.data && items.length === 0 && (
+      {!loading && result.data && items.length === 0 && (
         <EmptyState
           title="Chưa có từ khoá nào được chấm điểm"
           body="Thêm từ khoá vào Watchlist trong Cài đặt rồi bấm “Quét ngay”."
@@ -201,7 +190,7 @@ export default function TrendRadarPage() {
                             Mới
                           </span>
                         )}
-                        <IpBadge level={result?.ip?.get(item.keyword)} />
+                        <IpBadge level={result.data?.ip?.get(item.keyword)} />
                         <WorkChip kind="keyword" id={item.keyword_id} />
                       </span>
                       <span className="mt-0.5 block text-xs text-ink-2">

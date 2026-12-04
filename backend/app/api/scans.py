@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_session
 from app.api.schemas import ScanIn, ScanRunOut, ScanStarted
 from app.models import ScanRun
-from app.services.scans import execute_scan, resolve_connectors, resolve_jobs, scan_in_progress, try_begin_scan
+from app.services.scans import execute_scan_in_thread, resolve_connectors, resolve_jobs, scan_in_progress, try_begin_scan
 
 router = APIRouter(prefix="/api")
 
@@ -26,7 +26,7 @@ def start_scan(
         raise HTTPException(status_code=400, detail="No enabled and configured connectors")
     if not try_begin_scan(request.app):
         raise HTTPException(status_code=409, detail="A scan is already running")
-    background.add_task(execute_scan, request.app, connectors, jobs)
+    background.add_task(execute_scan_in_thread, request.app, connectors, jobs)  # sync → threadpool
     return ScanStarted(sources=[c.name for c in connectors] + [j.name for j in jobs])
 
 

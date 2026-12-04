@@ -7,7 +7,7 @@ import CompetitionBadge from "@/components/CompetitionBadge";
 import IpBadge, { formatIpHits } from "@/components/IpBadge";
 import { TAG_CHIP } from "@/components/SignalCard";
 import WorkStatus from "@/components/WorkStatus";
-import { Button, ButtonLink, Card, EmptyState, Notice, PageHeader, Section, Tabs } from "@/components/ui";
+import { Button, ButtonLink, Card, CopyButton, EmptyState, Notice, PageHeader, Section, Tabs } from "@/components/ui";
 import {
   ApiError,
   api,
@@ -33,50 +33,10 @@ const TD = "px-3 py-2 align-middle";
 
 type Result = { key: string; data?: NicheReport; error?: string; notFound?: boolean };
 
-/** Copy text; falls back to execCommand where the Clipboard API is missing (plain http over Tailscale). */
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // fall back below
-  }
-  const area = document.createElement("textarea");
-  area.value = text;
-  area.setAttribute("readonly", "");
-  area.style.position = "fixed";
-  area.style.opacity = "0";
-  document.body.appendChild(area);
-  area.select();
-  let ok = false;
-  try {
-    ok = document.execCommand("copy");
-  } catch {
-    ok = false;
-  }
-  document.body.removeChild(area);
-  return ok;
-}
 
 /** "hockey mom" → "#hockeymom" (spaces and punctuation removed). */
 function hashtag(tag: string): string {
   return `#${tag.replace(/[^\p{L}\p{N}]/gu, "")}`;
-}
-
-function CopyButton({ text, label, variant = "secondary" }: { text: string; label: string; variant?: "secondary" | "ghost" }) {
-  const [state, setState] = useState<"idle" | "ok" | "fail">("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const t = setTimeout(() => setState("idle"), 1600);
-    return () => clearTimeout(t);
-  }, [state]);
-  return (
-    <Button size="sm" variant={variant} onClick={async () => setState((await copyText(text)) ? "ok" : "fail")}>
-      <span aria-live="polite">{state === "ok" ? "✓ Đã copy" : state === "fail" ? "Không copy được" : label}</span>
-    </Button>
-  );
 }
 
 function formatDate(iso: string | null): string | null {

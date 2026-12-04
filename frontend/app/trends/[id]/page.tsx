@@ -2,15 +2,14 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductCard from "@/components/ProductCard";
 import { Button, Card, Delta, EmptyState, HalftoneMeter, InkDot, Notice, PageHeader, Section } from "@/components/ui";
-import { ApiError, api, type ProductPage, type TrendDetail } from "@/lib/api";
+import { ApiError, api } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { METRIC_LABEL, formatNumber } from "@/lib/format";
 import { type Ink, sourceInk, sourceLabel } from "@/lib/sources";
-
-type Loaded = { key: string; detail?: TrendDetail; products?: ProductPage; error?: string };
 
 function pct(value: number | null): string {
   return value === null ? "—" : `${Math.round(value * 100)}%`;
@@ -36,23 +35,11 @@ export default function TrendDetailPage() {
   const params = useParams<{ id: string }>();
   const id = Number(params.id);
   const [tick, setTick] = useState(0);
-  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const key = `${id}#${tick}`;
-  const loading = loaded?.key !== key;
-
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([api.getTrend(id), api.listProducts({ keyword_id: id, sort: "velocity", limit: 20 })])
-      .then(([detail, products]) => !cancelled && setLoaded({ key, detail, products }))
-      .catch((err) =>
-        !cancelled &&
-        setLoaded({ key, error: err instanceof ApiError && err.status === 404 ? "Không tìm thấy keyword." : String(err) }),
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [id, key]);
+  const loaded = useApi(key, () =>
+    Promise.all([api.getTrend(id), api.listProducts({ keyword_id: id, sort: "velocity", limit: 20 })]),
+  );
 
   async function follow(keyword: string) {
     try {
@@ -64,24 +51,24 @@ export default function TrendDetailPage() {
     }
   }
 
-  if (loading)
+  if (loaded.loading)
     return (
       <Card className="text-sm text-ink-2" role="status">
         Đang tải…
       </Card>
     );
-  if (loaded?.error || !loaded?.detail)
+  if (!loaded.data)
     return (
       <div className="space-y-4">
         <Link href="/trends" className="text-sm text-ink-2 hover:text-ink hover:underline">
           ← Trend Radar
         </Link>
         <Notice tone="error" title="Không tải được từ khoá">
-          {loaded?.error}
+          {loaded.notFound ? "Không tìm thấy keyword." : loaded.error}
         </Notice>
       </div>
     );
-  const { detail, products } = loaded;
+  const [detail, products] = loaded.data;
   const trend = detail.trend;
 
   return (

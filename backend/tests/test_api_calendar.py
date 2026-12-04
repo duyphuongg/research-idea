@@ -19,9 +19,13 @@ def test_calendar_lists_upcoming_events_with_phases(client):
     body = client.get(f"/api/calendar?today={TODAY}").json()
     assert body["today"] == TODAY and body["fulfillment_days"] == 10
     keys = [e["key"] for e in body["events"]]
-    assert keys[:4] == [
+    assert keys[:8] == [
+        "childhood_cancer_awareness_month",
+        "suicide_prevention_month",
         "hispanic_heritage_month",
         "breast_cancer_awareness",
+        "bullying_prevention_month",
+        "down_syndrome_awareness_month",
         "halloween",
         "dia_de_los_muertos",
     ]
@@ -41,10 +45,15 @@ def test_calendar_lists_upcoming_events_with_phases(client):
 def test_days_param_limits_horizon(client):
     keys = [e["key"] for e in client.get(f"/api/calendar?today={TODAY}&days=30").json()["events"]]
     assert keys == [
+        "childhood_cancer_awareness_month",
+        "suicide_prevention_month",
         "hispanic_heritage_month",
         "breast_cancer_awareness",
+        "bullying_prevention_month",
+        "down_syndrome_awareness_month",
         "halloween",
         "dia_de_los_muertos",
+        "diabetes_awareness_month",  # starts 01/11, inside 30 days
     ]
     assert client.get("/api/calendar?days=0").status_code == 422
 
@@ -171,3 +180,16 @@ def test_topic_matches_from_latest_topics(client, session):
     events = client.get("/api/calendar?days=60&today=2026-10-01").json()["events"]
     halloween = next(e for e in events if e["key"] == "halloween")
     assert [t["key"] for t in halloween["topic_matches"]] == ["retro halloween", "spooky teacher", "gingham"]
+
+
+def test_next_up_only_for_peak_cutoff_and_after(client):
+    events = client.get("/api/calendar?today=2026-12-26&days=60").json()["events"]
+    christmas = next(e for e in events if e["key"] == "christmas")
+    assert christmas["phase"] == "after"
+    assert christmas["next_up"]["key"] == "new_year" and christmas["next_up"]["start"] == "2027-01-01"
+    assert christmas["next_up"]["phase_label"]
+    upcoming = next(e for e in events if e["key"] == "valentines")
+    assert upcoming["next_up"] is None
+    # The next event is found beyond the requested horizon.
+    far = client.get("/api/calendar?today=2026-12-26&days=1").json()["events"]
+    assert next(e for e in far if e["key"] == "christmas")["next_up"]["key"] == "new_year"

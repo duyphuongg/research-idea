@@ -294,6 +294,15 @@ def phase(
     return "upcoming"
 
 
+HANDOFF_PHASES = ("peak", "cutoff", "after")
+
+
+def next_up(occs: list[Occurrence], occ: Occurrence) -> Occurrence | None:
+    """The event to prepare once `occ` is at its peak or done: the first later one, skipping awareness months."""
+    later = [o for o in occs if o.start > occ.end and o.event.type != "awareness"]
+    return min(later, key=lambda o: (o.start, o.event.key), default=None)
+
+
 def advice_for(occ: Occurrence, current: str, today: date, m: Milestones) -> str:
     if current == "peak" and m.order_by is not None and today <= m.order_by:
         return (

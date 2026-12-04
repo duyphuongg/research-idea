@@ -11,8 +11,7 @@ from app.connectors.registry import ConnectorFactory, build_connectors
 from app.db import utcnow
 from app.models import ScanRun
 from app.pipeline.jobs import JobFactory, build_jobs
-from app.pipeline.scan import run_scan
-from app.services.scans import scan_in_progress
+from app.services.scans import run_scan, scan_in_progress
 from app.settings_store import get_setting
 
 logger = logging.getLogger(__name__)

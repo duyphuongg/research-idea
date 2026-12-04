@@ -3,9 +3,9 @@
 import math
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 
-from app.config_files import load_yaml
+from app.config_files import load_dataclass, load_yaml
 from app.keywords import canonical_keyword
 
 MIN_KEY_CHARS = 3
@@ -28,13 +28,8 @@ class TopicsConfig:
 
 def load_topics_config() -> TopicsConfig:
     data = load_yaml("topics.yaml")
-    kwargs: dict = {}
-    for f in fields(TopicsConfig):
-        if f.name == "generic_words" or f.name not in data:
-            continue
-        kwargs[f.name] = int(data[f.name]) if f.type in (int, "int") else float(data[f.name])
     words = {canonical_keyword(str(w)) for w in data.get("generic_words") or ()}
-    return TopicsConfig(**kwargs, generic_words=frozenset(words))
+    return load_dataclass(TopicsConfig, data, "topics.yaml", generic_words=frozenset(words))
 
 
 @dataclass(frozen=True)

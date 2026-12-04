@@ -21,7 +21,18 @@ export function eventAnchor(e: Pick<CalendarEvent, "key" | "start">): string {
  * The next `span` days as one strip: per event, the prep window (design start → event) as a light bar, the event
  * itself in ink, a ▲ at "lên sản phẩm trước" and a red tick at the order-by deadline. Click a row → its card below.
  */
-export default function HorizonStrip({ events, today, span = 60 }: { events: CalendarEvent[]; today: string; span?: number }) {
+export default function HorizonStrip({
+  events,
+  today,
+  span = 60,
+  onPick,
+}: {
+  events: CalendarEvent[];
+  today: string;
+  span?: number;
+  /** Called instead of following the #anchor link (when the cards are not on screen). */
+  onPick?: (anchor: string) => void;
+}) {
   const t0 = toDay(today);
   const t1 = t0 + span;
   const rows = events.filter((e) => toDay(e.design_start) <= t1 && toDay(e.end) >= t0 && e.phase !== "after");
@@ -33,7 +44,7 @@ export default function HorizonStrip({ events, today, span = 60 }: { events: Cal
   return (
     <section aria-label={`${span} ngày tới`} className="mb-8 rounded-md border border-rule bg-sheet p-4 shadow-card">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="eyebrow text-ink">{span} ngày tới</h2>
+        <h2 className="eyebrow text-ink">{span === 91 ? "Quý tới (91 ngày)" : `${span} ngày tới`}</h2>
         <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-2">
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2 w-5 rounded-sm bg-cyan/25" aria-hidden="true" /> chuẩn bị (thiết kế → sự kiện)
@@ -69,6 +80,13 @@ export default function HorizonStrip({ events, today, span = 60 }: { events: Cal
                 <li key={eventAnchor(e)}>
                   <a
                     href={`#${eventAnchor(e)}`}
+                    onClick={
+                      onPick &&
+                      ((ev) => {
+                        ev.preventDefault();
+                        onPick(eventAnchor(e));
+                      })
+                    }
                     className="group flex items-center rounded-sm hover:bg-paper"
                     title={`${e.name}: ${e.phase_label}`}
                   >

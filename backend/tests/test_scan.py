@@ -7,7 +7,7 @@ from app.connectors.registry import build_connectors, connector_status
 from app.db import utcnow
 from app.models import Product, ProductSnapshot, RawPayload, ScanRun, Seed
 from app.pipeline.jobs import ScanJob
-from app.pipeline.scan import run_scan
+from app.services.scans import run_scan
 from app.services.scans import mark_interrupted_scans
 from tests.fakes import FakeConnector
 
@@ -241,8 +241,8 @@ async def test_run_scan_uses_passed_settings_for_telegram(session_factory, monke
     async def no_digest(*a, **k):  # only the alert notification is under test here
         return False
 
-    monkeypatch.setattr("app.pipeline.scan.maybe_send_weekly_digest", no_digest)
-    monkeypatch.setattr("app.pipeline.scan.maybe_send_morning_brief", no_digest)
+    monkeypatch.setattr("app.services.scans.maybe_send_weekly_digest", no_digest)
+    monkeypatch.setattr("app.services.scans.maybe_send_morning_brief", no_digest)
     with session_factory() as s:
         _pending_alert(s)
         s.commit()
@@ -268,7 +268,7 @@ async def test_run_scan_sends_digest_and_persists_week_marker(session_factory, m
     async def no_brief(*a, **k):  # sent only in the morning hours: keep the test independent of the clock
         return False
 
-    monkeypatch.setattr("app.pipeline.scan.maybe_send_morning_brief", no_brief)
+    monkeypatch.setattr("app.services.scans.maybe_send_morning_brief", no_brief)
     with session_factory() as s:
         set_setting(s, "digest_last_week", "2000-W01")  # an earlier week: the digest is due
         s.commit()
@@ -322,3 +322,21 @@ def test_file_database_uses_wal(tmp_path):
         assert con.exec_driver_sql("pragma journal_mode").scalar() == "wal"
         assert con.exec_driver_sql("pragma busy_timeout").scalar() == 15000
     engine.dispose()
+
+
+def test_prune_snapshots_keeps_the_window(session):
+    from app.models import Shop, ShopSnapshot
+    from app.pipeline.scan import prune_snapshots
+
+    p = Product(source="etsy", external_id="1", title="t", url="u", product_type="tshirt")
+    shop = Shop(id=1, name="s", first_seen=date(2026, 8, 1), last_seen=date(2026, 12, 1))
+    session.add_all([p, shop])
+    session.flush()
+    cut = date(2026, 12, 1)
+    for d in (cut - timedelta(days=1), cut):
+        session.add(ProductSnapshot(product_id=p.id, date=d, favorites=1))
+        session.add(ShopSnapshot(shop_id=shop.id, date=d))
+    session.flush()
+    assert prune_snapshots(session, before=cut) == 2
+    assert session.scalars(select(ProductSnapshot.date)).all() == [cut]
+    assert session.scalars(select(ShopSnapshot.date)).all() == [cut]

@@ -14,7 +14,7 @@ from app.connectors.base import ConnectorError
 from app.connectors.http import RateLimiter, request_with_retry
 from app.db import utcnow
 from app.models import ShopifyProduct, ShopifyStore
-from app.pipeline.scan import MAX_ERROR_LEN, finish_run, start_run
+from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 
 logger = logging.getLogger(__name__)
 SOURCE = "shopify"

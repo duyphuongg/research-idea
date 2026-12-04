@@ -1,12 +1,12 @@
 """Đối thủ Shopify: config and pure parsing of public products.json items."""
 
 import re
-from dataclasses import dataclass, fields
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
 
-from app.config_files import load_yaml
+from app.config_files import load_dataclass, load_yaml
 
 _DOMAIN = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 
@@ -20,12 +20,7 @@ class ShopifyConfig:
 
 
 def load_shopify_config() -> ShopifyConfig:
-    data = load_yaml("shopify.yaml")
-    kwargs = {}
-    for f in fields(ShopifyConfig):
-        if f.name in data:
-            kwargs[f.name] = int(data[f.name]) if f.type in (int, "int") else float(data[f.name])
-    return ShopifyConfig(**kwargs)
+    return load_dataclass(ShopifyConfig, load_yaml("shopify.yaml"), "shopify.yaml")
 
 
 def normalize_domain(text: str) -> str | None:

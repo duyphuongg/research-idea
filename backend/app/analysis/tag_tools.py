@@ -3,12 +3,16 @@
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal
 
 from app.keywords import canonical_keyword, normalize_keyword
 
 ETSY_TAGS = 13
 ETSY_TAG_CHARS = 20
+ETSY_TITLE_CHARS = 140
+# The two product words a title alternates between, per product type.
+PRODUCT_WORDS = {"tshirt": ("Shirt", "Tee"), "sweatshirt": ("Sweatshirt", "Crewneck"), "hoodie": ("Hoodie", "Hooded Sweatshirt")}
 SUGGESTIONS = 10
 COOCCUR = 20
 
@@ -147,4 +151,58 @@ def research_tag(raw: str, corpus: Corpus) -> dict:
             {"tag": t, "listings": n, "hot_listings": hot_together[t]} for t, n in together.most_common(COOCCUR)
         ],
         "hot_ids": [r.product_id for r in with_tag if r.hot],
+        "ids": [r.product_id for r in with_tag],
     }
+
+
+def daily_new_saves(points: list[tuple[int, date, int]]) -> list[dict]:
+    """Saves gained per scan day over a set of listings: (product_id, date, favorites) → per day, the sum of each
+    listing's rise since its previous snapshot (a drop counts as 0) and how many listings had a previous snapshot."""
+    by_product: dict[int, list[tuple[date, int]]] = {}
+    for pid, day, fav in points:
+        by_product.setdefault(pid, []).append((day, fav))
+    saves: Counter = Counter()
+    listings: Counter = Counter()
+    for series in by_product.values():
+        series.sort()
+        for (_, before), (day, after) in zip(series, series[1:]):
+            saves[day] += max(0, after - before)
+            listings[day] += 1
+    return [{"date": day, "new_saves": saves[day], "listings": listings[day]} for day in sorted(listings)]
+
+
+def _title_case(text: str) -> str:
+    return " ".join(w[:1].upper() + w[1:] for w in text.split())
+
+
+def _fit(parts: list[str]) -> str:
+    """Comma-joined parts, dropping the ones that would pass Etsy's 140-character limit (the first is always kept)."""
+    out = parts[0][:ETSY_TITLE_CHARS]
+    for part in parts[1:]:
+        if len(out) + 2 + len(part) <= ETSY_TITLE_CHARS:
+            out += ", " + part
+    return out
+
+
+def build_titles(tag: str, phrases: list[str], product_type: str | None) -> list[str]:
+    """Up to three Etsy-style titles: the main tag with the product word first, then phrases hot listings use with it.
+
+    Etsy shoppers and search read the first words most, so each variant leads with a different strong phrase.
+    """
+    main = _title_case(tag)
+    p1, p2 = PRODUCT_WORDS.get(product_type or "", PRODUCT_WORDS["tshirt"])
+    ph = [_title_case(p) for p in phrases if p and p != tag][:4]
+    if not ph:
+        return [_fit([f"{main} {p1}", f"{main} {p2}", f"{main} Gift"])]
+    rest = ph[1:]
+    variants = [
+        [f"{main} {p1}", ph[0], *([f"{ph[1]} {p2}"] if len(ph) > 1 else []), *ph[2:]],
+        [f"{main} {p2}", *rest, f"{ph[0]} {p1}"],
+        [f"{ph[0]} {p1}", f"{main} {p2}", *rest, f"{main} Gift"],
+    ]
+    seen: list[str] = []
+    for v in variants:
+        title = _fit(v)
+        if title not in seen:
+            seen.append(title)
+    return seen

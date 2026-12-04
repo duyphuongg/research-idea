@@ -89,7 +89,14 @@ Sau khi gỡ: chỉ còn 1 lịch launchd quét 8:00/20:00 (cộng tự bật ap
    - **Bộ tag đã lưu**: lưu / so sánh / copy các bộ 13 tag theo ngách.
 3. **Shop explorer**: nhãn loại shop (áo / quà personalized / mixed) suy từ loại sản phẩm của listing; chọn cột hiển thị.
 
+> **Phần còn sót, xong 04/12:** thêm 8 truy vấn Etsy (~850/5.000 lượt gọi mỗi lần quét); xu hướng lượt lưu 30 ngày và
+> 3 tiêu đề gợi ý trong Nghiên cứu tag; so sánh 2 bộ tag đã lưu; chọn cột ở Shop Etsy. **Bỏ** nhãn loại shop: DB chỉ có
+> listing áo của mỗi shop nên không suy ra được loại shop.
+
 ## Giai đoạn 4 — Quảng cáo Meta qua adspy (~2–3 ngày, sau khi có dữ liệu)
+
+> **Tạm dừng 04/12 (anh: "phần quảng cáo làm sau cũng được").** Phía adspy đã làm được một phần: quét và gom nhóm quảng cáo ảnh, chưa commit. Trạng thái và việc còn lại ghi ở
+> `dropship-idea/docs/superpowers/specs/2026-12-04-image-ads-pod-design.md`. Triển khai lên VPS: máy Mac quét rồi đẩy `adspy.db` lên VPS, research-idea đọc qua `ADSPY_DB_PATH`.
 
 1. **Thu dữ liệu (anh làm trong adspy)**: quét từ khoá POD/quà personalized (ví dụ: funny shirt, custom shirt, family
    christmas shirt, personalized gift, custom ornament, dog mom shirt…) và theo dõi page của brand đối thủ. Tôi có thể
@@ -113,6 +120,8 @@ Anh chọn (03/12): làm các giai đoạn khác trước. Khi có API key (Clau
 
 ## Giai đoạn 6 — MCP server cho dữ liệu của app (~1 ngày)
 
+> **Tạm hoãn 04/12.** Bản thiết kế: `docs/superpowers/specs/2026-12-04-mcp-server-design.md`. MCP server gọi API của app qua HTTP (`RADAR_API_URL`), không mở DB.
+
 Một MCP server **chỉ đọc**, chạy trên máy, để Claude Code / Claude desktop hỏi dữ liệu bằng lời, ví dụ: "ngách nào cho
 Valentine đang lên mà cạnh tranh thấp?", "shop Etsy nào tung nhiều mẫu tuần này, họ bán gì?", "đối thủ Shopify X vừa ra
 mẫu gì?". Công cụ: ngách mới nổi, listing signals, shop, đối thủ Shopify, lịch, quảng cáo (adspy). Không giới hạn lượt
@@ -120,12 +129,22 @@ gọi như họ (50/ngày) vì chạy trên máy anh.
 
 ## Giai đoạn 7 — Lịch mùa vụ bổ sung (~nửa ngày)
 
+> **Xong 04/12** — `docs/superpowers/specs/2026-12-04-calendar-extras-design.md`.
+
 - Ô **"Làm ngay"** đầu trang: số dịp đang ở giai đoạn thiết kế / lên sản phẩm / cao điểm.
 - Dạng xem **lưới tháng** và **lộ trình quý**.
 - **Handoff**: khi một dịp vào cao điểm, gợi ý dịp kế tiếp cần chuẩn bị.
 - Thêm dịp nhận thức còn thiếu (Diabetes Awareness Month, Bullying Prevention Month…).
 
 ## Song song — dọn code (theo review 12/11)
+
+> **Xong 04/12** (trừ "gom ngày UTC / giờ Mỹ" và index "ngày mới nhất", để sau):
+> - `config_files.load_dataclass` đọc config theo kiểu của từng trường.
+> - `pipeline/runs.py` (start/finish run); `run_scan` chuyển lên `services/scans.py`. `pipeline/` chỉ còn đọc `services.shops`.
+> - Quét ngay / quét theo lịch chạy trên luồng riêng.
+> - Thêm shop Shopify ghi DB ngoài event loop; hai lần thêm cùng lúc trả 409.
+> - Sau mỗi lần quét xoá snapshot listing/shop cũ hơn `snapshot_retention_days` (120).
+> - `lib/useApi.ts` dùng cho 10 trang; niche, alerts, competitors và AppShell giữ cách riêng.
 
 - Gỡ phụ thuộc vòng `pipeline/` ↔ `services/` (tách `start_run`/`finish_run`, đưa phần sau quét lên tầng điều phối).
 - Một hàm đọc config dùng chung (hiện 4 bản sao, kiểu dữ liệu bool/str sẽ bị đọc thành số).

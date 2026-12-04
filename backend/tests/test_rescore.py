@@ -7,7 +7,7 @@ from app.keywords import get_or_create_keyword
 from app.models import Keyword, KeywordRelation, KeywordScore, Seed, TrendSignal
 from app.analysis.pod_filter import PodFilterRules
 from app.pipeline.rescore import refilter, rescore
-from app.pipeline.scan import run_scan
+from app.services.scans import run_scan
 
 TODAY = date(2026, 10, 5)
 

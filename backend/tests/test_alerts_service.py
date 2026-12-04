@@ -68,7 +68,7 @@ def test_second_run_is_deduped(session):
 
 
 async def test_run_scan_survives_alert_failure(session_factory, monkeypatch):
-    from app.pipeline import scan as scan_mod
+    from app.services import scans as scan_mod
     from tests.fakes import FakeConnector
 
     def boom(*a, **k):

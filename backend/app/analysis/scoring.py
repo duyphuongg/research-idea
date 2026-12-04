@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import date
 from statistics import mean
 
-from app.config_files import load_yaml
+from app.config_files import load_dataclass, load_yaml
 
 PRIMARY_METRICS = {
     "etsy": "views_per_day",
@@ -61,13 +61,7 @@ class KeywordScoreResult:
 
 
 def load_weights() -> Weights:
-    data = load_yaml("scoring.yaml").get("weights") or {}
-    defaults = Weights()
-    return Weights(
-        demand=float(data.get("demand", defaults.demand)),
-        momentum=float(data.get("momentum", defaults.momentum)),
-        competition=float(data.get("competition", defaults.competition)),
-    )
+    return load_dataclass(Weights, load_yaml("scoring.yaml").get("weights"), "scoring.yaml weights")
 
 
 def percentile_ranks(values: dict[int, float]) -> dict[int, float]:

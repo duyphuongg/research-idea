@@ -1,11 +1,11 @@
 """Etsy Listing Signals: config, per-listing growth metrics and classification (pure)."""
 
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from app.analysis.momentum import MomentumConfig, steady_rate
 from app.analysis.velocity import SnapshotPoint
-from app.config_files import load_yaml
+from app.config_files import load_dataclass, load_yaml
 
 SIGNAL_STATUSES = ("super_breakout", "steady_grower", "graduated", "calibrating", "normal", "gone")
 BREAKOUT_STATUSES = ("super_breakout", "steady_grower")
@@ -61,33 +61,13 @@ class ListingMetrics:
         return self.momentum if self.momentum is not None else self.delta_saves
 
 
-def _load_dataclass(cls, raw: dict):
-    names = {f.name: f.type for f in fields(cls)}
-    return cls(**{
-        k: (int(v) if names[k] in (int, "int") else float(v)) for k, v in (raw or {}).items() if k in names
-    })
-
-
 def load_signals_config() -> SignalsConfig:
     data = load_yaml("listing_signals.yaml")
-    thresholds = _load_dataclass(Thresholds, data.get("thresholds"))
-    defaults = SignalsConfig(queries=())
-    return SignalsConfig(
+    return load_dataclass(
+        SignalsConfig, data, "listing_signals.yaml",
         queries=tuple(str(q) for q in data.get("queries") or ()),
-        seed_query_suffix=str(data.get("seed_query_suffix", defaults.seed_query_suffix)),
-        pages_per_query=int(data.get("pages_per_query", defaults.pages_per_query)),
-        max_age_days=int(data.get("max_age_days", defaults.max_age_days)),
-        track_days=int(data.get("track_days", defaults.track_days)),
-        max_tracked=int(data.get("max_tracked", defaults.max_tracked)),
-        shop_discovery_top=int(data.get("shop_discovery_top", defaults.shop_discovery_top)),
-        shop_discovery_per_shop=int(data.get("shop_discovery_per_shop", defaults.shop_discovery_per_shop)),
-        quota_reserve=int(data.get("quota_reserve", defaults.quota_reserve)),
-        cold_after_days=int(data.get("cold_after_days", defaults.cold_after_days)),
-        cold_min_saves_per_day=float(data.get("cold_min_saves_per_day", defaults.cold_min_saves_per_day)),
-        min_tag_listings=int(data.get("min_tag_listings", defaults.min_tag_listings)),
-        max_tags=int(data.get("max_tags", defaults.max_tags)),
-        thresholds=thresholds,
-        momentum=_load_dataclass(MomentumConfig, data.get("momentum")),
+        thresholds=load_dataclass(Thresholds, data.get("thresholds"), "listing_signals.yaml thresholds"),
+        momentum=load_dataclass(MomentumConfig, data.get("momentum"), "listing_signals.yaml momentum"),
     )
 
 

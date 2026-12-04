@@ -10,7 +10,7 @@ from app.analysis.alerts import AlertsConfig
 from app.config import Settings
 from app.keywords import get_or_create_keyword
 from app.models import Alert, KeywordScore, ListingSignal, Product, Seed
-from app.pipeline.scan import run_scan
+from app.services.scans import run_scan
 from app.services.digest import build_digest, maybe_send_weekly_digest
 from app.settings_store import get_setting, set_setting
 

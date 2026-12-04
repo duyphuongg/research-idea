@@ -60,6 +60,11 @@ const DOT: Record<Tone, string> = {
   muted: "bg-ink-2/60",
 };
 
+/** The dot colour of a calendar phase, for compact lists that cannot fit a badge. */
+export function phaseDotClass(phase: CalendarPhase): string {
+  return DOT[PHASE_BADGE[phase].tone];
+}
+
 type Props =
   | { kind: "scan"; status: ScanStatus; label?: string; className?: string }
   | { kind: "signal"; status: SignalStatus; label?: string; className?: string }

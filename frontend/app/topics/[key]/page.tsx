@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import IpBadge from "@/components/IpBadge";
 import { ButtonLink, Button, Delta, EmptyState, Hint, Notice, PageHeader, Section, StatusBadge, Tabs } from "@/components/ui";
 import { ApiError, api, type TopicDetail, type TopicMember, type TopicStage } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt, formatNumber, formatPrice } from "@/lib/format";
 
 /** Life of a niche, in order. "Hạ nhiệt" is where it ends up once interest fades. */
@@ -23,7 +24,6 @@ const STAGE_ADVICE: Record<TopicStage, string> = {
   cooling: "Đang nguội. Chỉ làm nếu có góc mới, đừng dồn nhiều mẫu.",
 };
 
-type Load = { key: string; data?: TopicDetail; error?: string };
 
 function decodeKey(raw: string | string[] | undefined): string {
   const value = Array.isArray(raw) ? raw[0] : raw ?? "";
@@ -36,27 +36,9 @@ function decodeKey(raw: string | string[] | undefined): string {
 
 export default function TopicDetailPage() {
   const key = decodeKey(useParams<{ key: string }>().key);
-  const [load, setLoad] = useState<Load | null>(null);
+  const load = useApi(key, () => api.getTopic(key));
   const [onlyNew, setOnlyNew] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .getTopic(key)
-      .then((data) => !cancelled && setLoad({ key, data }))
-      .catch(
-        (err) =>
-          !cancelled &&
-          setLoad({
-            key,
-            error: err instanceof ApiError && err.status === 404 ? "not_found" : String(err),
-          }),
-      );
-    return () => {
-      cancelled = true;
-    };
-  }, [key]);
 
   async function follow() {
     try {
@@ -68,8 +50,8 @@ export default function TopicDetailPage() {
   }
 
   const back = { href: "/topics", label: "Ngách mới nổi" };
-  if (!load || load.key !== key) return <PageHeader back={back} title={key} description="Đang tải…" />;
-  if (load.error === "not_found")
+  if (load.loading) return <PageHeader back={back} title={key} description="Đang tải…" />;
+  if (load.notFound)
     return (
       <div>
         <PageHeader back={back} title={key} />
@@ -84,7 +66,7 @@ export default function TopicDetailPage() {
         />
       </div>
     );
-  if (load.error || !load.data)
+  if (!load.data)
     return (
       <div>
         <PageHeader back={back} title={key} />
@@ -334,7 +316,7 @@ function MemberGrid({ members }: { members: TopicMember[] }) {
             rel="noreferrer"
             className="block overflow-hidden rounded-md border border-rule bg-sheet hover:border-ink-2"
           >
-            <div className="relative aspect-[4/5] bg-paper">
+            <div className="relative aspect-[4/5] overflow-hidden bg-paper">
               {m.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={m.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />

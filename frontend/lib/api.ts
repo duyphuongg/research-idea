@@ -267,7 +267,10 @@ export type CalendarEvent = {
   seed_ideas: CalendarIdea[];
   radar_matches: CalendarMatch[];
   topic_matches: { key: string; score: number; listings: number; rank: number }[];
+  /** The event to prepare next; only for events at their peak, past the order cutoff, or done. */
+  next_up: CalendarNextUp | null;
 };
+export type CalendarNextUp = { key: string; name: string; start: string; days_until: number; phase: CalendarPhase; phase_label: string };
 export type CalendarPage = { today: string; fulfillment_days: number; events: CalendarEvent[] };
 
 export type AlertKind = "niche" | "listing" | "hot_product" | "shop" | "topic" | "shopify";
@@ -402,6 +405,10 @@ export type TagResearch = {
   lift: number | null;
   together: { tag: string; listings: number; hot_listings: number; ip_level: IpLevel }[];
   title_phrases: string[];
+  /** Up to 3 ready-made Etsy titles (≤ 140 characters). */
+  titles: string[];
+  /** New saves per scan day over the last 30 days, across every listing with the tag. */
+  trend: { date: string; new_saves: number; listings: number }[];
   hot: {
     id: number;
     title: string;

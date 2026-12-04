@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     etsy_api_key: str | None = None
     scheduler_enabled: bool = True
     raw_retention_days: int = 1  # raw API responses are only for debugging; ~27 MB per scan
+    snapshot_retention_days: int = 120  # daily listing/shop snapshots older than this are deleted after a scan
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
     app_url: str | None = None

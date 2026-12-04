@@ -16,7 +16,7 @@ from app.connectors.base import ConnectorError
 from app.connectors.etsy import BASE_URL, QUERY_SUFFIXES
 from app.connectors.http import RateLimiter, Sleep, request_with_retry
 from app.models import Keyword, KeywordScore, TrendSignal
-from app.pipeline.scan import MAX_ERROR_LEN, finish_run, start_run
+from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 
 logger = logging.getLogger(__name__)
 SOURCE = "etsy_counts"

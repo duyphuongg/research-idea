@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import IpBadge from "@/components/IpBadge";
 import { signalSpeed } from "@/components/SignalCard";
 import { Pace } from "@/components/ShopBits";
@@ -22,6 +22,7 @@ import {
   type TrendItem,
   type WorkItem,
 } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDay, formatGrowth, formatInt, formatNumber, formatPrice } from "@/lib/format";
 
 /**
@@ -31,19 +32,10 @@ import { formatDay, formatGrowth, formatInt, formatNumber, formatPrice } from "@
 
 type Load<T> = { data?: T; error?: string };
 
-function useLoad<T>(fetch: () => Promise<T>, deps: unknown[] = []): Load<T> {
-  const [state, setState] = useState<Load<T>>({});
-  useEffect(() => {
-    let cancelled = false;
-    fetch()
-      .then((data) => !cancelled && setState({ data }))
-      .catch((err) => !cancelled && setState({ error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
+/** Load once on mount; one hook per block, so each block fails or waits on its own. */
+function useLoad<T>(fetch: () => Promise<T>): Load<T> {
+  const { data, error } = useApi("once", fetch);
+  return { data, error };
 }
 
 const PHASE_RANK: Record<CalendarEvent["phase"], number> = {
@@ -61,7 +53,13 @@ function nextEvent(page: CalendarPage): CalendarEvent | null {
   const open = page.events.filter(
     (e) => e.phase !== "after" && !(e.phase === "peak" && (e.order_by === null || e.order_by < page.today)),
   );
-  open.sort((a, b) => PHASE_RANK[a.phase] - PHASE_RANK[b.phase] || a.start.localeCompare(b.start));
+  // Awareness months are side themes: the hero shows a buying moment (holiday, occasion, sale) when there is one.
+  open.sort(
+    (a, b) =>
+      Number(a.type === "awareness") - Number(b.type === "awareness") ||
+      PHASE_RANK[a.phase] - PHASE_RANK[b.phase] ||
+      a.start.localeCompare(b.start),
+  );
   return open[0] ?? null;
 }
 
@@ -329,7 +327,7 @@ function Signals({ load }: { load: Load<SignalItem[]> }) {
             rel="noreferrer"
             className="group block overflow-hidden rounded-md border border-rule bg-sheet hover:border-ink-2"
           >
-            <div className="aspect-[4/5] bg-paper">
+            <div className="aspect-[4/5] overflow-hidden bg-paper">
               {s.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />

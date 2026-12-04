@@ -2,11 +2,11 @@
 
 import logging
 from collections.abc import Iterable
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from urllib.parse import quote, urlencode
 
-from app.config_files import load_yaml
+from app.config_files import load_dataclass, load_yaml
 
 logger = logging.getLogger(__name__)
 
@@ -26,21 +26,13 @@ class AlertsConfig:
 
 
 def load_alerts_config() -> AlertsConfig:
-    data = load_yaml("alerts.yaml")
-    kwargs = {}
-    for f in fields(AlertsConfig):
-        if f.name not in data:
-            continue
-        if f.type in (bool, "bool"):
-            kwargs[f.name] = bool(data[f.name])
-        else:
-            kwargs[f.name] = int(data[f.name]) if f.type in (int, "int") else float(data[f.name])
+    config = load_dataclass(AlertsConfig, load_yaml("alerts.yaml"), "alerts.yaml")
     for name in ("quiet_start", "quiet_end"):
-        if name in kwargs and not 0 <= kwargs[name] <= 23:
+        if not 0 <= getattr(config, name) <= 23:
             logger.warning("alerts.yaml: %s=%s is outside 0-23, using the default %s",
-                           name, kwargs[name], getattr(AlertsConfig, name))
-            del kwargs[name]
-    return AlertsConfig(**kwargs)
+                           name, getattr(config, name), getattr(AlertsConfig, name))
+            config = replace(config, **{name: getattr(AlertsConfig, name)})
+    return config
 
 
 LISTING_LABEL = {"super_breakout": "Bứt phá mạnh", "steady_grower": "Tăng đều"}

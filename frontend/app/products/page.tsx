@@ -6,7 +6,8 @@ import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
 import { Button, ButtonLink, Checkbox, EmptyState, Notice, PageHeader, Select } from "@/components/ui";
-import { api, type ProductPage, type ProductQuery, type ProductSort, type ProductType, type Seed } from "@/lib/api";
+import { api, type ProductQuery, type ProductSort, type ProductType, type Seed } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 
 const PAGE_SIZE = 60;
 
@@ -37,8 +38,6 @@ const PRESETS: { label: string; hint: string; patch: Partial<ProductQuery> }[] =
   { label: "Mới trong 90 ngày", hint: "Đăng ≤ 90 ngày, xếp theo tăng trưởng 7 ngày", patch: { max_age: 90, sort: "velocity" } },
 ];
 
-type Result = { key: string; data?: ProductPage; error?: string };
-
 export default function ProductsPage() {
   return (
     <Suspense fallback={null}>
@@ -56,35 +55,24 @@ function ProductsView() {
     offset: 0,
     keyword_id: Number.isInteger(paramKeywordId) && paramKeywordId > 0 ? paramKeywordId : undefined,
   });
-  const [result, setResult] = useState<Result | null>(null);
   const [seeds, setSeeds] = useState<Seed[]>([]);
   const key = JSON.stringify(query);
-  const loading = result?.key !== key;
+  const result = useApi(key, () => api.listProducts(query));
+  const loading = result.loading;
 
   useEffect(() => {
     api.listSeeds().then(setSeeds).catch(() => setSeeds([]));
   }, []);
 
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listProducts(query)
-      .then((data) => !cancelled && setResult({ key, data }))
-      .catch((err) => !cancelled && setResult({ key, error: String(err) }));
-    return () => {
-      cancelled = true;
-    };
-  }, [key, query]);
-
   const update = (patch: Partial<ProductQuery>) => setQuery((q) => ({ ...q, offset: 0, ...patch }));
   const offset = query.offset ?? 0;
-  const total = result?.data?.total ?? 0;
+  const total = result.data?.total ?? 0;
 
   return (
     <div>
       <SourceHealthBanner />
       <PageHeader
-        meta={result?.data && <>{total} sản phẩm</>}
+        meta={result.data && <>{total} sản phẩm</>}
         title="Bán chạy"
         description="Sản phẩm bán chạy theo từ khoá trên Etsy, xếp theo mức tăng gần đây."
       />
@@ -168,13 +156,13 @@ function ProductsView() {
         hiển thị shop ở Mỹ. 🔥 = top 10% tăng trưởng trong cùng nguồn và loại áo.
       </p>
 
-      {result?.error && !loading && (
+      {result.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
       {loading && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
-      {!loading && result?.data && result.data.items.length === 0 && (
+      {!loading && result.data && result.data.items.length === 0 && (
         <EmptyState
           title="Chưa có sản phẩm"
           body={<>Thêm từ khoá trong <Link href="/settings" className="underline">Cài đặt</Link> rồi bấm &quot;Quét ngay&quot;.</>}
@@ -187,7 +175,7 @@ function ProductsView() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-        {result?.data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
+        {result.data?.items.map((p) => <ProductCard key={p.id} product={p} />)}
       </div>
 
       {total > PAGE_SIZE && (
