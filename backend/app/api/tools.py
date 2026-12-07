@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, Field
@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_session
+from app.clock import utcnow
 from app.models import TagSet
 from app.services.tools import tag_research, tag_score
 
@@ -52,7 +53,7 @@ def list_tag_sets(session: Session = Depends(get_session)) -> list[TagSet]:
 
 @router.post("/tag-sets", response_model=TagSetOut, status_code=201)
 def create_tag_set(body: TagSetIn, session: Session = Depends(get_session)) -> TagSet:
-    now = datetime.now(UTC).replace(tzinfo=None)
+    now = utcnow()
     row = TagSet(name=body.name.strip(), tags=_clean(body.tags), created_at=now, updated_at=now)
     session.add(row)
     session.commit()
@@ -65,7 +66,7 @@ def update_tag_set(set_id: int, body: TagSetIn, session: Session = Depends(get_s
     if row is None:
         raise HTTPException(404, "Không có bộ tag này")
     row.name, row.tags = body.name.strip(), _clean(body.tags)
-    row.updated_at = datetime.now(UTC).replace(tzinfo=None)
+    row.updated_at = utcnow()
     session.commit()
     return row
 

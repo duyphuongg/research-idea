@@ -10,7 +10,7 @@ queries:
   - comfort colors shirt
   - halloween shirt
   - christmas shirt
-  # Thêm 04/12/2026 (mỗi từ khoá tốn 3 lượt gọi Etsy mỗi lần quét; một lần quét dùng ~850/5.000 lượt mỗi ngày)
+  # Thêm 04/12/2026 (mỗi từ khoá tốn 3 lượt gọi Etsy mỗi lần quét; trước khi tăng shop_discovery_top lên 1.500, một lần quét dùng ~850/5.000 lượt mỗi ngày; mỗi shop thêm ~1 lượt)
   - personalized shirt
   - custom name shirt
   - family shirt
@@ -24,7 +24,7 @@ pages_per_query: 3              # 100 listing / trang, sắp theo ngày tạo
 max_age_days: 45                # chỉ nhận listing đăng trong 45 ngày
 track_days: 60                  # ngừng cập nhật sau 60 ngày tuổi
 max_tracked: 50000
-shop_discovery_top: 600       # mỗi lần quét đọc thêm mẫu mới của 600 shop bán chạy nhất (+ shop đang theo dõi)
+shop_discovery_top: 1500      # mỗi lần quét đọc thêm mẫu mới của 1.500 shop bán chạy nhất (+ shop đang theo dõi); 04/12 tăng từ 600 sau khi so với podtrends: nhiều mẫu áo đang thắng nằm ở shop hạng ~1.100
 shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ max_age_days) mỗi shop
 cold_after_days: 7            # mẫu quá 7 ngày tuổi chỉ được cập nhật tiếp nếu …
 cold_min_saves_per_day: 0.3   # … có ≥ 0,3 lượt lưu mỗi ngày tuổi (mẫu đang lên luôn được giữ)

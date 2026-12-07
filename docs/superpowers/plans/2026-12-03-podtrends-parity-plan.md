@@ -138,13 +138,15 @@ gọi như họ (50/ngày) vì chạy trên máy anh.
 
 ## Song song — dọn code (theo review 12/11)
 
-> **Xong 04/12** (trừ "gom ngày UTC / giờ Mỹ" và index "ngày mới nhất", để sau):
+> **Xong 04/12; hai việc cuối xong 07/12:**
 > - `config_files.load_dataclass` đọc config theo kiểu của từng trường.
 > - `pipeline/runs.py` (start/finish run); `run_scan` chuyển lên `services/scans.py`. `pipeline/` chỉ còn đọc `services.shops`.
 > - Quét ngay / quét theo lịch chạy trên luồng riêng.
 > - Thêm shop Shopify ghi DB ngoài event loop; hai lần thêm cùng lúc trả 409.
 > - Sau mỗi lần quét xoá snapshot listing/shop cũ hơn `snapshot_retention_days` (120).
 > - `lib/useApi.ts` dùng cho 10 trang; niche, alerts, competitors và AppShell giữ cách riêng.
+> - `app/clock.py`: `utcnow` / `utc_today` (ngày dữ liệu, theo UTC) / `us_today` (lịch bán hàng, giờ Mỹ). Trang đối thủ trước dùng ngày máy Mac nên lệch 1 ngày từ 0h–7h sáng.
+> - Index cột ngày của `product_snapshots` / `shop_snapshots` (migration `a7c9e1b3d548`): lấy ngày mới nhất từ 38ms còn dưới 1ms.
 
 - Gỡ phụ thuộc vòng `pipeline/` ↔ `services/` (tách `start_run`/`finish_run`, đưa phần sau quét lên tầng điều phối).
 - Một hàm đọc config dùng chung (hiện 4 bản sao, kiểu dữ liệu bool/str sẽ bị đọc thành số).

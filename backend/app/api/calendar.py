@@ -1,5 +1,4 @@
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -15,6 +14,7 @@ from app.analysis.us_calendar import (
     phase,
 )
 from app.api.deps import get_session
+from app.clock import us_today
 from app.api.schemas import CalendarEventOut, CalendarNextUp, CalendarPage
 from app.services.calendar_ideas import latest_scores, latest_topic_rows, radar_matches, seed_ideas, topic_matches
 
@@ -29,7 +29,7 @@ def get_calendar(
     today: date | None = None,
     session: Session = Depends(get_session),
 ) -> CalendarPage:
-    today = today or datetime.now(ZoneInfo("America/New_York")).date()
+    today = today or us_today()
     cfg = load_calendar()
     defs, fulfillment_days, buffer = cfg.events, cfg.fulfillment_days, cfg.ship_buffer_days
     scores = latest_scores(session)

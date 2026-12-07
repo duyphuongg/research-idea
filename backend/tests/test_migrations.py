@@ -56,3 +56,16 @@ def test_products_shop_id_is_indexed(tmp_path):
     indexed = [i["column_names"] for i in inspect(create_engine(url)).get_indexes("products")]
     assert ["shop_id"] in indexed
     assert Base.metadata.tables["products"].c.shop_id.index is True
+
+
+def test_snapshot_dates_are_indexed(tmp_path):
+    url = f"sqlite:///{tmp_path / 'd.db'}"
+    cfg = Config(str(BACKEND_DIR / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND_DIR / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    cfg.attributes["configure_logger"] = False
+    command.upgrade(cfg, "head")
+
+    inspector = inspect(create_engine(url))
+    for table in ("product_snapshots", "shop_snapshots"):
+        assert ["date"] in [i["column_names"] for i in inspector.get_indexes(table)]

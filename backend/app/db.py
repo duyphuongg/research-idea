@@ -1,17 +1,13 @@
-from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from app.clock import utcnow  # noqa: F401  (re-exported: models and services import it from here)
+
 
 class Base(DeclarativeBase):
     pass
-
-
-def utcnow() -> datetime:
-    """Naive UTC timestamp; all datetimes in the DB are naive UTC."""
-    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 def make_engine(url: str) -> Engine:

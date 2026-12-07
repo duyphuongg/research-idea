@@ -73,7 +73,8 @@ class ShopSnapshot(Base):
     """One per shop per UTC date; a later scan the same day overwrites it."""
 
     __tablename__ = "shop_snapshots"
-    __table_args__ = (UniqueConstraint("shop_id", "date"),)
+    # The date index serves "latest date" lookups and pruning; the unique key leads with shop_id.
+    __table_args__ = (UniqueConstraint("shop_id", "date"), Index("ix_shop_snapshots_date", "date"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
@@ -123,7 +124,7 @@ class ProductKeyword(Base):
 
 class ProductSnapshot(Base):
     __tablename__ = "product_snapshots"
-    __table_args__ = (UniqueConstraint("product_id", "date"),)
+    __table_args__ = (UniqueConstraint("product_id", "date"), Index("ix_product_snapshots_date", "date"))
 
     id: Mapped[int] = mapped_column(primary_key=True)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))

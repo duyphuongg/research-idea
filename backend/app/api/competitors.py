@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_session
 from app.api.schemas import CompetitorOut, CompetitorProductOut, CompetitorProductPage
+from app.clock import utc_today
 from app.connectors.base import ConnectorError
 from app.models import ShopifyProduct, ShopifyStore
 from app.pipeline.shopify import ShopifyClient, load_shopify_config, normalize_domain, store_catalogue
@@ -22,7 +23,7 @@ class CompetitorIn(BaseModel):
 
 
 def _new_since() -> date:
-    return date.today() - timedelta(days=load_shopify_config().new_days)
+    return utc_today() - timedelta(days=load_shopify_config().new_days)
 
 
 def _out(session: Session, store: ShopifyStore, since: date) -> CompetitorOut:
@@ -65,7 +66,7 @@ async def add_competitor(body: CompetitorIn, session: Session = Depends(get_sess
         store = ShopifyStore(domain=domain, name=name, baseline_done=False)
         session.add(store)
         session.flush()
-        store_catalogue(session, store, raws, date.today())  # baseline: nothing is "new" yet
+        store_catalogue(session, store, raws, utc_today())  # baseline: nothing is "new" yet
         session.commit()
         return store
 

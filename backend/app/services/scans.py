@@ -1,7 +1,7 @@
 import asyncio
 import logging
 from collections.abc import Sequence
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 from typing import Any
 
 from sqlalchemy import func, select
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings, get_settings
 from app.connectors.base import Connector
-from app.db import utcnow
+from app.clock import utc_today, utcnow
 from app.models import ScanRun
 from app.notify.telegram import send_pending
 from app.pipeline.jobs import ScanJob
@@ -35,7 +35,7 @@ async def run_scan(
     settings: Settings | None = None,
 ) -> list[int]:
     """One full scan: collect and rescore (pipeline), then topics, alerts, Telegram and clean-up."""
-    today = today or datetime.now(timezone.utc).date()
+    today = today or utc_today()
     settings = settings or get_settings()
     run_ids = await collect(session_factory, connectors, jobs, today)
 
