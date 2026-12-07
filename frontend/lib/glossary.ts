@@ -20,6 +20,7 @@ export const GLOSSARY = {
   tu_khoa_kham_pha:
     "Từ khoá app tự tìm ra (từ tag Etsy, gợi ý Google) chứ không phải từ khoá bạn tự thêm vào Watchlist.",
   chi_pod: "Ẩn cụm từ không phải nhu cầu mua áo (tên người, tin tức, sản phẩm khác…).",
+  gop_y: "Gộp các từ khoá cùng một ý (christmas shirt, christmas sweatshirt… → christmas) và ẩn từ khoá chỉ gồm từ chung như loại áo, “gift”, “comfort color”. Danh sách từ chung nằm trong config/topics.yaml.",
   ban_chay_hot: "Top 10% sản phẩm tăng nhanh nhất trong cùng loại áo.",
 } as const;
 

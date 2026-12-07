@@ -19,7 +19,7 @@ CHUNK = 900  # ids per IN (...) query, under SQLite's parameter limit
 
 def corpus(session: Session) -> Corpus:
     """Apparel Etsy listings seen in the last FRESH_DAYS, with canonical tags; rebuilt when a new scan lands."""
-    return per_scan(session, "tag_corpus", lambda: _build_corpus(session))
+    return per_scan(session, "tag_corpus", _build_corpus)
 
 
 def _build_corpus(session: Session) -> Corpus:
@@ -88,10 +88,26 @@ def main_product_type(session: Session, ids: list[int]) -> str | None:
 
 
 def tag_research(session: Session, tag: str) -> dict:
-    return per_scan(session, "tag_research", lambda: _tag_research(session, tag), arg=canonical_keyword(tag) or tag)
+    """Scan data (listings, hot listings, trend, product type) is cached until the next scan; IP levels, the safe
+    title phrases and the keyword link are worked out on every call, so ip_terms.yaml edits and new seeds show."""
+    data = per_scan(session, "tag_research", lambda s: _tag_data(s, tag), arg=canonical_keyword(tag) or tag)
+    r = data["research"]
+    index = ip_index(session)
+    keyword_id = session.scalar(select(Keyword.id).where(Keyword.text == r["tag"]))
+    phrases = [t["tag"] for t in r["together"] if " " in t["tag"]][:6]
+    safe_phrases = [p for p in phrases if index.check(p)["level"] != "red"]
+    return {
+        "tag": r["tag"], "keyword_id": keyword_id, "ip_level": index.check(r["tag"])["level"],
+        "listings": r["listings"], "hot_listings": r["hot_listings"], "lift": r["lift"],
+        "together": [{**t, "ip_level": index.check(t["tag"])["level"]} for t in r["together"]],
+        "title_phrases": phrases,
+        "titles": build_titles(r["tag"], safe_phrases, data["product_type"]) if r["listings"] else [],
+        "trend": data["trend"],
+        "hot": data["hot"],
+    }
 
 
-def _tag_research(session: Session, tag: str) -> dict:
+def _tag_data(session: Session, tag: str) -> dict:
     c = corpus(session)
     r = research_tag(tag, c)
     hot = []
@@ -107,16 +123,9 @@ def _tag_research(session: Session, tag: str) -> dict:
                 "currency": p.currency, "status": sig.status, "age_days": sig.age_days,
                 "speed": sig.momentum if sig.momentum is not None else sig.delta_saves,
             })
-    index = ip_index(session)
-    keyword_id = session.scalar(select(Keyword.id).where(Keyword.text == r["tag"]))
-    phrases = [t["tag"] for t in r["together"] if " " in t["tag"]][:6]
-    safe_phrases = [p for p in phrases if index.check(p)["level"] != "red"]
     return {
-        "tag": r["tag"], "keyword_id": keyword_id, "ip_level": index.check(r["tag"])["level"],
-        "listings": r["listings"], "hot_listings": r["hot_listings"], "lift": r["lift"],
-        "together": [{**t, "ip_level": index.check(t["tag"])["level"]} for t in r["together"]],
-        "title_phrases": phrases,
-        "titles": build_titles(r["tag"], safe_phrases, main_product_type(session, r["ids"])) if r["listings"] else [],
+        "research": r,
+        "product_type": main_product_type(session, r["ids"]) if r["listings"] else None,
         "trend": tag_trend(session, r["ids"]),
         "hot": hot,
     }

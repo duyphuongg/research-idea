@@ -146,6 +146,8 @@ export type TrendItem = {
   competition_level?: CompetitionLevel | null;
   /** 0–100: demand + momentum discounted by competition (null without competition data). */
   opportunity?: number | null;
+  /** Lower-ranked keywords with the same idea, folded into this row (when grouped). */
+  variants?: string[];
 };
 
 export type TrendPage = { date: string | null; items: TrendItem[] };
@@ -155,6 +157,8 @@ export type TrendQuery = {
   source?: string;
   origin?: "seed" | "discovered";
   pod_only?: boolean;
+  /** Fold keywords with the same idea into one row and drop generic-only ones (API default: true). */
+  group?: boolean;
   sort?: TrendSort;
   limit?: number;
 };
@@ -545,7 +549,11 @@ export const api = {
   getTopic: (key: string) => request<TopicDetail>(`/api/topics/${encodeURIComponent(key)}`),
   listTrends: (q: TrendQuery = {}) =>
     request<TrendPage>(
-      `/api/trends${toQuery({ ...q, pod_only: q.pod_only === undefined ? undefined : String(q.pod_only) })}`,
+      `/api/trends${toQuery({
+        ...q,
+        pod_only: q.pod_only === undefined ? undefined : String(q.pod_only),
+        group: q.group === undefined ? undefined : String(q.group),
+      })}`,
     ),
   getTrend: (id: number) => request<TrendDetail>(`/api/trends/${id}`),
   listSeeds: () => request<Seed[]>("/api/seeds"),

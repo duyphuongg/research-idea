@@ -7,6 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.analysis.scoring import HISTORY_DAYS
+from app.analysis.topics import load_topics_config, topic_key
 from app.api.deps import get_session
 from app.api.schemas import (
     RelatedKeywordOut,
@@ -102,6 +103,7 @@ def list_trends(
     origin: Literal["seed", "discovered"] | None = None,
     pod_only: bool = True,
     sort: Literal["score", "opportunity"] = "score",
+    group: bool = True,
     limit: int = Query(100, ge=1, le=500),
     session: Session = Depends(get_session),
 ) -> TrendPage:
@@ -124,6 +126,9 @@ def list_trends(
         selected.sort(key=lambda row: (opportunity(row[0]) is None, -(opportunity(row[0]) or 0), row[1].id))
     else:
         selected.sort(key=lambda row: (-row[0].score, row[1].id))
+    variants: dict[int, list[str]] = {}
+    if group:
+        selected, variants = _group_by_idea(selected)
     selected = selected[:limit]
     seeds = _seed_texts(session)
     ids = [k.id for _, k in selected]
@@ -131,8 +136,35 @@ def list_trends(
     counts = _listing_counts(session, ids, latest)
     return TrendPage(
         date=latest,
-        items=[_trend_out(s, k, seeds, history.get(k.id, []), counts.get(k.id)) for s, k in selected],
+        items=[
+            _trend_out(s, k, seeds, history.get(k.id, []), counts.get(k.id)).model_copy(
+                update={"variants": variants.get(k.id, [])}
+            )
+            for s, k in selected
+        ],
     )
+
+
+def _group_by_idea(rows: list[tuple[KeywordScore, Keyword]]):
+    """One row per idea: keywords are reduced to what's left without the generic words of topics.yaml (product
+    types, "gift", "comfort color"…), so "christmas sweatshirt" / "christmas shirt" / "christmas crewneck" become one
+    "christmas" row, led by the best-ranked keyword. Keywords made only of generic words ("comfort color tee") are
+    dropped: they are SEO tags, not design ideas. `rows` must already be in display order."""
+    words = load_topics_config().generic_words
+    kept: list[tuple[KeywordScore, Keyword]] = []
+    leader: dict[str, int] = {}
+    variants: dict[int, list[str]] = {}
+    for score, keyword in rows:
+        idea = topic_key(keyword.text, words)
+        if idea is None:
+            continue
+        if idea in leader:
+            variants[leader[idea]].append(keyword.text)
+            continue
+        leader[idea] = keyword.id
+        variants[keyword.id] = []
+        kept.append((score, keyword))
+    return kept, variants
 
 
 @router.get("/trends/{keyword_id}", response_model=TrendDetail)

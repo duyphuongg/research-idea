@@ -24,7 +24,7 @@ def finish_scan(session):
 def test_per_scan_reuses_until_a_scan_finishes(session):
     calls = []
 
-    def compute():
+    def compute(s):
         calls.append(1)
         return len(calls)
 
@@ -37,7 +37,7 @@ def test_per_scan_reuses_until_a_scan_finishes(session):
 
 def test_per_scan_off_always_computes(session):
     result_cache.enabled = False
-    assert [result_cache.per_scan(session, "x", lambda: object()) for _ in range(2)][0] is not None
+    assert [result_cache.per_scan(session, "x", lambda s: object()) for _ in range(2)][0] is not None
     assert result_cache._store == {}
 
 
@@ -75,3 +75,24 @@ def test_new_scan_refreshes_cached_metrics(client, data, session):
     assert client.get("/api/shops").json()["items"][0]["sold_count"] == 170  # same scan: cached
     finish_scan(session)
     assert client.get("/api/shops").json()["items"][0]["sold_count"] == 200
+
+
+def test_cached_products_survive_a_rollback_in_another_session(client, data, session_factory):
+    from app.services.hot import compute_product_metrics
+
+    first = client.get("/api/products").json()
+    with session_factory() as s:
+        products, _ = compute_product_metrics(s)  # from the cache
+        s.rollback()
+        s.expire_all()
+    assert products[0].title == "Funny Nurse Shirt"
+    assert client.get("/api/products").json() == first
+
+
+def test_tag_research_ip_level_is_not_cached(client, data, monkeypatch):
+    from app.analysis.ip_check import IpIndex
+    import app.services.tools as tools
+
+    assert client.get("/api/tools/tag?tag=nurse").json()["ip_level"] == "green"
+    monkeypatch.setattr(tools, "ip_index", lambda s: IpIndex(terms={"red": {"x": ["nurse"]}, "yellow": {}}))
+    assert client.get("/api/tools/tag?tag=nurse").json()["ip_level"] == "red"

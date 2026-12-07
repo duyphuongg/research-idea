@@ -114,7 +114,7 @@ def shop_metrics(session: Session, shop_ids: Iterable[int] | None = None) -> lis
     """
     if shop_ids is not None:
         return _shop_metrics(session, shop_ids)
-    cached = per_scan(session, "shop_metrics", lambda: _shop_metrics(session, None))
+    cached = per_scan(session, "shop_metrics", lambda s: _shop_metrics(s, None))
     shops = {s.id: s for s in session.scalars(select(Shop))}
     return [replace(m, shop=shops[m.shop.id]) for m in cached if m.shop.id in shops]
 

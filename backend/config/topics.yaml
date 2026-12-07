@@ -9,9 +9,10 @@ max_topics: 100
 new_lookback_days: 7   # "Mới" = chưa có trong danh sách ở 7 ngày trước
 alert_top: 10          # 🧭 báo khi ngách mới vào top 10 …
 alert_max: 3           # … tối đa 3 tin mỗi lần quét
-# Từ chung bị bỏ khỏi tag trước khi gom (loại áo, giới tính, "gift"…)
+# Từ chung bị bỏ khỏi tag trước khi gom (loại áo, giới tính, "gift", kiểu in thêu…); trang Từ khoá cũng dùng danh sách này để gộp từ cùng ý
 generic_words: [
   shirt, t-shirt, tshirt, tee, tees, sweatshirt, hoodie, crewneck, crew, neck, sweater, top, pullover, apparel,
   clothing, outfit, gift, unisex, comfort, colors, color, graphic, women, men, woman, man, womens, mens, ladies,
   kid, kids, toddler, youth, adult, for, and, the, a, of, with, in, on, to, my, cute, funny, trendy, oversized,
+  embroidered, embroidery,
 ]

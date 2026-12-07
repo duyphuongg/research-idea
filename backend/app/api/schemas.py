@@ -114,6 +114,7 @@ class TrendOut(BaseModel):
     listing_count: int | None = None  # Etsy results for "<kw> shirt"
     competition_level: Literal["low", "medium", "high"] | None = None
     opportunity: float | None = None
+    variants: list[str] = []  # lower-ranked keywords with the same idea, folded into this one (group=true)
 
 
 class TrendPage(BaseModel):

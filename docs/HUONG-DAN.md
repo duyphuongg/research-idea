@@ -81,6 +81,7 @@ Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
 - **Nguồn**: chấm màu cho biết ngách có từ đâu (cyan = Etsy, vàng = Google).
 - Khối **Sắp tới**: các dịp lễ gần nhất từ Lịch mùa vụ.
 - Bộ lọc: **Nguồn**, **Loại keyword** (Seed + khám phá / Chỉ seed / Chỉ ngách khám phá), **Chỉ POD** (ẩn cụm không phải nhu cầu mua áo).
+- **Gộp từ cùng ý** (bật sẵn): "christmas shirt", "christmas sweatshirt", "christmas crewneck"… gộp thành một dòng (từ khoá điểm cao nhất, dòng "Cùng ý:" liệt kê phần còn lại); từ khoá chỉ gồm từ chung (loại áo, "gift", "comfort color", "embroidered"…) bị ẩn vì là tag SEO, không phải ý tưởng. Danh sách từ chung dùng chung với trang Chủ đề: `backend/config/topics.yaml` → `generic_words`. Tắt ô này để xem danh sách đầy đủ.
 - **Cạnh tranh**: tổng số listing Etsy cho "<ngách> shirt" — Thấp (< 10.000), Vừa (< 50.000), Cao. Có cho keyword Watchlist và khoảng 30 ngách con điểm cao nhất (cập nhật mỗi 3 ngày).
 - Sắp xếp **Cơ hội** = độ hot (nhu cầu + đà tăng) × độ ít cạnh tranh — ngách đang lên mà ít đối thủ lên đầu.
 - Bấm tên ngách → **trang chi tiết**: 5 chỉ số, biểu đồ theo nguồn, keyword liên quan (ngách con/cha), sản phẩm Etsy.

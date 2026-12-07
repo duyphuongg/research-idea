@@ -27,7 +27,7 @@ def compute_product_metrics(session: Session) -> tuple[list[Product], dict[int, 
 
     Cached until the next scan: the products come back detached, with their snapshots loaded; treat them as read-only.
     """
-    return per_scan(session, "product_metrics", lambda: _compute_product_metrics(session))
+    return per_scan(session, "product_metrics", _compute_product_metrics)
 
 
 def _compute_product_metrics(session: Session) -> tuple[list[Product], dict[int, ProductMetrics]]:

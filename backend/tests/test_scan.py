@@ -370,3 +370,20 @@ async def test_raw_payloads_kept_when_the_fetch_reports_errors(session_factory):
     with session_factory() as s:
         assert s.get(ScanRun, run_id).status == "partial"
         assert s.scalar(select(RawPayload)).payload == {"keywords": ["nurse"]}
+
+
+class PersistAndRawFail(FakeConnector):
+    async def fetch(self, keywords):
+        raw = await super().fetch(keywords)
+        raw.payloads = [{"not json": object()}]  # storing the raw payload fails too
+        return raw
+
+    def normalize(self, raw, today):
+        raise ValueError("bad payload")
+
+
+async def test_raw_payload_failure_does_not_hide_the_real_error(session_factory):
+    add_seeds(session_factory, "nurse")
+    [run_id] = await run_scan(session_factory, [PersistAndRawFail()], today=TODAY)
+    with session_factory() as s:
+        assert "ValueError: bad payload" in s.get(ScanRun, run_id).error

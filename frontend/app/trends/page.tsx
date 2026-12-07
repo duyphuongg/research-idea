@@ -117,6 +117,14 @@ export default function TrendRadarPage() {
             />
             <Hint term="chi_pod" />
           </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Checkbox
+              label="Gộp từ cùng ý"
+              checked={query.group ?? true}
+              onChange={(e) => setQuery((q) => ({ ...q, group: e.target.checked }))}
+            />
+            <Hint term="gop_y" />
+          </span>
         </div>
       </div>
 
@@ -197,6 +205,12 @@ export default function TrendRadarPage() {
                         {item.is_seed ? "Trong Watchlist" : "App tự tìm ra"}
                         {item.sources_rising > 0 && <>, {item.sources_rising} nguồn đang tăng</>}
                       </span>
+                      {item.variants && item.variants.length > 0 && (
+                        <span className="mt-0.5 block text-xs text-ink-2" title={item.variants.join(", ")}>
+                          Cùng ý: {item.variants.slice(0, 3).join(", ")}
+                          {item.variants.length > 3 && <> và {item.variants.length - 3} từ khác</>}
+                        </span>
+                      )}
                     </td>
                     <td className={TD}>
                       {main === null ? (

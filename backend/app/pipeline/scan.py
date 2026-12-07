@@ -85,7 +85,7 @@ async def _run_one(
                         )
                 records = persist_batch(session, normalized, today)
                 session.commit()
-        except Exception:
+        except BaseException:  # also on Ctrl-C / a kill mid-persist: keep what's needed to debug it
             _keep_raw(session_factory, run_id, connector.name, raw.payloads)
             raise
         if raw.errors:
@@ -105,10 +105,13 @@ def _keep_raw(
 ) -> None:
     """Store a run's raw API responses, only when something went wrong: they exist for debugging, and the
     Etsy ones are ~60 MB per scan (written, then deleted a day later, they bloated the DB and its WAL)."""
-    with session_factory() as session:
-        for payload in payloads:
-            session.add(RawPayload(scan_run_id=run_id, source=source, payload=payload))
-        session.commit()
+    try:
+        with session_factory() as session:
+            for payload in payloads:
+                session.add(RawPayload(scan_run_id=run_id, source=source, payload=payload))
+            session.commit()
+    except Exception:  # never hide the run's real error behind this one
+        logger.warning("Could not store raw payloads of run %s", run_id, exc_info=True)
 
 
 def checkpoint(engine: Engine) -> None:
@@ -117,7 +120,13 @@ def checkpoint(engine: Engine) -> None:
         return
     try:
         with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
-            con.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+            # TRUNCATE waits for readers while holding off writers: wait 1 s at most, not the usual 15 s, so a
+            # click in the web app is never stuck behind it
+            con.exec_driver_sql("PRAGMA busy_timeout=1000")
+            try:
+                con.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+            finally:
+                con.exec_driver_sql("PRAGMA busy_timeout=15000")
     except Exception:  # a busy reader only makes it partial; the next scan tries again
         logger.warning("WAL checkpoint skipped", exc_info=True)
 

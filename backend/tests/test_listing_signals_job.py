@@ -257,7 +257,7 @@ async def test_batch_503_is_bounded_and_not_bisected(session_factory):
     with session_factory() as s:
         run = s.get(ScanRun, run_id)
         assert run.status in ("failed", "partial")
-        assert "aborted after 3 consecutive failed batches" in run.error
+        assert "aborted after 4 consecutive failed batches" in run.error  # checked after each window of 4
 
 
 async def test_batch_403_fails_fast(session_factory):
@@ -537,3 +537,20 @@ async def test_iter_batches_keeps_id_order_with_concurrency():
     ids = [str(i) for i in range(300)]
     out = [d["listing_id"] async for details, _ in Client("k").iter_batches(ids, 3) for d in details]
     assert out == list(range(300))
+
+
+async def test_iter_batches_keeps_good_chunks_of_an_aborting_window():
+    from app.connectors.base import ConnectorError
+    from app.pipeline.listing_signals import EtsySignalsClient
+
+    class Client(EtsySignalsClient):
+        async def _fetch_chunk(self, chunk):
+            if int(chunk[0]) >= 100:
+                raise ConnectorError("HTTP 503", status=503)
+            return [{"listing_id": int(i)} for i in chunk]
+
+    ids = [str(i) for i in range(500)]
+    client = Client("k")
+    got = [d["listing_id"] async for details, _ in client.iter_batches(ids, 4) for d in details]
+    assert got == list(range(100))  # the window's good chunk is used, then the run stops (3 failed in a row)
+    assert client.failed_ids == {str(i) for i in range(100, 500)}

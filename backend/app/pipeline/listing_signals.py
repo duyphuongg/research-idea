@@ -162,17 +162,17 @@ class EtsySignalsClient:
                 for task in tasks:  # e.g. a 401/403: don't leave the other requests running
                     task.cancel()
                 raise
-            for start, results in zip(window, fetched):
+            for results in fetched:  # every chunk already fetched is used, even if the run then aborts
                 succeeded = False
                 for details, error in results:
                     if error is None:
                         succeeded = True
                     yield details, error
                 consecutive = 0 if succeeded else consecutive + 1
-                if consecutive >= MAX_CONSECUTIVE_FAILED_CHUNKS:
-                    self.failed_ids.update(ids[start + BATCH_SIZE :])
-                    yield [], f"aborted after {consecutive} consecutive failed batches"
-                    return
+            if consecutive >= MAX_CONSECUTIVE_FAILED_CHUNKS:
+                self.failed_ids.update(ids[window[-1] + BATCH_SIZE :])
+                yield [], f"aborted after {consecutive} consecutive failed batches"
+                return
 
 
 def trim_images(listing: dict[str, Any]) -> dict[str, Any]:
@@ -313,14 +313,13 @@ async def _collect_from_shops(
         window = shops[start : start + step]
         # a few shops at a time; results are handled in list order, so discovery stays deterministic
         results = await asyncio.gather(*(client.shop_new(shop_id) for shop_id, _ in window), return_exceptions=True)
+        last_error: BaseException | None = None
         for (_, name), found in zip(window, results):
             if isinstance(found, BaseException):
                 if not isinstance(found, ConnectorError) or found.status in FATAL_STATUSES:
                     raise found
                 failed_in_a_row += 1
-                if failed_in_a_row >= MAX_CONSECUTIVE_FAILED_QUERIES:
-                    errors.append(f"shop discovery aborted after {failed_in_a_row} consecutive failures: {found}")
-                    return
+                last_error = found
                 continue
             failed_in_a_row = 0
             fresh = []
@@ -332,6 +331,9 @@ async def _collect_from_shops(
                 fresh.append((created, lid))
             for _, lid in sorted(fresh, reverse=True)[: config.shop_discovery_per_shop]:
                 discovery[lid] = f"shop: {name}"
+        if failed_in_a_row >= MAX_CONSECUTIVE_FAILED_QUERIES:  # checked per window: its good results are kept
+            errors.append(f"shop discovery aborted after {failed_in_a_row} consecutive failures: {last_error}")
+            return
 
 
 def persist_listings(

@@ -64,7 +64,7 @@ def test_empty_when_no_scores(client):
 
 
 def test_lists_latest_scores_pod_only_by_default(client, data):
-    body = client.get("/api/trends").json()
+    body = client.get("/api/trends?group=false").json()
     assert body["date"] == "2026-10-05"
     assert [i["keyword"] for i in body["items"]] == ["nurse", "nurse gift"]
     nurse, gift = body["items"]
@@ -75,13 +75,26 @@ def test_lists_latest_scores_pod_only_by_default(client, data):
 
 
 def test_filters(client, data):
-    all_items = client.get("/api/trends?pod_only=false").json()["items"]
+    all_items = client.get("/api/trends?pod_only=false&group=false").json()["items"]
     assert [i["keyword"] for i in all_items] == ["brave dodger game", "nurse", "nurse gift"]
     by_source = client.get("/api/trends?source=etsy_tags").json()["items"]
     assert [i["keyword"] for i in by_source] == ["nurse gift"]
-    by_origin = client.get("/api/trends?origin=seed").json()["items"]
+    by_origin = client.get("/api/trends?origin=seed&group=false").json()["items"]
     assert [i["keyword"] for i in by_origin] == ["nurse"]
     assert len(client.get("/api/trends?limit=1").json()["items"]) == 1
+
+
+def test_groups_keywords_with_the_same_idea(client, data, session):
+    for text, score in (("comfort color tee", 95.0), ("nurse shirt", 50.0)):
+        kw = get_or_create_keyword(session, text, origin="discovered")
+        session.add(KeywordScore(keyword_id=kw.id, date=TODAY, score=score, sources_rising=0, sources=["etsy_signals"]))
+    session.commit()
+    items = client.get("/api/trends").json()["items"]
+    # "comfort color tee" is only generic words: dropped; "nurse gift" / "nurse shirt" fold into "nurse"
+    assert [(i["keyword"], i["variants"]) for i in items] == [("nurse", ["nurse gift", "nurse shirt"])]
+    flat = client.get("/api/trends?group=false").json()["items"]
+    assert [i["keyword"] for i in flat] == ["comfort color tee", "nurse", "nurse gift", "nurse shirt"]
+    assert all(i["variants"] == [] for i in flat)
 
 
 def test_detail(client, data):
