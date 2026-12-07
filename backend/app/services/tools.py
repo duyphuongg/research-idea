@@ -1,4 +1,4 @@
-"""Etsy tag tools: the tag corpus of tracked apparel listings (cached per scan date) and the tool results."""
+"""Etsy tag tools: the tag corpus of tracked apparel listings (cached until the next scan) and the tool results."""
 
 from datetime import timedelta
 
@@ -8,22 +8,22 @@ from sqlalchemy.orm import Session
 from app.analysis.tag_tools import Corpus, Listing, build_titles, daily_new_saves, research_tag, score_tags
 from app.keywords import canonical_keyword
 from app.models import Keyword, ListingSignal, Product, ProductSnapshot
+from app.services.cache import per_scan
 from app.services.ip import ip_index
 from app.services.niche import FRESH_DAYS, HOT_STATUSES, PRODUCT_TYPES
 
 HOT_LISTINGS = 12
 TREND_DAYS = 30
 CHUNK = 900  # ids per IN (...) query, under SQLite's parameter limit
-_cache: dict[str, tuple[object, Corpus]] = {}
 
 
 def corpus(session: Session) -> Corpus:
     """Apparel Etsy listings seen in the last FRESH_DAYS, with canonical tags; rebuilt when a new scan lands."""
+    return per_scan(session, "tag_corpus", lambda: _build_corpus(session))
+
+
+def _build_corpus(session: Session) -> Corpus:
     anchor = session.scalar(select(func.max(ProductSnapshot.date)))
-    key = str(session.get_bind().url)
-    hit = _cache.get(key)
-    if hit and hit[0] == anchor:
-        return hit[1]
     rows: list[Listing] = []
     if anchor is not None:
         for pid, tags, status in session.execute(
@@ -38,13 +38,7 @@ def corpus(session: Session) -> Corpus:
             canon = frozenset(c for c in (canonical_keyword(str(t)) for t in tags or []) if c)
             if canon:
                 rows.append(Listing(pid, canon, status in HOT_STATUSES))
-    built = Corpus.build(rows)
-    _cache[key] = (anchor, built)
-    return built
-
-
-def clear_cache() -> None:
-    _cache.clear()
+    return Corpus.build(rows)
 
 
 def tag_score(session: Session, tags: list[str]) -> dict:
@@ -94,6 +88,10 @@ def main_product_type(session: Session, ids: list[int]) -> str | None:
 
 
 def tag_research(session: Session, tag: str) -> dict:
+    return per_scan(session, "tag_research", lambda: _tag_research(session, tag), arg=canonical_keyword(tag) or tag)
+
+
+def _tag_research(session: Session, tag: str) -> dict:
     c = corpus(session)
     r = research_tag(tag, c)
     hot = []

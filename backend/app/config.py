@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     etsy_api_key: str | None = None
     scheduler_enabled: bool = True
     raw_retention_days: int = 1  # raw API responses of failed/partial runs only (for debugging)
-    snapshot_retention_days: int = 120  # daily listing/shop snapshots older than this are deleted after a scan
+    snapshot_retention_days: int = 90  # daily listing/shop snapshots older than this are deleted after a scan (the longest view, the shop series, reads 90 days)
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
     app_url: str | None = None  # e.g. http://<mac>.<tailnet>.ts.net:3737 — used for links in Telegram

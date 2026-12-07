@@ -71,15 +71,17 @@ def _no_real_telegram(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _fresh_ip_index():
-    """The IP index and the tag corpus are cached per database URL; every test's in-memory DB starts fresh."""
+    """The IP index and per-scan results are cached per database URL; every test's in-memory DB starts fresh."""
+    import app.services.cache as result_cache
     from app.services.ip import clear_cache
-    from app.services.tools import clear_cache as clear_tags
 
     clear_cache()
-    clear_tags()
+    result_cache.clear()
+    result_cache.enabled = False  # tests insert data mid-test without a scan run; test_result_cache.py turns it on
     yield
+    result_cache.enabled = True
     clear_cache()
-    clear_tags()
+    result_cache.clear()
 
 
 @pytest.fixture(autouse=True)

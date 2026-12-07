@@ -143,13 +143,17 @@ gọi như họ (50/ngày) vì chạy trên máy anh.
 > - `pipeline/runs.py` (start/finish run); `run_scan` chuyển lên `services/scans.py`. `pipeline/` chỉ còn đọc `services.shops`.
 > - Quét ngay / quét theo lịch chạy trên luồng riêng.
 > - Thêm shop Shopify ghi DB ngoài event loop; hai lần thêm cùng lúc trả 409.
-> - Sau mỗi lần quét xoá snapshot listing/shop cũ hơn `snapshot_retention_days` (120).
+> - Sau mỗi lần quét xoá snapshot listing/shop cũ hơn `snapshot_retention_days` (120, 07/12 giảm còn 90: trang dài nhất đọc 90 ngày).
 > - `lib/useApi.ts` dùng cho 10 trang; niche, alerts, competitors và AppShell giữ cách riêng.
 > - `app/clock.py`: `utcnow` / `utc_today` (ngày dữ liệu, theo UTC) / `us_today` (lịch bán hàng, giờ Mỹ). Trang đối thủ trước dùng ngày máy Mac nên lệch 1 ngày từ 0h–7h sáng.
 > - Index cột ngày của `product_snapshots` / `shop_snapshots` (migration `a7c9e1b3d548`): lấy ngày mới nhất từ 38ms còn dưới 1ms.
 > - 07/12, tối ưu chạy nền: gọi Etsy 4 yêu cầu cùng lúc (`concurrency`, vẫn ≤ 5/giây; đo 1,6 s/shop, 2,6 s/100 mẫu khi gọi lần lượt);
 >   chỉ lưu dữ liệu thô khi lần chạy lỗi (trước ~58 MB/lần quét); `journal_size_limit` 64 MB + `wal_checkpoint(TRUNCATE)` sau quét
->   (file -wal từng 224 MB); bản sao lưu nén gzip (145 → 43 MB).
+>   (file -wal từng 224 MB); bản sao lưu nén gzip (145 → 43 MB), giữ 3 bản.
+> - 07/12: `product_snapshots` / `shop_snapshots` khoá (chủ, ngày) WITHOUT ROWID (migration `b8d0f2c4e659`, bỏ id + index trùng,
+>   −35% hai bảng); `services/cache.per_scan` giữ kết quả nặng (Best Sellers, chỉ số shop, tag corpus, tra tag) tới lần quét
+>   sau (khoá = `max(scan_runs.finished_at)`): /api/shops 1,2 s → 0,07 s, tra tag 1,8 s → 0,002 s, /api/products 1,1 s → 0,14–0,56 s;
+>   backend tốn thêm ~230 MB RAM.
 
 - Gỡ phụ thuộc vòng `pipeline/` ↔ `services/` (tách `start_run`/`finish_run`, đưa phần sau quét lên tầng điều phối).
 - Một hàm đọc config dùng chung (hiện 4 bản sao, kiểu dữ liệu bool/str sẽ bị đọc thành số).

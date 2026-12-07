@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.analysis.product_type import is_digital_listing
 from app.analysis.velocity import SnapshotPoint, compute_velocity, hot_ids, velocity_metric
 from app.models import ListingSignal, Product, ProductKeyword
+from app.services.cache import per_scan
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,13 @@ def compute_product_metrics(session: Session) -> tuple[list[Product], dict[int, 
 
     Etsy design files/transfers stored before the digital filter existed are left out, and so are
     Amazon products kept in the DB from when Amazon was still scanned.
+
+    Cached until the next scan: the products come back detached, with their snapshots loaded; treat them as read-only.
     """
+    return per_scan(session, "product_metrics", lambda: _compute_product_metrics(session))
+
+
+def _compute_product_metrics(session: Session) -> tuple[list[Product], dict[int, ProductMetrics]]:
     products = [p for p in session.scalars(
         select(Product)
         .where(Product.source != "amazon")

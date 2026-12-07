@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from statistics import median
 
@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Product, Shop, ShopSnapshot
+from app.services.cache import per_scan
 from app.services.watchlist import keyword_regex
 
 # Snapshots older than this (relative to each shop's own latest snapshot) are never needed:
@@ -106,7 +107,20 @@ def _prev_week(points: list[tuple[date, int | None]], latest: date) -> Delta | N
 
 
 def shop_metrics(session: Session, shop_ids: Iterable[int] | None = None) -> list[ShopMetrics]:
-    """Metrics for all shops (or the given ids), ordered by shop id. Two bulk queries."""
+    """Metrics for all shops (or the given ids), ordered by shop id.
+
+    All shops: the numbers are cached until the next scan, and each call re-attaches this session's Shop rows, so
+    user edits (watching a shop) show at once. A few given ids are computed directly (cheap).
+    """
+    if shop_ids is not None:
+        return _shop_metrics(session, shop_ids)
+    cached = per_scan(session, "shop_metrics", lambda: _shop_metrics(session, None))
+    shops = {s.id: s for s in session.scalars(select(Shop))}
+    return [replace(m, shop=shops[m.shop.id]) for m in cached if m.shop.id in shops]
+
+
+def _shop_metrics(session: Session, shop_ids: Iterable[int] | None) -> list[ShopMetrics]:
+    """Two bulk queries."""
     shop_q = select(Shop).order_by(Shop.id)
     snap_q = select(
         ShopSnapshot.shop_id, ShopSnapshot.date, ShopSnapshot.sold_count, ShopSnapshot.favorers,

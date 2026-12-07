@@ -73,12 +73,12 @@ class ShopSnapshot(Base):
     """One per shop per UTC date; a later scan the same day overwrites it."""
 
     __tablename__ = "shop_snapshots"
-    # The date index serves "latest date" lookups and pruning; the unique key leads with shop_id.
-    __table_args__ = (UniqueConstraint("shop_id", "date"), Index("ix_shop_snapshots_date", "date"))
+    # Keyed by (shop_id, date) WITHOUT ROWID: the rows live in that key's b-tree, with no surrogate id and no second
+    # copy of the key in a unique index. The date index serves "latest date" lookups and pruning.
+    __table_args__ = (Index("ix_shop_snapshots_date", "date"), {"sqlite_with_rowid": False})
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"))
-    date: Mapped[date] = mapped_column(Date)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
     sold_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     favorers: Mapped[int | None] = mapped_column(Integer, nullable=True)
     listing_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
@@ -124,11 +124,11 @@ class ProductKeyword(Base):
 
 class ProductSnapshot(Base):
     __tablename__ = "product_snapshots"
-    __table_args__ = (UniqueConstraint("product_id", "date"), Index("ix_product_snapshots_date", "date"))
+    # Same layout as shop_snapshots: (product_id, date) WITHOUT ROWID, plus a date index.
+    __table_args__ = (Index("ix_product_snapshots_date", "date"), {"sqlite_with_rowid": False})
 
-    id: Mapped[int] = mapped_column(primary_key=True)
-    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"))
-    date: Mapped[date] = mapped_column(Date)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
     reviews: Mapped[int | None] = mapped_column(Integer)
     favorites: Mapped[int | None] = mapped_column(Integer)
     rating: Mapped[float | None] = mapped_column(Float)
