@@ -1,3 +1,4 @@
+import gzip
 import sqlite3
 from datetime import date
 from pathlib import Path
@@ -20,19 +21,37 @@ def test_sqlite_path():
     assert sqlite_path("postgresql://x/y", Path("/app")) is None
 
 
+def _open(gz: Path, tmp_path: Path) -> sqlite3.Connection:
+    plain = tmp_path / f"restored-{gz.name}.db"
+    plain.write_bytes(gzip.decompress(gz.read_bytes()))
+    return sqlite3.connect(plain)
+
+
 def test_backup_copies_data_and_overwrites_same_day(tmp_path):
     db = tmp_path / "radar.db"
     _make_db(db)
     out = backup_database(db, tmp_path / "backups", keep=14, today=date(2026, 10, 8))
-    assert out.name == "radar-2026-10-08.db"
-    assert sqlite3.connect(out).execute("select x from t").fetchone() == (42,)
+    assert out.name == "radar-2026-10-08.db.gz"
+    assert _open(out, tmp_path).execute("select x from t").fetchone() == (42,)
     con = sqlite3.connect(db)
     con.execute("insert into t values (7)")
     con.commit()
     con.close()
     backup_database(db, tmp_path / "backups", keep=14, today=date(2026, 10, 8))
-    assert sqlite3.connect(out).execute("select count(*) from t").fetchone() == (2,)
-    assert [p.name for p in (tmp_path / "backups").iterdir()] == ["radar-2026-10-08.db"]
+    assert _open(out, tmp_path).execute("select count(*) from t").fetchone() == (2,)
+    assert [p.name for p in (tmp_path / "backups").iterdir()] == ["radar-2026-10-08.db.gz"]
+
+
+def test_backup_prunes_old_plain_backups_too(tmp_path):
+    db = tmp_path / "radar.db"
+    _make_db(db)
+    dest = tmp_path / "backups"
+    dest.mkdir()
+    for day in (1, 2, 3):
+        (dest / f"radar-2026-10-0{day}.db").write_bytes(b"old")
+    (dest / "notes.txt").write_text("keep me")
+    backup_database(db, dest, keep=2, today=date(2026, 10, 3))
+    assert sorted(p.name for p in dest.iterdir()) == ["notes.txt", "radar-2026-10-02.db", "radar-2026-10-03.db.gz"]
 
 
 def test_backup_keeps_only_latest_n(tmp_path):
@@ -42,7 +61,7 @@ def test_backup_keeps_only_latest_n(tmp_path):
     for day in range(1, 6):
         backup_database(db, dest, keep=3, today=date(2026, 10, day))
     assert sorted(p.name for p in dest.iterdir()) == [
-        "radar-2026-10-03.db", "radar-2026-10-04.db", "radar-2026-10-05.db",
+        "radar-2026-10-03.db.gz", "radar-2026-10-04.db.gz", "radar-2026-10-05.db.gz",
     ]
 
 
@@ -57,7 +76,7 @@ def test_backup_drops_raw_payloads_but_keeps_the_source(tmp_path):
 
     out = backup_database(db, tmp_path / "backups", today=date(2026, 10, 8))
 
-    copy = sqlite3.connect(out)
+    copy = _open(out, tmp_path)
     assert copy.execute("select count(*) from raw_payloads").fetchone() == (0,)
     assert copy.execute("select x from t").fetchone() == (42,)
     copy.close()

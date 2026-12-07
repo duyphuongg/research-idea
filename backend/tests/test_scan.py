@@ -34,7 +34,7 @@ async def test_run_scan_persists_and_marks_ok(session_factory):
         assert run.finished_at is not None
         assert s.scalar(select(func.count()).select_from(Product)) == 1
         assert s.scalar(select(ProductSnapshot)).date == TODAY
-        assert s.scalar(select(RawPayload)).payload == {"keywords": ["nurse", "dog mom"]}
+        assert s.scalar(select(RawPayload)) is None  # raw responses are kept only when a run goes wrong
 
 
 async def test_failing_connector_does_not_stop_others(session_factory):
@@ -321,6 +321,24 @@ def test_file_database_uses_wal(tmp_path):
     with engine.connect() as con:
         assert con.exec_driver_sql("pragma journal_mode").scalar() == "wal"
         assert con.exec_driver_sql("pragma busy_timeout").scalar() == 15000
+        assert con.exec_driver_sql("pragma journal_size_limit").scalar() == 64 * 1024 * 1024
+    engine.dispose()
+
+
+async def test_scan_empties_the_wal_file(tmp_path):
+    from app.db import Base, make_engine, make_session_factory
+
+    path = tmp_path / "radar.db"
+    engine = make_engine(f"sqlite:///{path}")
+    Base.metadata.create_all(engine)
+    factory = make_session_factory(engine)
+    with factory() as s:
+        s.add_all(Seed(keyword=f"k{i}" * 50) for i in range(2000))
+        s.commit()
+    assert (tmp_path / "radar.db-wal").stat().st_size > 0
+
+    await run_scan(factory, [], today=TODAY)
+    assert (tmp_path / "radar.db-wal").stat().st_size == 0
     engine.dispose()
 
 
@@ -340,3 +358,15 @@ def test_prune_snapshots_keeps_the_window(session):
     assert prune_snapshots(session, before=cut) == 2
     assert session.scalars(select(ProductSnapshot.date)).all() == [cut]
     assert session.scalars(select(ShopSnapshot.date)).all() == [cut]
+
+
+async def test_raw_payloads_kept_when_the_fetch_reports_errors(session_factory):
+    add_seeds(session_factory, "nurse")
+    fake = FakeConnector()
+    fake.errors = ["nurse: HTTP 500"]
+
+    [run_id] = await run_scan(session_factory, [fake], today=TODAY)
+
+    with session_factory() as s:
+        assert s.get(ScanRun, run_id).status == "partial"
+        assert s.scalar(select(RawPayload)).payload == {"keywords": ["nurse"]}

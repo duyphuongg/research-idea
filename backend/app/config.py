@@ -9,13 +9,13 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/radar.db"
     etsy_api_key: str | None = None
     scheduler_enabled: bool = True
-    raw_retention_days: int = 1  # raw API responses are only for debugging; ~27 MB per scan
+    raw_retention_days: int = 1  # raw API responses of failed/partial runs only (for debugging)
     snapshot_retention_days: int = 120  # daily listing/shop snapshots older than this are deleted after a scan
     telegram_bot_token: str | None = None
     telegram_chat_id: str | None = None
-    app_url: str | None = None
+    app_url: str | None = None  # e.g. http://<mac>.<tailnet>.ts.net:3737 — used for links in Telegram
     backup_dir: str = "data/backups"  # relative to backend/; e.g. an iCloud Drive folder to keep copies off this disk
-    backup_keep: int = 14  # daily copies kept  # e.g. http://<mac>.<tailnet>.ts.net:3737 — used for links in Telegram
+    backup_keep: int = 3  # daily copies kept; each holds the full history, older ones only help if a bug went unnoticed
     cors_origins: list[str] = ["http://localhost:3737"]
 
 

@@ -139,26 +139,40 @@ class EtsySignalsClient:
             return
         yield details, None
 
-    async def iter_batches(
-        self, ids: list[str]
-    ) -> AsyncIterator[tuple[list[dict[str, Any]], str | None]]:
-        """Yield (details, error) per fetched piece.
+    async def _fetch_all(self, chunk: list[str]) -> list[tuple[list[dict[str, Any]], str | None]]:
+        return [result async for result in self._fetch_bisecting(chunk)]
 
-        Deterministic failures are bisected down to single ids; 401/403 raise; other
-        failures mark the whole chunk failed. Stops after repeated fully-failed chunks.
+    async def iter_batches(
+        self, ids: list[str], concurrency: int = 1
+    ) -> AsyncIterator[tuple[list[dict[str, Any]], str | None]]:
+        """Yield (details, error) per fetched piece, in id order.
+
+        `concurrency` chunks are fetched at once. Deterministic failures are bisected down to single ids;
+        401/403 raise; other failures mark the whole chunk failed. Stops after repeated fully-failed chunks.
         """
         consecutive = 0
-        for start in range(0, len(ids), BATCH_SIZE):
-            succeeded = False
-            async for details, error in self._fetch_bisecting(ids[start : start + BATCH_SIZE]):
-                if error is None:
-                    succeeded = True
-                yield details, error
-            consecutive = 0 if succeeded else consecutive + 1
-            if consecutive >= MAX_CONSECUTIVE_FAILED_CHUNKS:
-                self.failed_ids.update(ids[start + BATCH_SIZE :])
-                yield [], f"aborted after {consecutive} consecutive failed batches"
-                return
+        starts = list(range(0, len(ids), BATCH_SIZE))
+        step = max(1, concurrency)
+        for w in range(0, len(starts), step):
+            window = starts[w : w + step]
+            tasks = [asyncio.create_task(self._fetch_all(ids[s : s + BATCH_SIZE])) for s in window]
+            try:
+                fetched = await asyncio.gather(*tasks)
+            except BaseException:
+                for task in tasks:  # e.g. a 401/403: don't leave the other requests running
+                    task.cancel()
+                raise
+            for start, results in zip(window, fetched):
+                succeeded = False
+                for details, error in results:
+                    if error is None:
+                        succeeded = True
+                    yield details, error
+                consecutive = 0 if succeeded else consecutive + 1
+                if consecutive >= MAX_CONSECUTIVE_FAILED_CHUNKS:
+                    self.failed_ids.update(ids[start + BATCH_SIZE :])
+                    yield [], f"aborted after {consecutive} consecutive failed batches"
+                    return
 
 
 def trim_images(listing: dict[str, Any]) -> dict[str, Any]:
@@ -291,30 +305,33 @@ async def _collect_from_shops(
     Stops before Etsy's daily quota drops under quota_reserve, so later jobs and tomorrow's first scan still run.
     """
     failed_in_a_row = 0
-    for shop_id, name in shops:
+    step = max(1, config.concurrency)
+    for start in range(0, len(shops), step):
         if client.remaining_today is not None and client.remaining_today < config.quota_reserve:
             errors.append(f"shop discovery stopped: {client.remaining_today} Etsy requests left today")
             return
-        try:
-            found = await client.shop_new(shop_id)
-        except ConnectorError as exc:
-            if exc.status in FATAL_STATUSES:
-                raise
-            failed_in_a_row += 1
-            if failed_in_a_row >= MAX_CONSECUTIVE_FAILED_QUERIES:
-                errors.append(f"shop discovery aborted after {failed_in_a_row} consecutive failures: {exc}")
-                return
-            continue
-        failed_in_a_row = 0
-        fresh = []
-        for item in found:
-            created = _created_at(item)
-            lid = str(item.get("listing_id") or "")
-            if not lid or lid in tracked or lid in discovery or lid in skip or created is None or created < oldest:
+        window = shops[start : start + step]
+        # a few shops at a time; results are handled in list order, so discovery stays deterministic
+        results = await asyncio.gather(*(client.shop_new(shop_id) for shop_id, _ in window), return_exceptions=True)
+        for (_, name), found in zip(window, results):
+            if isinstance(found, BaseException):
+                if not isinstance(found, ConnectorError) or found.status in FATAL_STATUSES:
+                    raise found
+                failed_in_a_row += 1
+                if failed_in_a_row >= MAX_CONSECUTIVE_FAILED_QUERIES:
+                    errors.append(f"shop discovery aborted after {failed_in_a_row} consecutive failures: {found}")
+                    return
                 continue
-            fresh.append((created, lid))
-        for _, lid in sorted(fresh, reverse=True)[: config.shop_discovery_per_shop]:
-            discovery[lid] = f"shop: {name}"
+            failed_in_a_row = 0
+            fresh = []
+            for item in found:
+                created = _created_at(item)
+                lid = str(item.get("listing_id") or "")
+                if not lid or lid in tracked or lid in discovery or lid in skip or created is None or created < oldest:
+                    continue
+                fresh.append((created, lid))
+            for _, lid in sorted(fresh, reverse=True)[: config.shop_discovery_per_shop]:
+                discovery[lid] = f"shop: {name}"
 
 
 def persist_listings(
@@ -472,7 +489,7 @@ async def run_listing_signals(
             ids, discovery, errors = await collect_listings(
                 client, config, keywords, tracked, today, skip, shops
             )
-            async for details, chunk_error in client.iter_batches(ids):
+            async for details, chunk_error in client.iter_batches(ids, config.concurrency):
                 if chunk_error:
                     errors.append(chunk_error)
                 if not details:

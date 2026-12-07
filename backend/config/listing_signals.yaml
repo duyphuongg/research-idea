@@ -29,6 +29,7 @@ shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ m
 cold_after_days: 7            # mẫu quá 7 ngày tuổi chỉ được cập nhật tiếp nếu …
 cold_min_saves_per_day: 0.3   # … có ≥ 0,3 lượt lưu mỗi ngày tuổi (mẫu đang lên luôn được giữ)
 quota_reserve: 800            # dừng đọc shop khi Etsy chỉ còn < 800 lượt gọi trong ngày (hạn mức 5.000/ngày)
+concurrency: 4                # gọi Etsy 4 yêu cầu cùng lúc (vẫn ≤ 5 yêu cầu/giây); 07/12 thêm để quét nhanh hơn, không tốn thêm lượt
 min_tag_listings: 2             # tag phải có ở >= 2 listing bứt phá
 max_tags: 50
 thresholds:

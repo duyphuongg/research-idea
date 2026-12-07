@@ -37,6 +37,7 @@ class SignalsConfig:
     cold_after_days: int = 7  # older listings are only refreshed while they get at least …
     cold_min_saves_per_day: float = 0.3  # … this many saves per day of age (signals are always kept)
     quota_reserve: int = 800  # stop shop discovery when Etsy's remaining daily requests fall below this
+    concurrency: int = 4  # Etsy requests in flight at once (the client's rate limiter still caps requests/second)
     min_tag_listings: int = 2
     max_tags: int = 50
     thresholds: Thresholds = field(default_factory=Thresholds)

@@ -253,7 +253,7 @@ async def test_batch_503_is_bounded_and_not_bisected(session_factory):
         run_id = await run_listing_signals(
             session_factory, "k", [], DAY1, config=config, client_factory=client_factory
         )
-    assert route.call_count <= 3 * 4  # 3 chunks x (1 try + 3 retries)
+    assert route.call_count <= 4 * 4  # one window of 4 chunks x (1 try + 3 retries)
     with session_factory() as s:
         run = s.get(ScanRun, run_id)
         assert run.status in ("failed", "partial")
@@ -269,7 +269,7 @@ async def test_batch_403_fails_fast(session_factory):
         run_id = await run_listing_signals(
             session_factory, "k", [], DAY1, config=config, client_factory=client_factory
         )
-    assert route.call_count == 1
+    assert route.call_count <= 3  # the 3 chunks go out together; nothing is retried
     with session_factory() as s:
         run = s.get(ScanRun, run_id)
         assert run.status == "failed" and "HTTP 403" in run.error
@@ -496,3 +496,44 @@ def test_cold_listings_are_no_longer_tracked(session):
     add(5, None, 0)  # unknown age: kept
     session.commit()
     assert tracked_listing_ids(session, DAY1, SignalsConfig(queries=())) == {"1", "3", "4", "5"}
+
+
+async def test_shop_discovery_reads_shops_concurrently_in_order():
+    import asyncio as aio
+    from datetime import datetime
+
+    from app.pipeline.listing_signals import _collect_from_shops
+
+    created = int(datetime(2026, 9, 5).timestamp())
+
+    class Client:
+        remaining_today = None
+        in_flight = peak = 0
+
+        async def shop_new(self, shop_id):
+            Client.in_flight += 1
+            Client.peak = max(Client.peak, Client.in_flight)
+            await aio.sleep(0.01 * (5 - shop_id))  # later shops answer first
+            Client.in_flight -= 1
+            return [{"listing_id": shop_id * 10, "original_creation_timestamp": created}]
+
+    discovery: dict[str, str] = {}
+    shops = [(i, f"S{i}") for i in range(1, 6)]
+    await _collect_from_shops(Client(), SignalsConfig(queries=(), concurrency=3), shops, set(), set(),
+                              datetime(2026, 9, 1), discovery, [])
+    assert Client.peak == 3
+    assert list(discovery.items()) == [(str(i * 10), f"shop: S{i}") for i in range(1, 6)]
+
+
+async def test_iter_batches_keeps_id_order_with_concurrency():
+    from app.pipeline.listing_signals import EtsySignalsClient
+
+    class Client(EtsySignalsClient):
+        async def _fetch_chunk(self, chunk):
+            import asyncio as aio
+            await aio.sleep(0.001 * (300 - int(chunk[0])) / 100)
+            return [{"listing_id": int(i)} for i in chunk]
+
+    ids = [str(i) for i in range(300)]
+    out = [d["listing_id"] async for details, _ in Client("k").iter_batches(ids, 3) for d in details]
+    assert out == list(range(300))

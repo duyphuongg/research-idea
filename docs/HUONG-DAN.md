@@ -40,7 +40,7 @@ Thường ngày **không cần gõ lệnh**: app tự bật khi đăng nhập Ma
 
 - Tự bật khi đăng nhập: `make install-autostart` / `make uninstall-autostart`.
 - Quét 8:00 và 20:00: `make install-daily` (đổi giờ: `make install-daily DAILY_HOURS="7 19"`). Máy ngủ đúng giờ → quét bù khi máy thức.
-- Sao lưu: sau mỗi lần quét, 1 bản/ngày trong `backend/data/backups/`, giữ 14 bản.
+- Sao lưu: sau mỗi lần quét, 1 bản/ngày trong `backend/data/backups/` (nén `.db.gz`, ~45 MB/bản), giữ 3 bản gần nhất (`BACKUP_KEEP` trong `backend/.env` để đổi).
 
 Mac phải bật và không ngủ thì điện thoại mới vào được app. Khi cắm sạc: System Settings → Battery → bật "Prevent automatic sleeping when the display is off".
 
@@ -285,4 +285,4 @@ Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví d�
 | Trang báo "Không tải được dữ liệu" | Backend tắt: `make restart` |
 | Không thấy tin Telegram | Tin im lặng không hiện thông báo → mở chat với bot; kiểm tra bằng nút **Gửi tin thử** ở Tin mới |
 | Lần quét lỗi | `make daily-status`; xem `backend/data/logs/daily-scan.log` |
-| Cần khôi phục dữ liệu | `make down`, chép một bản trong `backend/data/backups/` đè lên `backend/data/radar.db`, `make up` |
+| Cần khôi phục dữ liệu | `make down`, rồi `gunzip -c backend/data/backups/radar-NGÀY.db.gz > backend/data/radar.db` (bản cũ chưa nén `.db` thì chép đè), `make up` |

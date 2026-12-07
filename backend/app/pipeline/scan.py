@@ -3,6 +3,7 @@
 import logging
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session, sessionmaker
@@ -58,6 +59,7 @@ def clean_up(
         bind = session.get_bind()
     if today.weekday() == VACUUM_WEEKDAY:  # give back the week's freed pages; rewriting ~100MB per scan is wasteful
         vacuum(bind)
+    checkpoint(bind)
 
 
 async def _run_one(
@@ -68,25 +70,26 @@ async def _run_one(
     status, records, error = "ok", 0, None
     try:
         raw = await connector.fetch(keywords)
-        with session_factory() as session:  # keep raw payloads even if later steps fail
-            for payload in raw.payloads:
-                session.add(RawPayload(scan_run_id=run_id, source=connector.name, payload=payload))
-            session.commit()
-        normalized = connector.normalize(raw, today)
-        with session_factory() as session:
-            if getattr(connector, "replace_daily_signals", False):
-                metrics = {sig.metric for sig in normalized.signals}
-                if metrics:  # same-day rerun: retract rows this batch no longer produces
-                    session.execute(
-                        delete(TrendSignal).where(
-                            TrendSignal.source == connector.name,
-                            TrendSignal.date == today,
-                            TrendSignal.metric.in_(metrics),
+        try:
+            normalized = connector.normalize(raw, today)
+            with session_factory() as session:
+                if getattr(connector, "replace_daily_signals", False):
+                    metrics = {sig.metric for sig in normalized.signals}
+                    if metrics:  # same-day rerun: retract rows this batch no longer produces
+                        session.execute(
+                            delete(TrendSignal).where(
+                                TrendSignal.source == connector.name,
+                                TrendSignal.date == today,
+                                TrendSignal.metric.in_(metrics),
+                            )
                         )
-                    )
-            records = persist_batch(session, normalized, today)
-            session.commit()
+                records = persist_batch(session, normalized, today)
+                session.commit()
+        except Exception:
+            _keep_raw(session_factory, run_id, connector.name, raw.payloads)
+            raise
         if raw.errors:
+            _keep_raw(session_factory, run_id, connector.name, raw.payloads)
             status = "partial" if raw.payloads else "failed"
             error = "\n".join(raw.errors)[:MAX_ERROR_LEN]
     except Exception as exc:  # isolate one connector's failure from the rest
@@ -95,6 +98,28 @@ async def _run_one(
 
     finish_run(session_factory, run_id, connector.name, status, records, error)
     return run_id
+
+
+def _keep_raw(
+    session_factory: sessionmaker[Session], run_id: int, source: str, payloads: list[dict[str, Any]]
+) -> None:
+    """Store a run's raw API responses, only when something went wrong: they exist for debugging, and the
+    Etsy ones are ~60 MB per scan (written, then deleted a day later, they bloated the DB and its WAL)."""
+    with session_factory() as session:
+        for payload in payloads:
+            session.add(RawPayload(scan_run_id=run_id, source=source, payload=payload))
+        session.commit()
+
+
+def checkpoint(engine: Engine) -> None:
+    """Fold the scan's writes into the DB file and empty the -wal file (it would otherwise stay at its peak size)."""
+    if engine.dialect.name != "sqlite":
+        return
+    try:
+        with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as con:
+            con.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+    except Exception:  # a busy reader only makes it partial; the next scan tries again
+        logger.warning("WAL checkpoint skipped", exc_info=True)
 
 
 def vacuum(engine: Engine) -> None:
