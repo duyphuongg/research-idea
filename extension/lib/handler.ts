@@ -1,0 +1,81 @@
+import JSZip from 'jszip';
+import type { RadarApi } from './api';
+import { readCache, writeCache, type KV } from './cache';
+import type { Request } from './messages';
+import type { ListingStats, ListingsResponse, Result } from './types';
+
+interface Deps { kv: KV; api: () => Promise<RadarApi>; fetchImpl: typeof fetch; now: () => number }
+
+const key = (id: string) => `l:${id}`;
+const ordered = (ids: string[], got: Record<string, ListingStats>): ListingStats[] =>
+  ids.flatMap((id) => (got[id] ? [got[id]] : []));
+
+export function makeHandler(deps: Deps) {
+  async function listings(ids: string[]): Promise<Result<ListingsResponse>> {
+    const now = deps.now();
+    const { fresh, stale } = await readCache<ListingStats>(deps.kv, ids.map(key), now);
+    const missing = ids.filter((id) => !(key(id) in fresh));
+    let quotaLow = false;
+    let liveError: string | null = null;
+    const got: Record<string, ListingStats> = {};
+    for (const id of ids) {
+      const hit = fresh[key(id)];
+      if (hit) got[id] = hit;
+    }
+    if (missing.length) {
+      const res = await (await deps.api()).listings(missing);
+      if (!res.ok) {
+        const staleHits = missing.filter((id) => stale[key(id)]);
+        if (res.error.kind === 'offline' && (staleHits.length || Object.keys(got).length)) {
+          for (const id of staleHits) got[id] = stale[key(id)]!.value;
+          const oldest = Math.min(...staleHits.map((id) => stale[key(id)]!.at), now);
+          return { ok: true, stale: true, cachedAt: oldest,
+            data: { listings: ordered(ids, got), quota_low: false, live_error: null } };
+        }
+        return res;
+      }
+      quotaLow = res.data.quota_low;
+      liveError = res.data.live_error;
+      const toCache: Record<string, ListingStats> = {};
+      for (const l of res.data.listings) {
+        got[l.listing_id] = l;
+        if (l.source !== null) toCache[key(l.listing_id)] = l;
+      }
+      await writeCache(deps.kv, toCache, now);
+    }
+    return { ok: true, data: { listings: ordered(ids, got), quota_low: quotaLow, live_error: liveError } };
+  }
+
+  async function zip(urls: string[]): Promise<Result<string>> {
+    const z = new JSZip();
+    let i = 0;
+    for (const url of urls) {
+      try {
+        const res = await deps.fetchImpl(url);
+        if (res.ok) z.file(`image-${++i}.jpg`, await res.arrayBuffer());
+      } catch {
+        // skip an image that fails
+      }
+    }
+    if (i === 0) return { ok: false, error: { kind: 'error', message: 'Không tải được ảnh nào' } };
+    return { ok: true, data: await z.generateAsync({ type: 'base64' }) };
+  }
+
+  return async function handle(req: Request): Promise<Result<unknown>> {
+    const api = () => deps.api();
+    switch (req.type) {
+      case 'listings': return listings(req.ids);
+      case 'history': return (await api()).history(req.id);
+      case 'shop': return (await api()).shop(req.name);
+      case 'track': {
+        if (req.kind === 'listings') await deps.kv.remove([key(req.id)]);
+        return (await api()).track(req.kind, req.id, req.on);
+      }
+      case 'tracked': return (await api()).tracked();
+      case 'status': return (await api()).status();
+      case 'zip': return zip(req.urls);
+      case 'clearCache': await deps.kv.clear(); return { ok: true, data: null };
+      default: return { ok: false, error: { kind: 'error', message: 'Yêu cầu không hợp lệ' } };
+    }
+  };
+}

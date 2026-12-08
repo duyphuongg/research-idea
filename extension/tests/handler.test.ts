@@ -1,0 +1,80 @@
+import { describe, expect, it, vi } from 'vitest';
+import { RadarApi } from '../lib/api';
+import type { KV } from '../lib/cache';
+import { makeHandler } from '../lib/handler';
+import type { ListingStats } from '../lib/types';
+
+function memKV(): KV & { data: Record<string, unknown> } {
+  const data: Record<string, unknown> = {};
+  return {
+    data,
+    async get(keys) { return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])); },
+    async set(items) { Object.assign(data, items); },
+    async remove(keys) { for (const k of keys) delete data[k]; },
+    async clear() { for (const k of Object.keys(data)) delete data[k]; },
+  };
+}
+
+const stat = (id: string): ListingStats => ({
+  listing_id: id, title: 't', price: null, currency: null, views: 1, favorites: 1, age_days: 1, views_per_day: 1,
+  d1_views: null, d7_views: null, d1_favorites: null, d7_favorites: null, tags: [], shop: null, tracked: false,
+  source: 'db', updated_at: null,
+});
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+}
+
+describe('handler', () => {
+  it('fetches only uncached ids, sends Basic auth and caches results', async () => {
+    const kv = memKV();
+    const fetchImpl = vi.fn(async (url: string | URL | Request, _init?: RequestInit) =>
+      json({ listings: [stat('2')], quota_low: false, live_error: null }));
+    let now = 1_000;
+    const api = new RadarApi({ radarUrl: 'https://r.example/', user: 'radar', password: 'pw' }, fetchImpl as typeof fetch);
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => now });
+    await kv.set({ 'l:1': { at: now, value: stat('1') } });
+
+    const res = await handle({ type: 'listings', ids: ['1', '2'] });
+    expect(res.ok && (res.data as { listings: ListingStats[] }).listings.map((l) => l.listing_id)).toEqual(['1', '2']);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchImpl.mock.calls[0]!;
+    expect(String(url)).toBe('https://r.example/api/ext/listings?ids=2');
+    expect((init?.headers as Record<string, string>).Authorization).toBe('Basic ' + btoa('radar:pw'));
+    expect(kv.data['l:2']).toBeTruthy();
+
+    now += 7 * 3_600_000;  // cache expired: refetch both
+    await handle({ type: 'listings', ids: ['1', '2'] });
+    expect(String(fetchImpl.mock.calls[1]![0])).toBe('https://r.example/api/ext/listings?ids=1,2');
+  });
+
+  it('maps 401 to auth and serves stale data when offline', async () => {
+    const kv = memKV();
+    const now = 100_000_000;
+    await kv.set({ 'l:1': { at: now - 8 * 3_600_000, value: stat('1') } });
+    const unauthorized = vi.fn(async () => json({}, 401));
+    const api401 = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, unauthorized as typeof fetch);
+    const h401 = makeHandler({ kv, api: async () => api401, fetchImpl: unauthorized as typeof fetch, now: () => now });
+    const r1 = await h401({ type: 'listings', ids: ['1'] });
+    expect(r1.ok).toBe(false);
+    expect(!r1.ok && r1.error.kind).toBe('auth');
+
+    const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+    const apiOff = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, offline as typeof fetch);
+    const hOff = makeHandler({ kv, api: async () => apiOff, fetchImpl: offline as typeof fetch, now: () => now });
+    const r2 = await hOff({ type: 'listings', ids: ['1'] });
+    expect(r2.ok && r2.stale).toBe(true);
+  });
+
+  it('track invalidates the cached listing and passes the 422 message', async () => {
+    const kv = memKV();
+    await kv.set({ 'l:9': { at: 1, value: stat('9') } });
+    const fetchImpl = vi.fn(async () => json({ detail: 'Ngoài phạm vi Radar' }, 422));
+    const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: '' }, fetchImpl as typeof fetch);
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2 });
+    const res = await handle({ type: 'track', kind: 'listings', id: '9', on: true });
+    expect(!res.ok && res.error).toEqual({ kind: 'scope', message: 'Ngoài phạm vi Radar' });
+    expect(kv.data['l:9']).toBeUndefined();
+    expect((fetchImpl.mock.calls[0] as unknown[])[1]).toMatchObject({ method: 'POST' });
+  });
+});
