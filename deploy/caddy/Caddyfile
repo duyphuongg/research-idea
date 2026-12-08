@@ -1,0 +1,9 @@
+# Public entry for POD Trend Radar: HTTPS (Let's Encrypt, via an sslip.io name for the IP) + a password.
+# __HOST__ = <ip-with-dashes>.sslip.io; __HASH__ = output of `caddy hash-password`.
+__HOST__ {
+	encode gzip
+	basicauth {
+		radar __HASH__
+	}
+	reverse_proxy 127.0.0.1:3737
+}

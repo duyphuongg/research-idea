@@ -1,0 +1,16 @@
+# POD Trend Radar API (FastAPI). Listens on localhost only; Caddy is the public entry.
+[Unit]
+Description=POD Trend Radar API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/pod-radar/backend
+Environment=TZ=Asia/Ho_Chi_Minh
+ExecStart=/home/ubuntu/pod-radar/backend/.venv/bin/uvicorn --factory app.main:create_app --host 127.0.0.1 --port 8020
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

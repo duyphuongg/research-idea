@@ -1,0 +1,18 @@
+# POD Trend Radar UI (Next.js production server). Build it first on the VPS (see deploy/VPS.md).
+[Unit]
+Description=POD Trend Radar UI
+After=pod-radar-api.service
+Wants=pod-radar-api.service
+
+[Service]
+User=ubuntu
+WorkingDirectory=/home/ubuntu/pod-radar/frontend
+Environment=TZ=Asia/Ho_Chi_Minh
+Environment=NODE_ENV=production
+Environment=BACKEND_URL=http://127.0.0.1:8020
+ExecStart=/usr/local/bin/npm run start -- -p 3737 -H 127.0.0.1
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

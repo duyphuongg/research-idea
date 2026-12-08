@@ -19,12 +19,14 @@ from app.api.schemas import CalendarEventOut, CalendarNextUp, CalendarOccasion, 
 from app.analysis.topics import load_topics_config
 from app.services.calendar_ideas import (
     hot_combos,
+    hot_tag_index,
     latest_scores,
     latest_topic_rows,
     radar_matches,
     seed_ideas,
     topic_matches,
 )
+from app.services.cache import per_scan
 from app.services.tools import corpus
 
 router = APIRouter(prefix="/api")
@@ -59,6 +61,7 @@ def get_calendar(
     scores = latest_scores(session)
     topics = latest_topic_rows(session)
     tags = corpus(session)
+    index = per_scan(session, "hot_tag_index", lambda s: hot_tag_index(corpus(s)))
     generic = load_topics_config().generic_words
     events = []
     lookup = occurrences(defs, today, days + HANDOFF_LOOKAHEAD_DAYS)
@@ -78,7 +81,7 @@ def get_calendar(
     for occ in occurrences(defs, today, days):
         m = milestones(occ, fulfillment_days, buffer)
         current = phase(occ, today, fulfillment_days, buffer)
-        hot_listings, combos = hot_combos(occ, tags, generic)
+        hot_listings, combos = hot_combos(occ, tags, generic, index=index)
         events.append(
             CalendarEventOut(
                 key=occ.event.key,

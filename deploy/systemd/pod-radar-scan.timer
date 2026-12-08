@@ -1,0 +1,10 @@
+# Scans at 08:00 and 20:00 Vietnam time. Persistent: a run missed while the VPS was down starts at boot.
+[Unit]
+Description=POD Trend Radar scans 08:00 and 20:00 (Vietnam time)
+
+[Timer]
+OnCalendar=*-*-* 08,20:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target

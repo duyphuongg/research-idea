@@ -1,0 +1,16 @@
+# One full scan + backup. Started by pod-radar-scan.timer; by hand: sudo systemctl start --no-block pod-radar-scan
+[Unit]
+Description=POD Trend Radar daily scan
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/pod-radar/backend
+Environment=TZ=Asia/Ho_Chi_Minh
+ExecStart=/bin/sh -c 'exec .venv/bin/python scripts/daily_scan.py >> data/logs/daily-scan.log 2>&1'
+# Warm the per-scan caches (tag corpus, calendar) so the first page view after a scan is fast
+ExecStartPost=-/usr/bin/curl -s -o /dev/null -m 120 http://127.0.0.1:8020/api/calendar
+Nice=5
+TimeoutStartSec=3h

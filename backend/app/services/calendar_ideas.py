@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from app.analysis.pod_filter import singularize
 from app.analysis.us_calendar import EventDef, Occurrence, load_calendar
 from app.analysis.tag_tools import Corpus
-from app.analysis.topics import topic_key
+from app.analysis.topics import MIN_KEY_CHARS
 from app.api.schemas import CalendarCombo, CalendarIdea, CalendarMatch, CalendarTopic
 from app.keywords import canonical_keyword, normalize_keyword
 from app.models import Keyword, KeywordScore, Seed, TopicSnapshot
@@ -119,13 +119,35 @@ MIN_COMBO_LISTINGS = 2
 EVENT_WORD_SHARE = 0.7  # a tag this concentrated on the event's listings is another word for the event ("holiday")
 
 
+HotTag = tuple[tuple[str, ...], frozenset[str]]  # (canonical words, singular tokens) of one tag
+
+
+def hot_tag_index(corpus: Corpus) -> list[list[HotTag]]:
+    """Tags of each selling listing, split once: hot_combos runs for every calendar event over the same tags."""
+    split: dict[str, HotTag] = {}
+    out = []
+    for row in corpus.listings:
+        if row.hot:
+            for tag in row.tags:
+                if tag not in split:
+                    split[tag] = (tuple(canonical_keyword(tag).split()), frozenset(_tokens(tag)))
+            out.append([split[tag] for tag in row.tags])
+    return out
+
+
 def hot_combos(
-    occ: Occurrence, corpus: Corpus, generic: frozenset[str], limit: int = COMBOS
+    occ: Occurrence,
+    corpus: Corpus,
+    generic: frozenset[str],
+    limit: int = COMBOS,
+    *,
+    index: list[list[HotTag]] | None = None,
 ) -> tuple[int, list[CalendarCombo]]:
     """Selling listings tagged with the event (a tag holding a theme word) and the ideas they pair it with.
 
     "christmas cat sweatshirt" counts for Christmas as "cat": theme and generic words are dropped from each tag. Tags
     that mostly appear on the event's listings ("holiday", "merry" for Christmas) are the event again, not a pairing.
+    Pass `index` (hot_tag_index of the corpus) when calling for many events.
     """
     if occ.event.type == "sale":  # theme words are just "gift": every listing would match
         return 0, []
@@ -134,12 +156,14 @@ def hot_combos(
     event_counts: Counter[str] = Counter()
     all_counts: Counter[str] = Counter()
     matched = 0
-    for row in corpus.listings:
-        if not row.hot:
-            continue
-        keys = {k for k in (topic_key(tag, drop) for tag in row.tags) if k}
+    for tags in index if index is not None else hot_tag_index(corpus):
+        keys = set()
+        for words, _ in tags:  # same as topic_key(tag, drop)
+            key = " ".join(w for w in words if w not in drop)
+            if len(key) >= MIN_KEY_CHARS:
+                keys.add(key)
         all_counts.update(keys)
-        if any(theme <= _tokens(tag) for tag in row.tags for theme in themes):
+        if any(theme <= toks for _, toks in tags for theme in themes):
             matched += 1
             event_counts.update(keys)
     ranked = sorted(event_counts.items(), key=lambda kv: (-kv[1], kv[0]))
