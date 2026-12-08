@@ -600,3 +600,49 @@ class CompetitorProductPage(BaseModel):
     store: CompetitorOut
     total: int
     items: list[CompetitorProductOut]
+
+
+class ExtShopOut(BaseModel):
+    id: int | None
+    name: str | None
+    sold_count: int | None
+    sold_per_day_7d: float | None
+    tracked: bool
+
+
+class ExtListingOut(BaseModel):
+    listing_id: str
+    title: str | None
+    price: float | None
+    currency: str | None
+    views: int | None
+    favorites: int | None
+    age_days: int | None
+    views_per_day: float | None
+    d1_views: int | None
+    d7_views: int | None
+    d1_favorites: int | None
+    d7_favorites: int | None
+    tags: list[str]
+    shop: ExtShopOut | None
+    tracked: bool
+    source: str | None
+    updated_at: datetime | None
+
+
+class ExtListingsOut(BaseModel):
+    listings: list[ExtListingOut]
+    quota_low: bool
+    live_error: str | None
+
+
+class ExtHistoryPoint(BaseModel):
+    date: date
+    views: int | None
+    favorites: int | None
+
+
+class ExtStatusOut(BaseModel):
+    ok: bool
+    remaining_today: int | None
+    quota_low: bool

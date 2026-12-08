@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api import alerts as alerts_api
+from app.api import ext as ext_api
 from app.api import calendar as calendar_api
 from app.api import signals as signals_api
 from app.api import health, products, scans, seeds, shops, trends, watchlist, work, niche, ip, topics
@@ -16,6 +17,7 @@ from app.connectors.registry import ConnectorFactory, build_connectors
 from app.db import make_engine, make_session_factory
 from app.pipeline.jobs import JobFactory, build_jobs
 from app.scheduler import start_scheduler
+from app.services.ext import QuotaState
 from app.services.scans import mark_interrupted_scans
 
 
@@ -47,6 +49,7 @@ def create_app(
     app.state.connector_factory = connector_factory
     app.state.job_factory = job_factory
     app.state.scan_lock = threading.Lock()
+    app.state.etsy_quota = QuotaState()
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -59,6 +62,6 @@ def create_app(
         return {"ok": True}
 
     for module in (products, seeds, settings_api, scans, health, trends, calendar_api, signals_api,
-                   alerts_api, watchlist, shops, work, niche, ip, topics, competitors, tools):
+                   alerts_api, watchlist, shops, work, niche, ip, topics, competitors, tools, ext_api):
         app.include_router(module.router)
     return app
