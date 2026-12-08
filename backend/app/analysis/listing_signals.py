@@ -21,6 +21,7 @@ class Thresholds:
     graduated_min_saves_per_day: float = 1.0
     steady_min_saves_per_day: float = 2.0
     steady_min_dsr: float = 0.03
+    steady_any_dsr_saves_per_day: float = 5.0  # this fast counts as steady whatever the save rate (big traffic)
     dsr_min_delta_views: int = 10
 
 
@@ -151,9 +152,8 @@ def classify(m: ListingMetrics, t: Thresholds) -> str:
         and rate >= t.graduated_min_saves_per_day
     ):
         return "graduated"
-    if (
-        rate >= t.steady_min_saves_per_day
-        and _dsr_ok(m.dsr, t.steady_min_dsr)
+    if rate >= t.steady_any_dsr_saves_per_day or (
+        rate >= t.steady_min_saves_per_day and _dsr_ok(m.dsr, t.steady_min_dsr)
     ):
         return "steady_grower"
     return "normal"

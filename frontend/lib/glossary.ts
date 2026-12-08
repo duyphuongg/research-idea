@@ -6,8 +6,8 @@ export const GLOSSARY = {
   ti_le_luu:
     "Trong 100 người xem mẫu, bao nhiêu người bấm lưu (tính trên 7 ngày). Cao nghĩa là mẫu hấp dẫn người xem.",
   bung_no: "Mẫu đăng chưa quá 14 ngày, mỗi ngày được ≥ 5 lượt lưu đều đặn và tỉ lệ lưu ≥ 5% (khi Etsy chưa cập nhật lượt xem thì chỉ xét lượt lưu).",
-  tang_deu_status: "Mẫu được ≥ 2 lượt lưu mỗi ngày đều đặn, tỉ lệ lưu ≥ 3% (nếu đã đo được).",
-  da_chin: "Mẫu đã hơn 30 ngày tuổi, có ≥ 30 lượt lưu và vẫn đang tăng — đã được thị trường chứng minh.",
+  tang_deu_status: "Mẫu được ≥ 2 lượt lưu mỗi ngày đều đặn, tỉ lệ lưu ≥ 3% (nếu đã đo được); từ 5 lượt lưu mỗi ngày thì không xét tỉ lệ lưu.",
+  da_chin: "Mẫu đã hơn 30 ngày tuổi, có ≥ 30 lượt lưu và vẫn được ≥ 1 lượt lưu mỗi ngày: bán đều, đã được thị trường chứng minh, nhưng không còn tăng nhanh. Không nằm trong tab Đang lên.",
   dang_do: "Mẫu mới phát hiện, cần thêm vài lần quét để biết có đang lên hay không.",
   spike: "Hơn 60% lượt lưu gần đây đến trong 1 ngày — có thể chỉ là đột biến, nên theo dõi thêm.",
   diem: "Điểm 0–100 cho thị trường Mỹ: nhu cầu (35%) + đà tăng so với tuần trước (45%) + ít cạnh tranh (20%).",

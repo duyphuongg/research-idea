@@ -37,7 +37,7 @@ def data(session):
     g = _product(session, 4, None, datetime(2026, 10, 2))
     _signal(session, a, "super_breakout", age_days=4, delta_saves=9.0, dsr=0.1, delta_views=1.0)
     _signal(session, b, "normal", age_days=2, delta_saves=None, dsr=0.5, delta_views=5.0)
-    _signal(session, c, "graduated", age_days=30, delta_saves=3.0, dsr=None, delta_views=None)
+    _signal(session, c, "steady_grower", age_days=30, delta_saves=3.0, dsr=None, delta_views=None)
     _signal(session, g, "gone", age_days=3, delta_saves=1.0)
     _signal(session, _product(session, 5), "steady_grower", updated_on=OLD)
     session.commit()
@@ -58,13 +58,21 @@ def test_default_signals_and_counts(client, data):
     assert body["updated_on"] == "2026-10-05"
     assert [i["product_id"] for i in body["items"]] == [1, 3]
     assert body["total"] == 2
-    assert body["counts"] == {"super_breakout": 1, "normal": 1, "graduated": 1}
+    assert body["counts"] == {"super_breakout": 1, "normal": 1, "steady_grower": 1}
     first = body["items"][0]
     assert first["tags"] == [
         {"tag": "vintage sasquatch", "keyword_id": data},
         {"tag": "other", "keyword_id": None},
     ]
     assert first["status"] == "super_breakout"
+
+
+def test_proven_sellers_have_their_own_tab(client, data, session):
+    _signal(session, _product(session, 6, None, datetime(2026, 8, 1)), "graduated", age_days=60, delta_saves=1.0)
+    session.commit()
+    body = client.get("/api/signals").json()
+    assert 6 not in [i["product_id"] for i in body["items"]] and body["counts"]["graduated"] == 1
+    assert [i["product_id"] for i in client.get("/api/signals?status=graduated").json()["items"]] == [6]
 
 
 def test_all_excludes_gone(client, data):

@@ -62,6 +62,8 @@ def metrics(age, saves, dsave, dsr):
         (metrics(10, 5, 3, None), "steady_grower"),  # views not refreshed yet → judged on saves/day
         (metrics(6, 80, 18, None), "super_breakout"),
         (metrics(10, 5, 3, 0.02), "normal"),  # measured DSR too low
+        (metrics(13, 90, 7, 0.026), "steady_grower"),  # low DSR but fast enough on saves alone
+        (metrics(13, 90, 4.9, 0.026), "normal"),
     ],
 )
 def test_classify(m, expected):

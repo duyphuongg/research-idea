@@ -59,7 +59,7 @@ Menu trái chia 3 nhóm theo việc bạn đang làm:
 **Trang Tổng quan (trang chủ `/`)** gom trên một màn hình:
 - Sự kiện bán hàng gấp nhất (đếm ngược, việc nên làm, các mốc đăng mẫu / chạy quảng cáo / gửi hàng còn phía trước).
 - Số tin mới chưa đọc, việc đang làm, mẫu mới của đối thủ Shopify.
-- 8 mẫu áo Etsy được lưu nhanh nhất (Bứt phá mạnh trước, rồi Tăng đều). Mẫu, từ khoá, ngách dính thương hiệu vẫn hiện, kèm nhãn 🔴 Thương hiệu / 🟡 Cần kiểm tra.
+- 8 mẫu áo Etsy được lưu nhanh nhất (Mới bứt phá trước, rồi Tăng đều). Mẫu, từ khoá, ngách dính thương hiệu vẫn hiện, kèm nhãn 🔴 Thương hiệu / 🟡 Cần kiểm tra.
 - 6 từ khoá nên làm: điểm cơ hội cao nhất, chỉ lấy từ khoá đã có ≥ 100 mẫu trên Etsy (có người mua thật), kèm lý do.
 - 4 ngách mới nổi và 5 shop Etsy đã bán ≥ 30 đơn/tuần mà đang tăng ≥ 20% so với tuần trước.
 
@@ -158,9 +158,9 @@ Mẫu áo **mới đăng (≤ 45 ngày)** của shop Mỹ đang tăng lượt l�
 
 | Trạng thái | Ý nghĩa |
 | --- | --- |
-| Bứt phá mạnh | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 5% |
-| Tăng đều | ≥ 2 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 3% |
-| Đã chín | ≥ 30 ngày tuổi, ≥ 30 lượt lưu, vẫn tăng |
+| Mới bứt phá | ≤ 14 ngày tuổi, ≥ 5 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 5% |
+| Tăng đều | ≥ 2 lượt lưu/ngày (tăng đều), tỉ lệ lưu ≥ 3%; hoặc ≥ 5 lượt lưu/ngày dù tỉ lệ lưu thấp (từ 08/12/2026) |
+| Bán ổn định | ≥ 30 ngày tuổi, ≥ 30 lượt lưu, vẫn ≥ 1 lượt lưu/ngày (bán đều, không còn tăng nhanh) |
 | Đang đo | mới phát hiện, cần ≥ 2 lần quét để tính mức tăng |
 
 Etsy chỉ cập nhật lượt xem 1–2 ngày một lần, nên mẫu mới tìm thấy thường chưa có tỉ lệ lưu: khi đó app xếp loại chỉ theo lượt lưu/ngày. Ngưỡng tỉ lệ lưu được hạ từ 15%/5% xuống 5%/3% ngày 04/12/2026 vì dữ liệu thật cho thấy mẫu tốt nhất chỉ đạt khoảng 10%.
@@ -169,7 +169,7 @@ Etsy chỉ cập nhật lượt xem 1–2 ngày một lần, nên mẫu mới t�
 - **⚡ Spike 1 ngày**: hơn 60% lượt lưu tăng gần đây đến trong 1 ngày — có thể chỉ là đột biến; theo dõi thêm vài ngày trước khi làm theo.
 - **DSR** = lượt lưu mới ÷ lượt xem mới trong 7 ngày (tỉ lệ người xem lưu lại). Tính trên 7 ngày vì Etsy chỉ cập nhật lượt xem 1–2 ngày/lần.
 - **Sparkline** "Lưu 14 ngày": đường lên đều là tốt; một bậc thang duy nhất thường là spike.
-- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo *Lưu nhanh nhất* (mặc định), **Mới bứt phá** (mẫu vừa vào nhóm Bứt phá mạnh / Tăng đều gần đây nhất lên đầu), **Đang nóng lên**, Δ lượt lưu, DSR, Δ lượt xem, mới nhất.
+- Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo *Lưu nhanh nhất* (mặc định), **Vừa vào nhóm đang lên** (mẫu vừa vào nhóm Mới bứt phá / Tăng đều gần đây nhất lên đầu), **Đang nóng lên**, Δ lượt lưu, DSR, Δ lượt xem, mới nhất.
 - **Đang nóng lên +n/ngày** (chip xanh trên thẻ): lượt lưu/ngày của 3 ngày gần nhất cao hơn 3 ngày trước đó n lượt — mẫu đang tăng tốc, chưa chắc đã to. Hiện khi n ≥ 2 và không phải spike. Có từ lần quét sau khi cập nhật 04/12/2026.
 - **Tag hot trong mẫu đang lên**: dải tag ở đầu trang, số = số mẫu đang lên dùng tag đó. Bấm để mở *Nghiên cứu một tag*.
 - **Có ngày app không quét**: nếu trong 7 ngày qua có ngày máy tắt / không quét, trang báo ngày đó — các số "mỗi ngày" quanh ngày đó kém chính xác hơn.

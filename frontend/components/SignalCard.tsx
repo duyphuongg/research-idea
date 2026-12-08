@@ -8,9 +8,9 @@ import type { SignalItem, SignalStatus } from "@/lib/api";
 import { formatNumber, formatPrice } from "@/lib/format";
 
 export const STATUS_LABEL: Record<SignalStatus, string> = {
-  super_breakout: "Bứt phá mạnh",
+  super_breakout: "Mới bứt phá",
   steady_grower: "Tăng đều",
-  graduated: "Đã chín",
+  graduated: "Bán ổn định",
   calibrating: "Đang đo",
   normal: "Bình thường",
   gone: "Đã gỡ",

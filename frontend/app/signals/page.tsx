@@ -13,9 +13,9 @@ const PAGE_SIZE = 60;
 
 const TABS: { value: NonNullable<SignalQuery["status"]>; label: string }[] = [
   { value: "signals", label: "Đang lên" },
-  { value: "super_breakout", label: "Bứt phá mạnh" },
+  { value: "super_breakout", label: "Mới bứt phá" },
   { value: "steady_grower", label: "Tăng đều" },
-  { value: "graduated", label: "Đã chín" },
+  { value: "graduated", label: "Bán ổn định" },
   { value: "calibrating", label: "Đang đo" },
   { value: "all", label: "Tất cả" },
 ];
@@ -30,7 +30,7 @@ const AGES: { value: number | undefined; label: string }[] = [
 
 const SORTS: { value: SignalSort; label: string }[] = [
   { value: "speed", label: "Lưu nhanh nhất" },
-  { value: "new_hot", label: "Mới bứt phá" },
+  { value: "new_hot", label: "Vừa vào nhóm đang lên" },
   { value: "heating", label: "Đang nóng lên" },
   { value: "delta_saves", label: "Lượt lưu tăng hôm qua" },
   { value: "dsr", label: "Tỉ lệ lưu cao" },
@@ -94,7 +94,7 @@ function SignalsView() {
   const tabCount = (value: string): number | undefined => {
     if (!counts) return undefined;
     if (value === "all") return Object.values(counts).reduce((a, b) => a + b, 0);
-    if (value === "signals") return ["super_breakout", "steady_grower", "graduated"].reduce((a, s) => a + (counts[s] ?? 0), 0);
+    if (value === "signals") return ["super_breakout", "steady_grower"].reduce((a, s) => a + (counts[s] ?? 0), 0);
     return counts[value] ?? 0;
   };
 
@@ -166,7 +166,7 @@ function SignalsView() {
       )}
       {hotTags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu đang lên</span>
+          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu đang lên và bán ổn định</span>
           {hotTags.map((t) => (
             <Link
               key={t.tag}
@@ -191,13 +191,13 @@ function SignalsView() {
           Số to = lượt lưu mỗi ngày <Hint term="tang_deu" />
         </li>
         <li className="inline-flex items-center gap-1">
-          Bứt phá mạnh <Hint term="bung_no" />
+          Mới bứt phá <Hint term="bung_no" />
         </li>
         <li className="inline-flex items-center gap-1">
           Tăng đều <Hint term="tang_deu_status" />
         </li>
         <li className="inline-flex items-center gap-1">
-          Đã chín <Hint term="da_chin" />
+          Bán ổn định <Hint term="da_chin" />
         </li>
         <li>Lượt lưu là tín hiệu khách quan tâm, không phải số đơn bán.</li>
       </ul>

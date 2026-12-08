@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.analysis.listing_signals import SIGNAL_STATUSES, load_signals_config
+from app.analysis.listing_signals import BREAKOUT_STATUSES, SIGNAL_STATUSES, load_signals_config
 from app.analysis.velocity import SnapshotPoint, spark_values
 from app.api.deps import get_session
 from app.api.schemas import HotTag, SignalItem, SignalPage, SignalTag
@@ -18,7 +18,7 @@ from app.services.watchlist import listing_keyword_filter
 
 router = APIRouter(prefix="/api")
 
-SIGNAL_GROUP = ("super_breakout", "steady_grower", "graduated")
+SIGNAL_GROUP = BREAKOUT_STATUSES  # "Đang lên": rising now; proven sellers have their own tab
 VISIBLE = tuple(s for s in SIGNAL_STATUSES if s != "gone")
 
 
@@ -151,6 +151,6 @@ HOT_TAGS = 15
 
 @router.get("/signals/hot-tags", response_model=list[HotTag])
 def hot_tags(limit: int = Query(HOT_TAGS, ge=1, le=50), session: Session = Depends(get_session)) -> list[HotTag]:
-    """Tags most used by listings rising now (breakout / steady / graduated)."""
+    """Tags most used by listings rising now or proven sellers (breakout / steady / graduated)."""
     ranked = sorted(corpus(session).hot_count.items(), key=lambda kv: (-kv[1], kv[0]))
     return [HotTag(tag=t, hot_listings=n) for t, n in ranked[:limit]]

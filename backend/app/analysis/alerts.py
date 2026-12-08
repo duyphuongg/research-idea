@@ -35,7 +35,7 @@ def load_alerts_config() -> AlertsConfig:
     return config
 
 
-LISTING_LABEL = {"super_breakout": "Bứt phá mạnh", "steady_grower": "Tăng đều"}
+LISTING_LABEL = {"super_breakout": "Mới bứt phá", "steady_grower": "Tăng đều"}
 METRIC_LABEL = {"reviews": "reviews", "favorites": "lượt lưu", "views": "lượt xem"}
 # Telegram order: super breakout, niche, steady grower, shop, hot product (unknown kinds last)
 KIND_RANK = {("listing", 2): 0, ("niche", 1): 2, ("topic", 1): 2, ("listing", 1): 3, ("shop", 1): 4, ("shopify", 1): 4, ("hot_product", 1): 5}

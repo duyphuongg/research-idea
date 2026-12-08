@@ -35,14 +35,14 @@ def test_listing_levels_and_scope():
     out = {c.subject_id: c for c in listing_candidates(rows)}
     assert set(out) == {10, 11}
     assert out[10].level == 2 and out[11].level == 1
-    assert out[10].reason == "Bứt phá mạnh · +12 lượt lưu/ngày · tỉ lệ lưu 18%"
+    assert out[10].reason == "Mới bứt phá · +12 lượt lưu/ngày · tỉ lệ lưu 18%"
     assert out[11].reason == "Tăng đều · +12 lượt lưu/ngày · tỉ lệ lưu 18%"
     assert out[10].priority == 12.4
 
 
 def test_listing_reason_handles_missing_numbers():
     row = ListingRow(1, "t", "u", None, "super_breakout", None, None, None, "/signals")
-    assert listing_candidates([row])[0].reason == "Bứt phá mạnh"
+    assert listing_candidates([row])[0].reason == "Mới bứt phá"
 
 
 def test_hot_reason():
