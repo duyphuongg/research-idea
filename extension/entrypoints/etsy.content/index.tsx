@@ -1,7 +1,7 @@
 import { Batcher } from '@/lib/batcher';
 import { findCards } from '@/lib/etsy-dom';
 import { send } from '@/lib/messages';
-import { loadSettings, onSettingsChanged } from '@/lib/settings';
+import { loadDisplay, onDisplayChanged } from '@/lib/settings';
 import type { ListingsResponse } from '@/lib/types';
 import { Panel } from './Panel';
 import { mountShadow } from './shadow';
@@ -14,9 +14,9 @@ export default defineContentScript({
   matches: ['https://www.etsy.com/*'],
   runAt: 'document_idle',
   async main() {
-    const settings = await loadSettings();
+    const settings = await loadDisplay();
     store.setSettings(settings);
-    onSettingsChanged((s) => store.setSettings(s));
+    onDisplayChanged((s) => store.setSettings(s));
     if (!settings.enabled) return;
 
     if (settings.showPanel) {
@@ -40,6 +40,7 @@ export default defineContentScript({
       }
       store.setError(null);
       store.setQuotaLow(res.data.quota_low);
+      store.setLiveError(res.data.live_error);
       store.setStaleAt(res.stale ? res.cachedAt ?? null : null);
       store.setMany(res.data.listings);
     });
@@ -58,7 +59,7 @@ export default defineContentScript({
       batcher.add([...cards, ...all.filter((c) => c.el.hasAttribute(DONE) && !store.get(c.id))].map((c) => c.id));
     };
 
-    onSettingsChanged(() => scan()); // e.g. credentials saved: re-request ids that have no data
+    onDisplayChanged(() => scan()); // e.g. credentials saved: re-request ids that have no data
 
     scan();
     let pending: ReturnType<typeof setTimeout> | null = null;

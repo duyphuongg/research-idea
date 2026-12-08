@@ -1,12 +1,16 @@
 import JSZip from 'jszip';
 import type { RadarApi } from './api';
-import { readCache, writeCache, type KV } from './cache';
+import { readCache, sweepCache, writeCache, type KV } from './cache';
 import type { Request } from './messages';
 import type { ListingStats, ListingsResponse, Result, ShopDetail } from './types';
 
 interface Deps { kv: KV; api: () => Promise<RadarApi>; fetchImpl: typeof fetch; now: () => number;
   openOptions: () => Promise<void> }
 
+const ID_RE = /^\d+$/;
+const ZIP_ORIGIN = 'https://i.etsystatic.com';
+const BAD_ID: Result<never> = { ok: false, error: { kind: 'error', message: 'Id không hợp lệ' } };
+const validId = (id: unknown): id is string => typeof id === 'string' && ID_RE.test(id);
 const key = (id: string) => `l:${id}`;
 const shopKey = (name: string) => `s:${name.toLowerCase()}`;
 const ordered = (ids: string[], got: Record<string, ListingStats>): ListingStats[] =>
@@ -66,7 +70,10 @@ export function makeHandler(deps: Deps) {
   async function zip(urls: string[]): Promise<Result<string>> {
     const z = new JSZip();
     let i = 0;
-    for (const url of urls) {
+    const allowed = urls.filter((u) => {
+      try { return new URL(u).origin === ZIP_ORIGIN; } catch { return false; }
+    });
+    for (const url of allowed) {
       try {
         const res = await deps.fetchImpl(url);
         if (res.ok) z.file(`image-${++i}.jpg`, await res.arrayBuffer());
@@ -80,11 +87,19 @@ export function makeHandler(deps: Deps) {
 
   return async function handle(req: Request): Promise<Result<unknown>> {
     const api = () => deps.api();
+    if (req.type === 'listings' || req.type === 'shop') await sweepCache(deps.kv, deps.now());
     switch (req.type) {
-      case 'listings': return listings(req.ids);
-      case 'history': return (await api()).history(req.id);
-      case 'shop': return shop(req.name);
+      case 'listings':
+        if (!Array.isArray(req.ids) || !req.ids.every(validId)) return BAD_ID;
+        return listings(req.ids);
+      case 'history':
+        if (!validId(req.id)) return BAD_ID;
+        return (await api()).history(req.id);
+      case 'shop':
+        if (typeof req.name !== 'string' || !req.name) return BAD_ID;
+        return shop(req.name);
       case 'track': {
+        if (!validId(req.id)) return BAD_ID;
         const res = await (await api()).track(req.kind, req.id, req.on);
         if (res.ok && req.kind === 'listings') await deps.kv.remove([key(req.id)]);
         if (res.ok && req.kind === 'shops' && req.name) await deps.kv.remove([shopKey(req.name)]);
@@ -92,7 +107,7 @@ export function makeHandler(deps: Deps) {
       }
       case 'tracked': return (await api()).tracked();
       case 'status': return (await api()).status();
-      case 'zip': return zip(req.urls);
+      case 'zip': return zip(Array.isArray(req.urls) ? req.urls : []);
       case 'openOptions': await deps.openOptions(); return { ok: true, data: null };
       case 'clearCache': await deps.kv.clear(); return { ok: true, data: null };
       default: return { ok: false, error: { kind: 'error', message: 'Yêu cầu không hợp lệ' } };

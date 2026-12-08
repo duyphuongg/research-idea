@@ -1,6 +1,6 @@
 import { listingIdFromUrl, pageKind, shopNameFromUrl } from '@/lib/etsy-dom';
 import { ago } from '@/lib/format';
-import { saveSettings } from '@/lib/settings';
+import { saveDisplay } from '@/lib/settings';
 import { OptionsLink } from './call';
 import { ListingPanel } from './ListingPanel';
 import { ShopPanel } from './ShopPanel';
@@ -20,7 +20,7 @@ export function Panel() {
   if (!listingId && !shopName) return null;
   const setOpen = (v: boolean) => {
     store.setSettings({ ...store.settings, panelOpen: v });
-    void saveSettings({ panelOpen: v }).catch(() => {});
+    void saveDisplay({ panelOpen: v }).catch(() => {});
   };
   if (!open && !picked) return <div className="tab" onClick={() => setOpen(true)}>POD Radar</div>;
 

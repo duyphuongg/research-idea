@@ -1,8 +1,14 @@
 import type {
-  HistoryPoint, ListingsResponse, Result, Settings, ShopDetail, StatusResponse, TrackedItem,
+  Conn, HistoryPoint, ListingsResponse, Result, ShopDetail, StatusResponse, TrackedItem,
 } from './types';
 
-type Conn = Pick<Settings, 'radarUrl' | 'user' | 'password'>;
+// btoa only takes Latin-1; encode as UTF-8 bytes first so any password works.
+export function basicAuth(user: string, password: string): string {
+  const bytes = new TextEncoder().encode(`${user}:${password}`);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return 'Basic ' + btoa(bin);
+}
 
 export class RadarApi {
   // Wrapped so fetch is never invoked with `this` = RadarApi (Chrome throws "Illegal invocation").
@@ -10,7 +16,7 @@ export class RadarApi {
 
   private async req<T>(path: string, method = 'GET'): Promise<Result<T>> {
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (this.conn.password) headers.Authorization = 'Basic ' + btoa(`${this.conn.user}:${this.conn.password}`);
+    if (this.conn.password) headers.Authorization = basicAuth(this.conn.user, this.conn.password);
     let res: Response;
     try {
       res = await this.fetchImpl(this.conn.radarUrl.replace(/\/+$/, '') + path, { method, headers });
@@ -32,7 +38,7 @@ export class RadarApi {
   }
 
   listings(ids: string[]) { return this.req<ListingsResponse>(`/api/ext/listings?ids=${ids.join(',')}`); }
-  history(id: string) { return this.req<HistoryPoint[]>(`/api/ext/listings/${id}/history`); }
+  history(id: string) { return this.req<HistoryPoint[]>(`/api/ext/listings/${encodeURIComponent(id)}/history`); }
   shop(name: string) { return this.req<ShopDetail>(`/api/ext/shops/by-name/${encodeURIComponent(name)}`); }
   track(kind: 'listings' | 'shops', id: string, on: boolean) {
     return this.req<{ tracked: boolean }>(`/api/ext/track/${kind}/${id}`, on ? 'POST' : 'DELETE');

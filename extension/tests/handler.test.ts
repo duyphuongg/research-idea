@@ -10,6 +10,7 @@ function memKV(): KV & { data: Record<string, unknown> } {
     data,
     async get(keys) { return Object.fromEntries(keys.filter((k) => k in data).map((k) => [k, data[k]])); },
     async set(items) { Object.assign(data, items); },
+    async all() { return { ...data }; },
     async remove(keys) { for (const k of keys) delete data[k]; },
     async clear() { for (const k of Object.keys(data)) delete data[k]; },
   };
@@ -148,6 +149,84 @@ describe('handler', () => {
       const f = vi.fn(async () => { throw new TypeError('down'); });
       const res = await mk(memKV(), f as typeof fetch, () => 1)({ type: 'shop', name: 'x' });
       expect(!res.ok && res.error.kind).toBe('offline');
+    });
+  });
+
+  describe('cache sweep, write failures and hardening', () => {
+    const H = 3_600_000;
+    const TTL2 = 12 * H;
+    const mk = (kv: KV, f: typeof fetch, now: () => number) =>
+      makeHandler({ kv, api: async () => new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, f),
+        fetchImpl: f, now, openOptions: async () => {} });
+    const okListings = (ids: string[]) =>
+      vi.fn(async () => json({ listings: ids.map(stat), quota_low: false, live_error: null }));
+
+    it('evicts l:/s: entries older than 2x TTL, once an hour', async () => {
+      const kv = memKV();
+      const now = 100 * H;
+      await kv.set({
+        'l:old': { at: now - TTL2 - 1, value: 1 }, 'l:new': { at: now - TTL2 + 1000, value: 1 },
+        's:old': { at: now - TTL2 - 1, value: 1 }, other: { at: 0, value: 1 },
+      });
+      const h = mk(kv, okListings(['5']) as typeof fetch, () => now);
+      await h({ type: 'listings', ids: ['5'] });
+      expect(Object.keys(kv.data).sort()).toEqual(['l:5', 'l:new', 'meta:sweptAt', 'other']);
+
+      await kv.set({ 'l:stale2': { at: 0, value: 1 } });  // within the hour: no new sweep
+      await h({ type: 'listings', ids: ['5'] });
+      expect(kv.data['l:stale2']).toBeTruthy();
+    });
+
+    it('sweeps again after an hour', async () => {
+      const kv = memKV();
+      let now = 100 * H;
+      const h = mk(kv, okListings(['5']) as typeof fetch, () => now);
+      await h({ type: 'listings', ids: ['5'] });
+      await kv.set({ 'l:stale2': { at: 0, value: 1 } });
+      now += H;
+      await h({ type: 'listings', ids: ['5'] });
+      expect(kv.data['l:stale2']).toBeUndefined();
+    });
+
+    it('still returns fetched data when the cache write fails', async () => {
+      const kv = memKV();
+      kv.set = async () => { throw new Error('QUOTA_BYTES exceeded'); };
+      const res = await mk(kv, okListings(['7']) as typeof fetch, () => 5)({ type: 'listings', ids: ['7'] });
+      expect(res.ok && (res.data as { listings: ListingStats[] }).listings[0]!.listing_id).toBe('7');
+    });
+
+    it('rejects non-numeric listing and shop ids without calling the API', async () => {
+      const f = vi.fn(async () => json({}));
+      const h = mk(memKV(), f as typeof fetch, () => 1);
+      const bad = { ok: false, error: { kind: 'error', message: 'Id không hợp lệ' } };
+      expect(await h({ type: 'listings', ids: ['1', '../x'] })).toEqual(bad);
+      expect(await h({ type: 'history', id: '1/../../x' })).toEqual(bad);
+      expect(await h({ type: 'track', kind: 'shops', id: 'abc', on: true })).toEqual(bad);
+      expect(await h({ type: 'track', kind: 'listings', id: '1?x=1', on: false })).toEqual(bad);
+      expect(f).not.toHaveBeenCalled();
+    });
+
+    it('zips only i.etsystatic.com images', async () => {
+      const f = vi.fn(async () => new Response(new Uint8Array([1, 2, 3])));
+      const h = mk(memKV(), f as typeof fetch, () => 1);
+      const res = await h({ type: 'zip', urls: [
+        'https://i.etsystatic.com/a.jpg', 'https://evil.example/b.jpg', 'http://i.etsystatic.com/c.jpg',
+        'https://i.etsystatic.com.evil.example/d.jpg', 'not a url',
+      ] });
+      expect(res.ok).toBe(true);
+      expect(f.mock.calls.map((c) => String((c as unknown[])[0]))).toEqual(['https://i.etsystatic.com/a.jpg']);
+      const none = await h({ type: 'zip', urls: ['https://evil.example/b.jpg'] });
+      expect(none.ok).toBe(false);
+    });
+
+    it('encodes shop names and non-Latin-1 passwords in requests', async () => {
+      const f = vi.fn(async (_u: string | URL | Request, _i?: RequestInit) => json({}));
+      const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'mật khẩu €' }, f as typeof fetch);
+      await api.shop('a/b?c d');
+      expect(String(f.mock.calls[0]![0])).toBe('https://r/api/ext/shops/by-name/a%2Fb%3Fc%20d');
+      const auth = (f.mock.calls[0]![1]?.headers as Record<string, string>).Authorization!;
+      const bytes = Uint8Array.from(atob(auth.slice(6)), (c) => c.charCodeAt(0));
+      expect(new TextDecoder().decode(bytes)).toBe('u:mật khẩu €');
     });
   });
 });
