@@ -1,7 +1,23 @@
+import { useEffect, useState } from 'react';
 import { METRIC_LABELS } from '@/lib/highlight';
 import type { Condition, Metric, RuleSet } from '@/lib/types';
 
 const METRICS = Object.keys(METRIC_LABELS) as Metric[];
+
+// Keeps the raw text while typing so "-" and "" are possible; commits only when it parses.
+function NumberInput({ value, onCommit }: { value: number; onCommit: (v: number) => void }) {
+  const [text, setText] = useState(String(value));
+  useEffect(() => setText((t) => (Number(t) === value ? t : String(value))), [value]);
+  return (
+    <input type="text" inputMode="decimal" value={text} style={{ width: 90 }}
+      onChange={(e) => {
+        setText(e.target.value);
+        const n = Number(e.target.value);
+        if (e.target.value.trim() !== '' && Number.isFinite(n)) onCommit(n);
+      }}
+      onBlur={() => setText(String(value))} />
+  );
+}
 
 export function RuleEditor({ rules, onChange }: { rules: RuleSet[]; onChange: (r: RuleSet[]) => void }) {
   const update = (i: number, patch: Partial<RuleSet>) => onChange(rules.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -26,7 +42,7 @@ export function RuleEditor({ rules, onChange }: { rules: RuleSet[]; onChange: (r
               <select value={c.op} onChange={(e) => updateCond(i, k, { op: e.target.value as '>' | '<' })}>
                 <option value=">">&gt;</option><option value="<">&lt;</option>
               </select>
-              <input type="number" value={c.value} onChange={(e) => updateCond(i, k, { value: Number(e.target.value) || 0 })} style={{ width: 90 }} />
+              <NumberInput value={c.value} onCommit={(value) => updateCond(i, k, { value })} />
               <button onClick={() => update(i, { conditions: r.conditions.filter((_, j) => j !== k) })}>−</button>
             </div>
           ))}

@@ -8,15 +8,27 @@ import { RuleEditor } from './RuleEditor';
 export function App() {
   const [s, setS] = useState<Settings | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { loadSettings().then((x) => setS({ ...x, rules: structuredClone(x.rules) })); }, []);
-  if (!s) return null;
+  useEffect(() => {
+    loadSettings()
+      .then((x) => setS({ ...x, rules: structuredClone(x.rules) }))
+      .catch(() => setMsg({ ok: false, text: 'Không đọc được cài đặt' }));
+  }, []);
+  if (!s) return msg ? <div className="wrap err">{msg.text}</div> : null;
 
   const set = (patch: Partial<Settings>) => setS({ ...s, ...patch });
-  const save = async () => { await saveSettings(s); setMsg({ ok: true, text: 'Đã lưu' }); };
+  // Persist only the fields this page edits, so concurrent popup changes (enabled, panelOpen) survive.
+  const persist = () => saveSettings({
+    radarUrl: s.radarUrl, user: s.user, password: s.password,
+    showCards: s.showCards, showPanel: s.showPanel, rules: s.rules,
+  });
+  const save = async () => {
+    try { await persist(); setMsg({ ok: true, text: 'Đã lưu' }); }
+    catch { setMsg({ ok: false, text: 'Không lưu được cài đặt' }); }
+  };
   const test = async () => {
-    await saveSettings(s);
+    try { await persist(); } catch { setMsg({ ok: false, text: 'Không lưu được cài đặt' }); return; }
     const r = await call<StatusResponse>({ type: 'status' });
-    setMsg(r.ok ? { ok: true, text: `Kết nối được · quota Etsy còn ${r.data.remaining_today ?? '—'}` } : { ok: false, text: r.error.message });
+    setMsg(r.ok ? { ok: true, text: `Kết nối được · quota Etsy còn ${r.data.remaining_today ?? '—'}` } : { ok: false, text: r.error.kind === 'auth' ? '⚠ Chưa kết nối Radar — kiểm tra user/mật khẩu' : r.error.message });
   };
   const clearCache = async () => { const r = await call({ type: 'clearCache' });
     setMsg(r.ok ? { ok: true, text: 'Đã xoá bộ nhớ đệm' } : { ok: false, text: r.error.message }); };
