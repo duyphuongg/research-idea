@@ -68,8 +68,9 @@ export function makeHandler(deps: Deps) {
       case 'history': return (await api()).history(req.id);
       case 'shop': return (await api()).shop(req.name);
       case 'track': {
-        if (req.kind === 'listings') await deps.kv.remove([key(req.id)]);
-        return (await api()).track(req.kind, req.id, req.on);
+        const res = await (await api()).track(req.kind, req.id, req.on);
+        if (res.ok && req.kind === 'listings') await deps.kv.remove([key(req.id)]);
+        return res;
       }
       case 'tracked': return (await api()).tracked();
       case 'status': return (await api()).status();

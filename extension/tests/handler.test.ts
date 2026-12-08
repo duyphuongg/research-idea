@@ -74,7 +74,32 @@ describe('handler', () => {
     const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2 });
     const res = await handle({ type: 'track', kind: 'listings', id: '9', on: true });
     expect(!res.ok && res.error).toEqual({ kind: 'scope', message: 'Ngoài phạm vi Radar' });
-    expect(kv.data['l:9']).toBeUndefined();
+    expect(kv.data['l:9']).toBeTruthy();
     expect((fetchImpl.mock.calls[0] as unknown[])[1]).toMatchObject({ method: 'POST' });
+  });
+
+  it('track removes the cached listing only after a successful track', async () => {
+    const kv = memKV();
+    await kv.set({ 'l:9': { at: 1, value: stat('9') } });
+    const fetchImpl = vi.fn(async () => json({ tracked: true }));
+    const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: '' }, fetchImpl as typeof fetch);
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2 });
+    const res = await handle({ type: 'track', kind: 'listings', id: '9', on: true });
+    expect(res).toEqual({ ok: true, data: { tracked: true } });
+    expect(kv.data['l:9']).toBeUndefined();
+  });
+
+  it('default fetch is called unbound, so the service worker does not hit Illegal invocation', async () => {
+    vi.stubGlobal('fetch', function (this: unknown, ..._args: unknown[]) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      return Promise.resolve(json({ ok: true, remaining_today: 1, quota_low: false }));
+    });
+    try {
+      const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: '' });
+      const res = await api.status();
+      expect(res).toMatchObject({ ok: true, data: { ok: true } });
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

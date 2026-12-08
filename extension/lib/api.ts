@@ -5,7 +5,8 @@ import type {
 type Conn = Pick<Settings, 'radarUrl' | 'user' | 'password'>;
 
 export class RadarApi {
-  constructor(private conn: Conn, private fetchImpl: typeof fetch = fetch) {}
+  // Wrapped so fetch is never invoked with `this` = RadarApi (Chrome throws "Illegal invocation").
+  constructor(private conn: Conn, private fetchImpl: typeof fetch = (...args) => fetch(...args)) {}
 
   private async req<T>(path: string, method = 'GET'): Promise<Result<T>> {
     const headers: Record<string, string> = { Accept: 'application/json' };
