@@ -45,6 +45,7 @@ async def fetch_live(request: Request, ids: list[str]) -> tuple[dict[str, dict |
     if not key:
         return {}, "ETSY_API_KEY chưa được cấu hình"
     found: dict[str, dict | None] = {}
+    client: EtsySignalsClient | None = None
     try:
         async with EtsySignalsClient(key) as client:
             for start in range(0, len(ids), 100):
@@ -52,11 +53,12 @@ async def fetch_live(request: Request, ids: list[str]) -> tuple[dict[str, dict |
                 results = await client.fetch_listings(chunk)
                 by_id = {str(item["listing_id"]): item for item in results if item.get("listing_id") is not None}
                 found.update({i: by_id.get(i) for i in chunk})
-            if client.remaining_today is not None:
-                quota(request).remaining_today = client.remaining_today
     except ConnectorError as exc:
         logger.warning("Extension live lookup failed: %s", exc)
         return found, f"Etsy lỗi: {exc}"
+    finally:
+        if client is not None:
+            quota(request).record(client.remaining_today)
     return found, None
 
 
@@ -170,9 +172,10 @@ async def track_shop(shop_id: int, request: Request, session: Session = Depends(
         key = require_key(request)
         try:
             async with EtsySignalsClient(key) as client:
-                payload = await client.get_shop(shop_id)
-                if client.remaining_today is not None:
-                    quota(request).remaining_today = client.remaining_today
+                try:
+                    payload = await client.get_shop(shop_id)
+                finally:
+                    quota(request).record(client.remaining_today)
         except ConnectorError as exc:
             raise HTTPException(502, f"Etsy lỗi: {exc}") from exc
         info = shop_info_from_payload(payload)
@@ -210,9 +213,10 @@ async def shop_by_name(name: str, request: Request, session: Session = Depends(g
     key = require_key(request)
     try:
         async with EtsySignalsClient(key) as client:
-            payload = await client.find_shop(name)
-            if client.remaining_today is not None:
-                quota(request).remaining_today = client.remaining_today
+            try:
+                payload = await client.find_shop(name)
+            finally:
+                quota(request).record(client.remaining_today)
     except ConnectorError as exc:
         raise HTTPException(502, f"Etsy lỗi: {exc}") from exc
     if payload is None:

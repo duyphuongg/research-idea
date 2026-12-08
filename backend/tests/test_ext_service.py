@@ -161,7 +161,58 @@ def test_cache_round_trip_and_expiry(session):
     assert session.get(ExtListingCache, "1") is None
 
 
+class FakeClock:
+    def __init__(self, now):
+        self.now = now
+
+    def __call__(self):
+        return self.now
+
+
 def test_quota_state():
     assert QuotaState().low(800) is False
-    assert QuotaState(799).low(800) is True
-    assert QuotaState(800).low(800) is False
+    state = QuotaState(clock=FakeClock(datetime(2026, 12, 8, 10, 0)))
+    state.record(799)
+    assert state.low(800) is True
+    state.record(800)
+    assert state.low(800) is False
+    state.record(None)  # a response without the header keeps the last value
+    assert state.remaining_today == 800
+
+
+def test_quota_expires_after_one_hour():
+    clock = FakeClock(datetime(2026, 12, 8, 10, 0))
+    state = QuotaState(clock=clock)
+    state.record(10)
+    clock.now = datetime(2026, 12, 8, 10, 59)
+    assert state.low(800) is True
+    clock.now = datetime(2026, 12, 8, 11, 0)
+    assert state.remaining_today is None and state.low(800) is False
+
+
+def test_quota_expires_on_utc_date_rollover():
+    clock = FakeClock(datetime(2026, 12, 8, 23, 50))
+    state = QuotaState(clock=clock)
+    state.record(10)
+    clock.now = datetime(2026, 12, 9, 0, 5)  # only 15 minutes later, but a new Etsy day
+    assert state.remaining_today is None and state.low(800) is False
+
+
+def test_quota_low_does_not_latch():
+    clock = FakeClock(datetime(2026, 12, 8, 10, 0))
+    state = QuotaState(clock=clock)
+    state.record(10)
+    assert state.low(800) is True
+    clock.now = datetime(2026, 12, 8, 12, 0)
+    assert state.low(800) is False
+    state.record(5000)
+    assert state.low(800) is False
+
+
+def test_track_listing_revives_gone_signal(session):
+    from app.services.ext import track_listing
+    from tests.test_api_ext import live_listing
+    product = track(session, "777", datetime(2026, 11, 1), status="gone")
+    track_listing(session, live_listing(777), TODAY)
+    session.flush()
+    assert session.get(ListingSignal, product.id).status == "calibrating"

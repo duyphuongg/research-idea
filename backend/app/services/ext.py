@@ -1,6 +1,7 @@
 """Numbers for the browser extension: DB first, then a 6-hour cache of live Etsy lookups."""
 
 import html
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -53,14 +54,36 @@ class ListingStats:
     updated_at: datetime | None
 
 
+QUOTA_MAX_AGE = timedelta(hours=1)
+
+
 @dataclass
 class QuotaState:
-    """Last x-remaining-today the API process saw (scans run elsewhere; Etsy's header counts their use too)."""
+    """Last x-remaining-today the API process saw (scans run elsewhere; Etsy's header counts their use too).
 
-    remaining_today: int | None = None
+    The value is unknown again once an hour has passed or the UTC date changed, so a low reading never latches.
+    """
+
+    clock: Callable[[], datetime] = utcnow
+    _value: int | None = None
+    _seen_at: datetime | None = None
+
+    def record(self, remaining: int | None) -> None:
+        if remaining is not None:
+            self._value, self._seen_at = remaining, self.clock()
+
+    @property
+    def remaining_today(self) -> int | None:
+        if self._value is None or self._seen_at is None:
+            return None
+        now = self.clock()
+        if now.date() != self._seen_at.date() or now - self._seen_at >= QUOTA_MAX_AGE:
+            return None
+        return self._value
 
     def low(self, reserve: int) -> bool:
-        return self.remaining_today is not None and self.remaining_today < reserve
+        remaining = self.remaining_today
+        return remaining is not None and remaining < reserve
 
 
 def parse_ids(raw: str) -> list[str]:
@@ -197,9 +220,12 @@ def track_listing(session: Session, payload: dict[str, Any], today: date) -> Pro
     if item is None:
         raise OutOfScope(OUT_OF_SCOPE)
     product = upsert_product(session, item, today)
-    if session.get(ListingSignal, product.id) is None:
+    signal = session.get(ListingSignal, product.id)
+    if signal is None:
         session.add(ListingSignal(product_id=product.id, discovered_on=today, discovery_query="extension",
                                   status="calibrating"))
+    elif signal.status == "gone":
+        signal.status = "calibrating"
     if session.get(ExtTrackedListing, product.id) is None:
         session.add(ExtTrackedListing(product_id=product.id, added_at=utcnow()))
     session.flush()
