@@ -8,6 +8,7 @@ export function StatsBar({ id, card }: { id: string; card: HTMLElement }) {
   const l = useStore(() => store.get(id));
   const error = useStore(() => store.error);
   const quotaLow = useStore(() => store.quotaLow);
+  const liveError = useStore(() => store.liveError);
   const staleAt = useStore(() => store.staleAt);
   const rules = useStore(() => store.settings.rules);
   const matched = l ? matchingRules(l, rules) : [];
@@ -34,7 +35,7 @@ export function StatsBar({ id, card }: { id: string; card: HTMLElement }) {
     return <div className="bar muted" onClick={swallow}>{msg}</div>;
   }
   if (l.source === null) {
-    return <div className="bar muted" onClick={swallow}>{quotaLow ? 'Hết quota Etsy hôm nay' : 'Radar: không có số liệu'}</div>;
+    return <div className="bar muted" onClick={swallow}>{quotaLow ? 'Hết quota Etsy hôm nay' : liveError ? `⚠ Etsy: ${liveError}` : 'Radar: không có số liệu'}</div>;
   }
   const open = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); store.openPanel(id); };
   return (

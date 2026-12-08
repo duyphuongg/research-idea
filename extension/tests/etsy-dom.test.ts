@@ -22,6 +22,9 @@ describe('urls', () => {
     expect(listingIdFromUrl('https://www.etsy.com/search')).toBeNull();
     expect(shopNameFromUrl('https://www.etsy.com/shop/FlaireAura?ref=x')).toBe('FlaireAura');
   });
+  it('shopNameFromUrl returns null on malformed percent-encoding instead of throwing', () => {
+    expect(shopNameFromUrl('https://www.etsy.com/shop/%E0%A4%A')).toBeNull();
+  });
 });
 
 describe('search page', () => {

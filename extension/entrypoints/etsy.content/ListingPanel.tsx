@@ -9,6 +9,7 @@ import { store, useStore } from './store';
 export function ListingPanel({ id, onListingPage }: { id: string; onListingPage: boolean }) {
   const l = useStore(() => store.get(id));
   const radarUrl = useStore(() => store.settings.radarUrl);
+  const liveError = useStore(() => store.liveError);
   const [history, setHistory] = useState<HistoryPoint[] | null>(null);
   const [historyFailed, setHistoryFailed] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
         if (r.ok) {
           store.setError(null);
           store.setQuotaLow(r.data.quota_low);
+          store.setLiveError(r.data.live_error);
           store.setStaleAt(r.stale ? r.cachedAt ?? null : null);
           store.setMany(r.data.listings);
         } else {
@@ -81,10 +83,13 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
     const r = await call<string>({ type: 'zip', urls: listingImageUrls(document) });
     setBusy(false);
     if (!r.ok) return setMsg(r.error.message);
+    const bytes = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
     const a = document.createElement('a');
-    a.href = `data:application/zip;base64,${r.data}`;
+    a.href = url;
     a.download = `listing-${id}-images.zip`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
   };
 
   const cart = onListingPage ? document.querySelector('#listing-page-cart') : null;
@@ -148,6 +153,7 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
         )}
       </div>
       {msg && <div className="note error">{msg}</div>}
+      {l.source === null && liveError && <div className="note error">⚠ Etsy: {liveError}</div>}
       <div className="note">
         Nguồn: {l.source === 'db' ? 'Radar' : l.source === 'cache' ? 'Etsy (bộ nhớ đệm)' : l.source === 'live' ? 'Etsy (trực tiếp)' : 'không có số liệu'}.
         Không có số bán theo listing (Etsy không cung cấp).

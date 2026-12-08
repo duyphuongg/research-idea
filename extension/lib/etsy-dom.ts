@@ -27,7 +27,8 @@ export function listingIdFromUrl(url: string): string | null {
 
 export function shopNameFromUrl(url: string): string | null {
   const m = SHOP_RE.exec(path(url));
-  return m?.[1] ? decodeURIComponent(m[1]) : null;
+  if (!m?.[1]) return null;
+  try { return decodeURIComponent(m[1]); } catch { return null; }
 }
 
 export interface Card { id: string; el: HTMLElement; mount: HTMLElement }
