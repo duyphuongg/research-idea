@@ -45,7 +45,7 @@ All routes sit behind the existing Caddy basic auth. Missing values are `null` (
 
 | Route | Returns / does |
 | --- | --- |
-| `GET /api/ext/listings?ids=1,2,…` (≤100 ids) | Per id: `listing_id`, `title`, `price`, `currency`, `views`, `favorites`, `age_days`, `views_per_day` (views / age), `d1_views`, `d7_views`, `d1_favorites`, `d7_favorites` (from snapshots, null without history), `tags`, `shop` {`id`, `name`, `sold_count`, `sold_per_day_7d` (estimate, from shop snapshots)}, `tracked`, `source` (`db` / `cache` / `live`), `updated_at`. Plus a top-level `quota_low` flag. |
+| `GET /api/ext/listings?ids=1,2,…` (≤100 ids) | Per id: `listing_id`, `title`, `price`, `currency`, `views`, `favorites`, `age_days`, `views_per_day` (views / age), `d1_views`, `d7_views`, `d1_favorites`, `d7_favorites` (from snapshots, null without history), `tags`, `shop` {`id`, `name`, `sold_count`, `sold_per_day_7d` (estimate, from shop snapshots)}, `tracked`, `source` (`db` / `cache` / `live`), `updated_at`. Plus top-level `quota_low` and `live_error` (message when the live Etsy call failed; the ids it covered come back with `source: null`). |
 | `GET /api/ext/listings/{id}/history` | Daily `{date, views, favorites}` from `product_snapshots` (empty when not tracked). |
 | `GET /api/ext/shops/by-name/{name}` | Shop info and daily `sold_count` history. Unknown shops are looked up live (`/shops?shop_name=`), with the same cache and quota rules. |
 | `POST /api/ext/track/listings/{id}` / `DELETE …` | Start / stop daily tracking of a listing. |
