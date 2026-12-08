@@ -11,3 +11,5 @@ frontend/.next/
 frontend/.env.local
 .DS_Store
 .claude/settings.local.json
+frontend/.next-*/
+/deploy.env

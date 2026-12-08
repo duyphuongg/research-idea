@@ -1,0 +1,13 @@
+# Pull and roll out new commits on origin/main (see deploy/auto-deploy.sh). Started by pod-radar-deploy.timer.
+[Unit]
+Description=POD Trend Radar auto-deploy from GitHub
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ubuntu
+Environment=TZ=Asia/Ho_Chi_Minh
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/ubuntu/pod-radar/deploy/auto-deploy.sh
+TimeoutStartSec=30min
