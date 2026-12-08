@@ -4,7 +4,8 @@ import { readCache, writeCache, type KV } from './cache';
 import type { Request } from './messages';
 import type { ListingStats, ListingsResponse, Result } from './types';
 
-interface Deps { kv: KV; api: () => Promise<RadarApi>; fetchImpl: typeof fetch; now: () => number }
+interface Deps { kv: KV; api: () => Promise<RadarApi>; fetchImpl: typeof fetch; now: () => number;
+  openOptions: () => Promise<void> }
 
 const key = (id: string) => `l:${id}`;
 const ordered = (ids: string[], got: Record<string, ListingStats>): ListingStats[] =>
@@ -75,6 +76,7 @@ export function makeHandler(deps: Deps) {
       case 'tracked': return (await api()).tracked();
       case 'status': return (await api()).status();
       case 'zip': return zip(req.urls);
+      case 'openOptions': await deps.openOptions(); return { ok: true, data: null };
       case 'clearCache': await deps.kv.clear(); return { ok: true, data: null };
       default: return { ok: false, error: { kind: 'error', message: 'Yêu cầu không hợp lệ' } };
     }

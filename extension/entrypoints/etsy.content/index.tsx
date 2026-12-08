@@ -19,7 +19,12 @@ export default defineContentScript({
     if (!settings.enabled) return;
 
     const batcher = new Batcher(async (ids) => {
-      const res = await send<ListingsResponse>({ type: 'listings', ids });
+      let res: Awaited<ReturnType<typeof send<ListingsResponse>>>;
+      try {
+        res = await send<ListingsResponse>({ type: 'listings', ids });
+      } catch {
+        res = { ok: false, error: { kind: 'offline', message: 'Không kết nối được Radar' } };
+      }
       if (!res.ok) {
         store.setError(res.error);
         batcher.forget(ids); // retry on the next scan
@@ -33,15 +38,19 @@ export default defineContentScript({
 
     const scan = () => {
       if (!store.settings.showCards) return;
-      const cards = findCards(document).filter((c) => !c.el.hasAttribute(DONE));
+      const all = findCards(document);
+      const cards = all.filter((c) => !c.el.hasAttribute(DONE));
       for (const c of cards) {
         c.el.setAttribute(DONE, '');
         const host = document.createElement('div');
         c.mount.appendChild(host);
         mountShadow(host, <StatsBar id={c.id} card={c.el} />);
       }
-      batcher.add(cards.map((c) => c.id));
+      // Batcher dedupes ids already requested; failed ids were forgotten, so cards without data get retried here.
+      batcher.add([...cards, ...all.filter((c) => c.el.hasAttribute(DONE) && !store.get(c.id))].map((c) => c.id));
     };
+
+    onSettingsChanged(() => scan()); // e.g. credentials saved: re-request ids that have no data
 
     scan();
     let pending: ReturnType<typeof setTimeout> | null = null;

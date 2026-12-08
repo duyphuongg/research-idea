@@ -9,7 +9,8 @@ export type Request =
   | { type: 'tracked' }
   | { type: 'status' }
   | { type: 'zip'; urls: string[] }
-  | { type: 'clearCache' };
+  | { type: 'clearCache' }
+  | { type: 'openOptions' };
 
 export function send<T>(req: Request): Promise<Result<T>> {
   return browser.runtime.sendMessage(req) as Promise<Result<T>>;

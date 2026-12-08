@@ -32,7 +32,7 @@ describe('handler', () => {
       json({ listings: [stat('2')], quota_low: false, live_error: null }));
     let now = 1_000;
     const api = new RadarApi({ radarUrl: 'https://r.example/', user: 'radar', password: 'pw' }, fetchImpl as typeof fetch);
-    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => now });
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => now, openOptions: async () => {} });
     await kv.set({ 'l:1': { at: now, value: stat('1') } });
 
     const res = await handle({ type: 'listings', ids: ['1', '2'] });
@@ -54,14 +54,14 @@ describe('handler', () => {
     await kv.set({ 'l:1': { at: now - 8 * 3_600_000, value: stat('1') } });
     const unauthorized = vi.fn(async () => json({}, 401));
     const api401 = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, unauthorized as typeof fetch);
-    const h401 = makeHandler({ kv, api: async () => api401, fetchImpl: unauthorized as typeof fetch, now: () => now });
+    const h401 = makeHandler({ kv, api: async () => api401, fetchImpl: unauthorized as typeof fetch, now: () => now, openOptions: async () => {} });
     const r1 = await h401({ type: 'listings', ids: ['1'] });
     expect(r1.ok).toBe(false);
     expect(!r1.ok && r1.error.kind).toBe('auth');
 
     const offline = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
     const apiOff = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, offline as typeof fetch);
-    const hOff = makeHandler({ kv, api: async () => apiOff, fetchImpl: offline as typeof fetch, now: () => now });
+    const hOff = makeHandler({ kv, api: async () => apiOff, fetchImpl: offline as typeof fetch, now: () => now, openOptions: async () => {} });
     const r2 = await hOff({ type: 'listings', ids: ['1'] });
     expect(r2.ok && r2.stale).toBe(true);
   });
@@ -71,7 +71,7 @@ describe('handler', () => {
     await kv.set({ 'l:9': { at: 1, value: stat('9') } });
     const fetchImpl = vi.fn(async () => json({ detail: 'Ngoài phạm vi Radar' }, 422));
     const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: '' }, fetchImpl as typeof fetch);
-    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2 });
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2, openOptions: async () => {} });
     const res = await handle({ type: 'track', kind: 'listings', id: '9', on: true });
     expect(!res.ok && res.error).toEqual({ kind: 'scope', message: 'Ngoài phạm vi Radar' });
     expect(kv.data['l:9']).toBeTruthy();
@@ -83,7 +83,7 @@ describe('handler', () => {
     await kv.set({ 'l:9': { at: 1, value: stat('9') } });
     const fetchImpl = vi.fn(async () => json({ tracked: true }));
     const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: '' }, fetchImpl as typeof fetch);
-    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2 });
+    const handle = makeHandler({ kv, api: async () => api, fetchImpl: fetchImpl as typeof fetch, now: () => 2, openOptions: async () => {} });
     const res = await handle({ type: 'track', kind: 'listings', id: '9', on: true });
     expect(res).toEqual({ ok: true, data: { tracked: true } });
     expect(kv.data['l:9']).toBeUndefined();
@@ -101,5 +101,13 @@ describe('handler', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('openOptions calls the injected dep and returns ok', async () => {
+    const openOptions = vi.fn(async () => {});
+    const api = new RadarApi({ radarUrl: 'https://r.example/', user: 'radar', password: 'pw' }, vi.fn() as unknown as typeof fetch);
+    const handle = makeHandler({ kv: memKV(), api: async () => api, fetchImpl: vi.fn() as unknown as typeof fetch, now: () => 1, openOptions });
+    expect(await handle({ type: 'openOptions' })).toEqual({ ok: true, data: null });
+    expect(openOptions).toHaveBeenCalledTimes(1);
   });
 });

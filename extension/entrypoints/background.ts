@@ -22,6 +22,7 @@ export default defineBackground(() => {
     api: async () => new RadarApi(await loadSettings()),
     fetchImpl: (...args) => fetch(...args),
     now: () => Date.now(),
+    openOptions: () => browser.runtime.openOptionsPage(),
   });
   browser.runtime.onMessage.addListener((req: Request, _sender, sendResponse) => {
     handle(req).then(sendResponse, (e) => sendResponse({ ok: false, error: { kind: 'error', message: String(e) } }));
