@@ -203,6 +203,7 @@ describe('handler', () => {
       expect(await h({ type: 'history', id: '1/../../x' })).toEqual(bad);
       expect(await h({ type: 'track', kind: 'shops', id: 'abc', on: true })).toEqual(bad);
       expect(await h({ type: 'track', kind: 'listings', id: '1?x=1', on: false })).toEqual(bad);
+      expect(await h({ type: 'track', kind: '../..' as 'shops', id: '1', on: true })).toEqual(bad);
       expect(f).not.toHaveBeenCalled();
     });
 

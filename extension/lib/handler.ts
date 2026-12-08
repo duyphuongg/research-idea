@@ -99,7 +99,7 @@ export function makeHandler(deps: Deps) {
         if (typeof req.name !== 'string' || !req.name) return BAD_ID;
         return shop(req.name);
       case 'track': {
-        if (!validId(req.id)) return BAD_ID;
+        if (!validId(req.id) || (req.kind !== 'listings' && req.kind !== 'shops')) return BAD_ID;
         const res = await (await api()).track(req.kind, req.id, req.on);
         if (res.ok && req.kind === 'listings') await deps.kv.remove([key(req.id)]);
         if (res.ok && req.kind === 'shops' && req.name) await deps.kv.remove([shopKey(req.name)]);
