@@ -8,9 +8,11 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.connectors.etsy import _created_at, _tags
-from app.models import ExtListingCache, ExtTrackedListing, Product, ProductSnapshot, Shop
+from app.clock import utcnow
+from app.connectors.etsy import _created_at, _tags, _to_product
+from app.models import ExtListingCache, ExtTrackedListing, ListingSignal, Product, ProductSnapshot
 from app.pipeline.listing_signals import trim_images
+from app.pipeline.store import upsert_product
 from app.services.shops import shop_metrics, window_delta
 
 CACHE_TTL = timedelta(hours=6)
@@ -18,6 +20,7 @@ CACHE_KEEP = timedelta(days=1)  # rows older than this are deleted whenever new 
 MAX_IDS = 100
 FRESH_DAYS = 1  # a DB product answers only when its latest snapshot is at most this old
 HISTORY_DAYS = 10
+OUT_OF_SCOPE = "Ngoài phạm vi Radar (áo POD, shop Mỹ, giá USD) nên không theo dõi được."
 
 
 @dataclass
@@ -182,3 +185,22 @@ def store_payloads(session: Session, payloads: dict[str, dict | None], now: date
         session.merge(ExtListingCache(
             listing_id=listing_id, payload=trim_images(dict(payload)) if payload else None, fetched_at=now))
     session.flush()
+
+
+class OutOfScope(Exception):
+    pass
+
+
+def track_listing(session: Session, payload: dict[str, Any], today: date) -> Product:
+    """Store the listing with today's snapshot and mark it for daily refresh by the scans."""
+    item = _to_product(payload, None, 0)
+    if item is None:
+        raise OutOfScope(OUT_OF_SCOPE)
+    product = upsert_product(session, item, today)
+    if session.get(ListingSignal, product.id) is None:
+        session.add(ListingSignal(product_id=product.id, discovered_on=today, discovery_query="extension",
+                                  status="calibrating"))
+    if session.get(ExtTrackedListing, product.id) is None:
+        session.add(ExtTrackedListing(product_id=product.id, added_at=utcnow()))
+    session.flush()
+    return product

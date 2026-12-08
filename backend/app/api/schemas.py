@@ -646,3 +646,27 @@ class ExtStatusOut(BaseModel):
     ok: bool
     remaining_today: int | None
     quota_low: bool
+
+
+class ExtTrackedOut(BaseModel):
+    listing_id: str
+    title: str
+    image_url: str | None
+    added_at: datetime
+
+
+class ExtShopPoint(BaseModel):
+    date: date
+    sold_count: int | None
+
+
+class ExtShopDetailOut(BaseModel):
+    id: int
+    name: str
+    url: str | None
+    sold_count: int | None
+    sold_per_day_7d: float | None
+    tracked: bool
+    source: str  # db | live
+    history: list[ExtShopPoint]
+    quota_low: bool
