@@ -217,6 +217,25 @@ class ListingSignal(Base):
     heating: Mapped[float | None] = mapped_column(Float, nullable=True)  # saves/day last 3 days − the 3 days before
 
 
+class ExtTrackedListing(Base):
+    """A listing the browser extension asked the scans to refresh daily (it also has a ListingSignal row)."""
+
+    __tablename__ = "ext_tracked_listings"
+
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), primary_key=True)
+    added_at: Mapped[datetime] = mapped_column(DateTime)
+
+
+class ExtListingCache(Base):
+    """Raw Etsy listing JSON fetched live for the extension; payload None = Etsy did not return the id."""
+
+    __tablename__ = "ext_listing_cache"
+
+    listing_id: Mapped[str] = mapped_column(String(30), primary_key=True)
+    payload: Mapped[Any] = mapped_column(JSON, nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
 class TagSet(Base):
     """A saved 13-tag set (Công cụ tag)."""
 
