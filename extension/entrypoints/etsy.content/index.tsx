@@ -3,6 +3,7 @@ import { findCards } from '@/lib/etsy-dom';
 import { send } from '@/lib/messages';
 import { loadSettings, onSettingsChanged } from '@/lib/settings';
 import type { ListingsResponse } from '@/lib/types';
+import { Panel } from './Panel';
 import { mountShadow } from './shadow';
 import { StatsBar } from './StatsBar';
 import { store } from './store';
@@ -17,6 +18,13 @@ export default defineContentScript({
     store.setSettings(settings);
     onSettingsChanged((s) => store.setSettings(s));
     if (!settings.enabled) return;
+
+    if (settings.showPanel) {
+      const host = document.createElement('div');
+      host.id = 'pod-radar-panel';
+      document.body.appendChild(host);
+      mountShadow(host, <Panel />);
+    }
 
     const batcher = new Batcher(async (ids) => {
       let res: Awaited<ReturnType<typeof send<ListingsResponse>>>;
