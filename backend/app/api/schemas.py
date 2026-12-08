@@ -173,6 +173,17 @@ class CalendarTopic(BaseModel):
     rank: int
 
 
+class CalendarOccasion(BaseModel):
+    key: str
+    name: str
+    start: date
+
+
+class CalendarCombo(BaseModel):
+    tag: str  # tag without generic words ("cat", "nurse")
+    listings: int  # selling listings of the event that use it
+
+
 class CalendarNextUp(BaseModel):
     key: str
     name: str
@@ -203,6 +214,8 @@ class CalendarEventOut(BaseModel):
     radar_matches: list[CalendarMatch]
     topic_matches: list[CalendarTopic] = []  # Ngách mới nổi whose key/aliases contain a theme word
     next_up: CalendarNextUp | None = None  # the event to prepare next, for events at their peak or done
+    hot_listings: int = 0  # selling listings (rising or proven) whose tags name the event
+    hot_combos: list[CalendarCombo] = []  # what else those listings are about, most used first
 
 
 class CalendarPage(BaseModel):

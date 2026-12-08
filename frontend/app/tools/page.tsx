@@ -138,7 +138,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
           <div className="border-t border-rule pt-4">
             <p className="text-sm font-medium text-ink">Tag nên cân nhắc thêm</p>
             <p className="mb-2 text-xs text-ink-2">
-              Hay đi cùng tag của bạn trong các mẫu đang lên. Bấm để thêm vào bộ tag.
+              Hay đi cùng tag của bạn trong các mẫu bán tốt. Bấm để thêm vào bộ tag.
             </p>
             <ul className="flex flex-wrap gap-1.5">
               {result.suggestions.map((s) => (
@@ -147,7 +147,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
                     type="button"
                     onClick={() => addTag(s.tag)}
                     className="inline-flex items-center gap-1 rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink hover:border-ink-2"
-                    title={`${s.hot_listings} mẫu đang lên, ${s.listings} mẫu tất cả`}
+                    title={`${s.hot_listings} mẫu bán tốt, ${s.listings} mẫu tất cả`}
                   >
                     + {s.tag}
                     <span className="font-mono text-[11px] text-ink-2">{s.hot_listings}</span>
@@ -169,7 +169,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
         {!result && !error && (
           <EmptyState
             title="Dán bộ tag rồi bấm Chấm điểm"
-            body="Mỗi tag được so với tag của các mẫu áo Etsy app đang theo dõi: bao nhiêu mẫu dùng, bao nhiêu mẫu đang lên dùng, có quá 20 ký tự, trùng nghĩa hay dính thương hiệu không."
+            body="Mỗi tag được so với tag của các mẫu áo Etsy app đang theo dõi: bao nhiêu mẫu dùng, bao nhiêu mẫu bán tốt dùng, có quá 20 ký tự, trùng nghĩa hay dính thương hiệu không. Mẫu bán tốt = Mới bứt phá, Tăng đều hoặc Bán ổn định."
           />
         )}
         {result && (
@@ -210,7 +210,7 @@ function ScoreTool({ onResearch }: { onResearch: (tag: string) => void }) {
                     <p className="text-xs leading-5 text-ink-2">{t.reason}</p>
                   </div>
                   <span className="shrink-0 text-right font-mono text-xs leading-5 text-ink-2">
-                    <span className="text-ink">{formatInt(t.hot_listings)}</span> đang lên
+                    <span className="text-ink">{formatInt(t.hot_listings)}</span> bán tốt
                     <br />
                     {formatInt(t.listings)} mẫu
                   </span>
@@ -463,7 +463,7 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
       {!tag && (
         <EmptyState
           title="Nhập một tag để xem"
-          body="Bao nhiêu mẫu áo đang dùng tag này, tag nào hay đi kèm, cụm từ nào nên đưa vào tiêu đề, và các mẫu đang lên dùng nó."
+          body="Bao nhiêu mẫu áo đang dùng tag này, tag nào hay đi kèm, cụm từ nào nên đưa vào tiêu đề, và các mẫu bán tốt dùng nó. Mẫu bán tốt = Mới bứt phá, Tăng đều hoặc Bán ổn định."
         />
       )}
       {tag && error && (
@@ -488,11 +488,11 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
               </h2>
               <p className="mt-1 text-sm text-ink-2">
                 <span className="font-mono text-ink">{formatInt(data.listings)}</span> mẫu dùng,{" "}
-                <span className="font-mono text-ink">{formatInt(data.hot_listings)}</span> mẫu đang lên
+                <span className="font-mono text-ink">{formatInt(data.hot_listings)}</span> mẫu bán tốt
                 {data.lift !== null && data.hot_listings > 0 && (
                   <>
                     {" "}
-                    — mẫu đang lên dùng tag này <span className="font-mono text-ink">{data.lift.toFixed(1)}×</span> so
+                    — mẫu bán tốt dùng tag này <span className="font-mono text-ink">{data.lift.toFixed(1)}×</span> so
                     với trung bình
                   </>
                 )}
@@ -520,7 +520,7 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
                   <tr className="text-left text-xs text-ink-2">
                     <th className="pb-1 font-medium">Tag</th>
                     <th className="pb-1 text-right font-medium">Mẫu dùng chung</th>
-                    <th className="pb-1 text-right font-medium">Đang lên</th>
+                    <th className="pb-1 text-right font-medium">Bán tốt</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -577,7 +577,7 @@ function ResearchTool({ tag, onSearch }: { tag: string; onSearch: (tag: string) 
           </div>
 
           {data.hot.length > 0 && (
-            <Section id="hot" title="Mẫu đang lên dùng tag này">
+            <Section id="hot" title="Mẫu bán tốt dùng tag này">
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
                 {data.hot.map((m) => (
                   <li key={m.id} className="min-w-0">

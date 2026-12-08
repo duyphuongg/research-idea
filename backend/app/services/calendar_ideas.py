@@ -1,4 +1,5 @@
 import re
+from collections import Counter
 from itertools import groupby
 
 from sqlalchemy import func, select
@@ -6,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.analysis.pod_filter import singularize
 from app.analysis.us_calendar import EventDef, Occurrence, load_calendar
-from app.api.schemas import CalendarIdea, CalendarMatch, CalendarTopic
+from app.analysis.tag_tools import Corpus
+from app.analysis.topics import topic_key
+from app.api.schemas import CalendarCombo, CalendarIdea, CalendarMatch, CalendarTopic
 from app.keywords import canonical_keyword, normalize_keyword
 from app.models import Keyword, KeywordScore, Seed, TopicSnapshot
 
@@ -109,3 +112,39 @@ def topic_matches(occ: Occurrence, topics: list[TopicSnapshot], limit: int = 6) 
             if len(out) >= limit:
                 break
     return out
+
+
+COMBOS = 6
+MIN_COMBO_LISTINGS = 2
+EVENT_WORD_SHARE = 0.7  # a tag this concentrated on the event's listings is another word for the event ("holiday")
+
+
+def hot_combos(
+    occ: Occurrence, corpus: Corpus, generic: frozenset[str], limit: int = COMBOS
+) -> tuple[int, list[CalendarCombo]]:
+    """Selling listings tagged with the event (a tag holding a theme word) and the ideas they pair it with.
+
+    "christmas cat sweatshirt" counts for Christmas as "cat": theme and generic words are dropped from each tag. Tags
+    that mostly appear on the event's listings ("holiday", "merry" for Christmas) are the event again, not a pairing.
+    """
+    if occ.event.type == "sale":  # theme words are just "gift": every listing would match
+        return 0, []
+    themes = [_tokens(w) for w in occ.event.theme_words if w]
+    drop = generic | frozenset().union(*themes)
+    event_counts: Counter[str] = Counter()
+    all_counts: Counter[str] = Counter()
+    matched = 0
+    for row in corpus.listings:
+        if not row.hot:
+            continue
+        keys = {k for k in (topic_key(tag, drop) for tag in row.tags) if k}
+        all_counts.update(keys)
+        if any(theme <= _tokens(tag) for tag in row.tags for theme in themes):
+            matched += 1
+            event_counts.update(keys)
+    ranked = sorted(event_counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return matched, [
+        CalendarCombo(tag=k, listings=n)
+        for k, n in ranked
+        if n >= MIN_COMBO_LISTINGS and n / all_counts[k] <= EVENT_WORD_SHARE
+    ][:limit]

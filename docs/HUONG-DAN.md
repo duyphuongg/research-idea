@@ -111,8 +111,8 @@ Chủ đề nhỏ trên Etsy đang được **lưu nhiều lên ở nhiều shop
 ### Công cụ tag (`/tools`)
 
 Không cần AI — so với tag của ~47.000 mẫu áo Etsy app đang theo dõi.
-- **Chấm bộ tag**: dán tối đa 13 tag → mỗi tag được xếp *Tốt* (mẫu đang lên có dùng), *Yếu* (ít mẫu dùng / chưa mẫu đang lên nào dùng) hoặc *Nên thay* (quá 20 ký tự, trùng số ít/số nhiều với tag khác, dính thương hiệu 🔴). Điểm /100: đủ 13 tag tốt = 100. Bên trái có **tag nên cân nhắc thêm** (hay đi cùng tag của bạn trong mẫu đang lên) — bấm để thêm.
-- **Nghiên cứu một tag**: số mẫu dùng / mẫu đang lên dùng, tag hay đi kèm, các mẫu đang lên dùng tag đó. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
+- **Chấm bộ tag**: dán tối đa 13 tag → mỗi tag được xếp *Tốt* (mẫu bán tốt có dùng), *Yếu* (ít mẫu dùng / chưa mẫu bán tốt nào dùng) hoặc *Nên thay* (quá 20 ký tự, trùng số ít/số nhiều với tag khác, dính thương hiệu 🔴). Điểm /100: đủ 13 tag tốt = 100. Bên trái có **tag nên cân nhắc thêm** (hay đi cùng tag của bạn trong mẫu bán tốt) — bấm để thêm.
+- **Nghiên cứu một tag**: số mẫu dùng / mẫu bán tốt dùng, tag hay đi kèm, các mẫu bán tốt dùng tag đó. **Mẫu bán tốt** = Mới bứt phá, Tăng đều hoặc Bán ổn định. Tra "dog mom" tính cả mẫu có tag chứa cụm đó ("dog mom shirt", "funny dog mom"…).
   - **Lượt lưu mới 30 ngày**: mỗi cột là tổng lượt lưu mới trong một ngày quét, cộng trên mọi mẫu dùng tag. Dòng trên biểu đồ so nửa sau với nửa đầu (+% = tag đang được quan tâm hơn). Cần ít nhất 3 ngày quét. Số mẫu được theo dõi thay đổi theo ngày, nên chỉ đọc chiều lên/xuống, đừng đọc con số tuyệt đối.
   - **Gợi ý tiêu đề**: 3 tiêu đề Etsy (≤ 140 ký tự) ghép từ tag và các cụm hay đi kèm, đã bỏ cụm dính thương hiệu 🔴. Bấm *Copy* rồi sửa cho khớp mẫu.
 - **Bộ tag đã lưu** (dưới ô dán tag): đặt tên rồi *Lưu* để giữ bộ tag dùng lại cho mẫu sau; bấm tên để mở lại, *Lưu đè* để cập nhật bộ đang mở. Có từ 2 bộ trở lên thì mở **So sánh 2 bộ tag**: chọn hai bộ để xem tag có ở cả hai và tag chỉ bộ nào có.
@@ -169,9 +169,10 @@ Etsy chỉ cập nhật lượt xem 1–2 ngày một lần, nên mẫu mới t�
 - **⚡ Spike 1 ngày**: hơn 60% lượt lưu tăng gần đây đến trong 1 ngày — có thể chỉ là đột biến; theo dõi thêm vài ngày trước khi làm theo.
 - **DSR** = lượt lưu mới ÷ lượt xem mới trong 7 ngày (tỉ lệ người xem lưu lại). Tính trên 7 ngày vì Etsy chỉ cập nhật lượt xem 1–2 ngày/lần.
 - **Sparkline** "Lưu 14 ngày": đường lên đều là tốt; một bậc thang duy nhất thường là spike.
+- **Bộ lọc** (từ 08/12/2026): loại áo, **dịp** (khớp từ chủ đề của dịp trong Lịch mùa vụ, ở tiêu đề hoặc tag), giá, lượt lưu mỗi ngày tối thiểu, tỉ lệ lưu tối thiểu, **Ẩn mẫu 🔴 thương hiệu** (mặc định tắt; không ẩn mẫu chỉ ghi tên phôi Comfort Colors / Gildan / Bella Canvas — chỉnh ở `ip_hide_ignore` trong `listing_signals.yaml`), **Tối đa 3 mẫu mỗi shop**. Bấm tên shop trên thẻ để chỉ xem mẫu của shop đó. Bộ lọc nằm trên địa chỉ trang nên gửi link là giữ nguyên.
 - Lọc theo **Keyword** (Watchlist), tuổi listing; sắp xếp theo *Lưu nhanh nhất* (mặc định), **Vừa vào nhóm đang lên** (mẫu vừa vào nhóm Mới bứt phá / Tăng đều gần đây nhất lên đầu), **Đang nóng lên**, Δ lượt lưu, DSR, Δ lượt xem, mới nhất.
 - **Đang nóng lên +n/ngày** (chip xanh trên thẻ): lượt lưu/ngày của 3 ngày gần nhất cao hơn 3 ngày trước đó n lượt — mẫu đang tăng tốc, chưa chắc đã to. Hiện khi n ≥ 2 và không phải spike. Có từ lần quét sau khi cập nhật 04/12/2026.
-- **Tag hot trong mẫu đang lên**: dải tag ở đầu trang, số = số mẫu đang lên dùng tag đó. Bấm để mở *Nghiên cứu một tag*.
+- **Tag hot trong mẫu bán tốt**: dải tag ở đầu trang, số = số mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) dùng tag đó. Bấm để mở *Nghiên cứu một tag*.
 - **Có ngày app không quét**: nếu trong 7 ngày qua có ngày máy tắt / không quét, trang báo ngày đó — các số "mỗi ngày" quanh ngày đó kém chính xác hơn.
 - Ngưỡng spike chỉnh ở mục `momentum:` trong `backend/config/listing_signals.yaml`.
 - Listing bán **file thiết kế** (PNG/SVG, mockup, digital download, DTF transfer) bị loại.
@@ -252,6 +253,7 @@ Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 1
 - Tháng nhận thức thêm 04/12/2026: American Heart Month (2), Mental Health Awareness Month, Military Appreciation Month (5), Alzheimer's & Brain Awareness Month (6), Childhood Cancer Awareness Month, Suicide Prevention Awareness Month (9), Down Syndrome Awareness Month, Bullying Prevention Month (10), Diabetes Awareness Month (11).
 - **Dải 60 ngày tới** (cách xem Danh sách): mỗi dịp một hàng — vạch xanh nhạt = thời gian chuẩn bị (từ lúc nên thiết kế đến ngày sự kiện), vạch đen = sự kiện, **▲** = hạn lên sản phẩm, **vạch đỏ** = hạn chót khách đặt hàng. Bấm tên dịp → nhảy tới thẻ chi tiết.
 - **Ngách mới nổi khớp dịp** (trong thẻ): ngách đang lên trên trang Ngách mới nổi có chứa từ khoá của dịp (vd Thanksgiving → "vintage thanksgiving", "family turkey trot") — bấm để xem.
+- **Đang bán tốt cùng dịp** (trong thẻ, từ 08/12/2026): mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) có tag về dịp hay đi kèm ý gì, ví dụ Christmas + retro / santa / family, số = số mẫu. Từ chỉ là tên khác của dịp (holiday, merry…, ≥ 70% số mẫu dùng nó thuộc dịp này) được bỏ; dịp sale TikTok không có mục này. Bấm để nghiên cứu tag; *Xem mẫu Etsy của dịp* mở trang Mẫu Etsy đã lọc theo dịp.
 - Giai đoạn: **Sắp tới → 🎨 Thiết kế → 🚀 Lên sản phẩm → 📈 Đẩy mạnh → ⏰ Quá hạn đặt hàng → 🔥 Cao điểm → Hết mùa**; giai đoạn hiện tại hiện bằng nhãn kèm lời khuyên. Hạn đặt hàng = ngày lễ − 10 ngày fulfillment − 3 ngày dự phòng.
 - **Ý tưởng ghép ngách**: dịp × keyword Watchlist (ví dụ "halloween football mom"); bấm **Theo dõi** để đưa vào Watchlist.
 - Chỉnh danh sách dịp và số ngày fulfillment trong `backend/config/us_calendar.yaml`.

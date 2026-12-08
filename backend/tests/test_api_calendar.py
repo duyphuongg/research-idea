@@ -193,3 +193,38 @@ def test_next_up_only_for_peak_cutoff_and_after(client):
     # The next event is found beyond the requested horizon.
     far = client.get("/api/calendar?today=2026-12-26&days=1").json()["events"]
     assert next(e for e in far if e["key"] == "christmas")["next_up"]["key"] == "new_year"
+
+
+def test_hot_combos_list_what_selling_event_listings_pair_with():
+    from app.analysis.tag_tools import Corpus, Listing
+    from app.services.calendar_ideas import hot_combos
+
+    defn = next(e for e in load_calendar().events if e.key == "christmas")
+    occ = Occurrence(event=defn, start=date(2026, 12, 25), end=date(2026, 12, 25))
+    c = Corpus.build([
+        Listing(1, frozenset({"christmas cat shirt", "nurse", "gift for her", "merry"}), True),
+        Listing(2, frozenset({"xmas sweater", "cat lover", "nurse", "merry"}), True),
+        Listing(3, frozenset({"christmas dog", "nurse"}), False),  # not selling: ignored
+        Listing(4, frozenset({"halloween", "cat", "nurse"}), True),  # not tagged with the event
+        Listing(5, frozenset({"cat"}), True),
+    ])  # "merry" is only on Christmas listings: another word for the event, not a pairing
+    matched, combos = hot_combos(occ, c, frozenset({"shirt", "sweater", "gift", "for", "her", "lover"}))
+    assert matched == 2
+    assert [(x.tag, x.listings) for x in combos] == [("cat", 2), ("nurse", 2)]
+
+
+def test_occasions_next_first_without_sales(client):
+    rows = client.get("/api/calendar/occasions?today=2026-12-08").json()
+    keys = [r["key"] for r in rows]
+    assert keys[0] == "christmas" and "sale_12_12" not in keys and len(keys) == len(set(keys))
+    assert "diabetes_awareness_month" in keys[-3:]  # November: just ended, listed as next year's
+
+
+def test_sales_have_no_hot_combos():
+    from app.analysis.tag_tools import Corpus, Listing
+    from app.services.calendar_ideas import hot_combos
+
+    defn = next(e for e in load_calendar().events if e.key == "black_friday")
+    occ = Occurrence(event=defn, start=date(2026, 11, 14), end=date(2026, 11, 30))
+    c = Corpus.build([Listing(1, frozenset({"christmas gift", "cat"}), True), Listing(2, frozenset({"gift", "cat"}), True)])
+    assert hot_combos(occ, c, frozenset({"gift"})) == (0, [])

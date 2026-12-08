@@ -97,6 +97,15 @@ export type SignalQuery = {
   status?: "signals" | "all" | SignalStatus;
   max_age?: number;
   keyword?: string;
+  product_type?: "tshirt" | "sweatshirt" | "hoodie";
+  occasion?: string;
+  min_price?: number;
+  max_price?: number;
+  min_speed?: number;
+  min_dsr?: number;
+  shop?: string;
+  hide_ip?: boolean;
+  per_shop?: number;
   sort?: SignalSort;
   limit?: number;
   offset?: number;
@@ -273,7 +282,10 @@ export type CalendarEvent = {
   topic_matches: { key: string; score: number; listings: number; rank: number }[];
   /** The event to prepare next; only for events at their peak, past the order cutoff, or done. */
   next_up: CalendarNextUp | null;
+  hot_listings: number;
+  hot_combos: { tag: string; listings: number }[];
 };
+export type CalendarOccasion = { key: string; name: string; start: string };
 export type CalendarNextUp = { key: string; name: string; start: string; days_until: number; phase: CalendarPhase; phase_label: string };
 export type CalendarPage = { today: string; fulfillment_days: number; events: CalendarEvent[] };
 
@@ -513,7 +525,8 @@ export const api = {
   listProducts: (q: ProductQuery = {}) => request<ProductPage>(
       `/api/products${toQuery({ ...q, hide_licensed: q.hide_licensed ? "true" : undefined })}`,
     ),
-  listSignals: (q: SignalQuery = {}) => request<SignalPage>(`/api/signals${toQuery(q)}`),
+  listSignals: (q: SignalQuery = {}) =>
+    request<SignalPage>(`/api/signals${toQuery({ ...q, hide_ip: q.hide_ip ? "true" : undefined })}`),
   listCompetitors: () => request<Competitor[]>("/api/competitors"),
   addCompetitor: (url: string) =>
     request<Competitor>("/api/competitors", { method: "POST", body: JSON.stringify({ url }) }),
@@ -585,6 +598,7 @@ export const api = {
     request<WorkItem>(`/api/work/${kind}/${id}`, { method: "PUT", body: JSON.stringify(body) }),
   deleteWork: (kind: WorkKind, id: number) => request<void>(`/api/work/${kind}/${id}`, { method: "DELETE" }),
   getCalendar: (days = 120) => request<CalendarPage>(`/api/calendar${toQuery({ days })}`),
+  listOccasions: () => request<CalendarOccasion[]>("/api/calendar/occasions"),
   checkIp: (texts: string[]) =>
     request<IpCheckResponse>("/api/ip/check", { method: "POST", body: JSON.stringify({ texts }) }),
 };

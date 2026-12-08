@@ -74,10 +74,10 @@ def _verdict(listings: int, hot: int, lift: float, too_long: bool, duplicate_of:
     if listings == 0:
         return "weak", "Chưa thấy mẫu nào dùng — ít người tìm, hoặc quá hẹp"
     if hot == 0:
-        return "weak", f"{listings} mẫu dùng nhưng chưa mẫu đang lên nào dùng"
+        return "weak", f"{listings} mẫu dùng nhưng chưa mẫu bán tốt nào dùng"
     if lift >= 1.2:
-        return "good", f"Mẫu đang lên dùng nhiều hơn bình thường ({lift:.1f}×)"
-    return "good", f"{hot} mẫu đang lên dùng"
+        return "good", f"Mẫu bán tốt dùng nhiều hơn bình thường ({lift:.1f}×)"
+    return "good", f"{hot} mẫu bán tốt dùng"
 
 
 def score_tags(raw: list[str], corpus: Corpus, ip_level: Callable[[str], str]) -> tuple[list[TagScore], int, list[dict]]:

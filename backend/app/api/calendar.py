@@ -15,12 +15,36 @@ from app.analysis.us_calendar import (
 )
 from app.api.deps import get_session
 from app.clock import us_today
-from app.api.schemas import CalendarEventOut, CalendarNextUp, CalendarPage
-from app.services.calendar_ideas import latest_scores, latest_topic_rows, radar_matches, seed_ideas, topic_matches
+from app.api.schemas import CalendarEventOut, CalendarNextUp, CalendarOccasion, CalendarPage
+from app.analysis.topics import load_topics_config
+from app.services.calendar_ideas import (
+    hot_combos,
+    latest_scores,
+    latest_topic_rows,
+    radar_matches,
+    seed_ideas,
+    topic_matches,
+)
+from app.services.tools import corpus
 
 router = APIRouter(prefix="/api")
 
 HANDOFF_LOOKAHEAD_DAYS = 180  # past the requested horizon, so an event near its end still finds the next one
+
+
+@router.get("/calendar/occasions", response_model=list[CalendarOccasion])
+def list_occasions(today: date | None = None) -> list[CalendarOccasion]:
+    """Events to filter listings by (not sales: their theme words are just "gift"), next one first."""
+    today = today or us_today()
+    seen: set[str] = set()
+    out = []
+    for occ in occurrences(load_calendar().events, today, 366):
+        if occ.end < today:  # just ended: it comes back as next year's occurrence
+            continue
+        if occ.event.type != "sale" and occ.event.theme_words and occ.event.key not in seen:
+            seen.add(occ.event.key)
+            out.append(CalendarOccasion(key=occ.event.key, name=occ.event.name, start=occ.start))
+    return out
 
 
 @router.get("/calendar", response_model=CalendarPage)
@@ -34,6 +58,8 @@ def get_calendar(
     defs, fulfillment_days, buffer = cfg.events, cfg.fulfillment_days, cfg.ship_buffer_days
     scores = latest_scores(session)
     topics = latest_topic_rows(session)
+    tags = corpus(session)
+    generic = load_topics_config().generic_words
     events = []
     lookup = occurrences(defs, today, days + HANDOFF_LOOKAHEAD_DAYS)
 
@@ -52,6 +78,7 @@ def get_calendar(
     for occ in occurrences(defs, today, days):
         m = milestones(occ, fulfillment_days, buffer)
         current = phase(occ, today, fulfillment_days, buffer)
+        hot_listings, combos = hot_combos(occ, tags, generic)
         events.append(
             CalendarEventOut(
                 key=occ.event.key,
@@ -74,6 +101,8 @@ def get_calendar(
                 radar_matches=radar_matches(session, occ, scores),
                 topic_matches=topic_matches(occ, topics),
                 next_up=handoff(occ, current),
+                hot_listings=hot_listings,
+                hot_combos=combos,
             )
         )
     return CalendarPage(today=today, fulfillment_days=fulfillment_days, events=events)

@@ -6,7 +6,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, api, type CalendarEvent, type CalendarPhase } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import HorizonStrip, { eventAnchor } from "@/components/HorizonStrip";
-import { Button, Card, EmptyState, Notice, PageHeader, Select, StatusBadge, Tabs, phaseDotClass } from "@/components/ui";
+import { Button, Card, EmptyState, Hint, Notice, PageHeader, Select, StatusBadge, Tabs, phaseDotClass } from "@/components/ui";
 
 type View = "list" | "month" | "quarter";
 
@@ -385,6 +385,32 @@ function EventCard({
                   {t.key} <span className="font-mono text-xs text-ink-2">{t.score.toFixed(1)}×</span>
                 </Link>
               ))}
+            </div>
+          </div>
+        )}
+
+        {event.hot_listings > 0 && (
+          <div className="mt-3">
+            <p className="eyebrow mb-1.5 inline-flex items-center gap-1 text-ink-2">
+              Đang bán tốt cùng dịp <Hint term="ket_hop" />
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              {event.hot_combos.map((c) => (
+                <Link
+                  key={c.tag}
+                  href={`/tools?tool=research&tag=${encodeURIComponent(c.tag)}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-sheet px-3 py-0.5 text-sm text-ink hover:border-ink-2"
+                  title={`${c.listings} mẫu bán tốt của dịp này có tag “${c.tag}” — bấm để nghiên cứu tag`}
+                >
+                  + {c.tag} <span className="font-mono text-xs text-ink-2">{c.listings}</span>
+                </Link>
+              ))}
+              <Link
+                href={`/signals?status=all&occasion=${encodeURIComponent(event.key)}`}
+                className="text-sm text-ink-2 underline underline-offset-2 hover:text-ink"
+              >
+                Xem mẫu Etsy của dịp
+              </Link>
             </div>
           </div>
         )}

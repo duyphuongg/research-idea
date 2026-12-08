@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
-import { Button, ButtonLink, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
-import { api, type HotTag, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
+import { Button, ButtonLink, Checkbox, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { api, type CalendarOccasion, type HotTag, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { formatDay } from "@/lib/format";
 
@@ -38,6 +38,32 @@ const SORTS: { value: SignalSort; label: string }[] = [
   { value: "newest", label: "Mới đăng" },
 ];
 
+type ProductType = NonNullable<SignalQuery["product_type"]>;
+const PRODUCT_TYPES: { value: ProductType; label: string }[] = [
+  { value: "tshirt", label: "Áo thun" },
+  { value: "sweatshirt", label: "Sweatshirt" },
+  { value: "hoodie", label: "Hoodie" },
+];
+
+// Price bands in USD: [min, max) as the API takes inclusive bounds, the next band starts a cent higher.
+const PRICES: { value: string; label: string; min?: number; max?: number }[] = [
+  { value: "", label: "Mọi giá" },
+  { value: "0-20", label: "Dưới $20", max: 19.99 },
+  { value: "20-30", label: "$20–30", min: 20, max: 29.99 },
+  { value: "30-45", label: "$30–45", min: 30, max: 44.99 },
+  { value: "45-", label: "Từ $45", min: 45 },
+];
+
+const SPEEDS = [1, 2, 5, 10];
+const DSRS = [0.03, 0.05, 0.1];
+const PER_SHOP = 3;
+
+const num = (v: string | null): number | undefined => {
+  if (v === null || v.trim() === "") return undefined;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : undefined;
+};
+
 export default function SignalsPage() {
   return (
     <Suspense fallback={null}>
@@ -62,11 +88,21 @@ function SignalsView() {
     keyword: params.get("keyword")?.trim() || undefined,
     sort: paramSort ?? "speed",
     max_age: paramAge,
+    product_type: PRODUCT_TYPES.find((t) => t.value === params.get("product_type"))?.value,
+    occasion: params.get("occasion") || undefined,
+    min_price: num(params.get("min_price")),
+    max_price: num(params.get("max_price")),
+    min_speed: num(params.get("min_speed")),
+    min_dsr: num(params.get("min_dsr")),
+    shop: params.get("shop") || undefined,
+    hide_ip: params.get("hide_ip") === "1" || undefined,
+    per_shop: num(params.get("per_shop")),
     limit: PAGE_SIZE,
     offset: 0,
   });
   const [seeds, setSeeds] = useState<Seed[]>([]);
   const [hotTags, setHotTags] = useState<HotTag[]>([]);
+  const [occasions, setOccasions] = useState<CalendarOccasion[]>([]);
   const key = JSON.stringify(query);
   const result = useApi(key, () => api.listSignals(query));
   const loading = result.loading;
@@ -74,6 +110,7 @@ function SignalsView() {
   useEffect(() => {
     api.listSeeds().then(setSeeds).catch(() => setSeeds([]));
     api.hotTags(15).then(setHotTags).catch(() => setHotTags([]));
+    api.listOccasions().then(setOccasions).catch(() => setOccasions([]));
   }, []);
 
   // Keep the filters (not the page offset) in the URL so a view is shareable and deep-linkable.
@@ -83,9 +120,14 @@ function SignalsView() {
     if (query.status && query.status !== "signals") next.set("status", query.status);
     if (query.sort && query.sort !== "speed") next.set("sort", query.sort);
     if (query.max_age) next.set("max_age", String(query.max_age));
+    for (const k of ["product_type", "occasion", "min_price", "max_price", "min_speed", "min_dsr", "shop", "per_shop"] as const) {
+      const v = query[k];
+      if (v !== undefined && v !== "") next.set(k, String(v));
+    }
+    if (query.hide_ip) next.set("hide_ip", "1");
     const qs = next.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
-  }, [query.keyword, query.status, query.sort, query.max_age, pathname, router]);
+  }, [query, pathname, router]);
 
   const update = (patch: Partial<SignalQuery>) => setQuery((q) => ({ ...q, offset: 0, ...patch }));
   const offset = query.offset ?? 0;
@@ -97,6 +139,19 @@ function SignalsView() {
     if (value === "signals") return ["super_breakout", "steady_grower"].reduce((a, s) => a + (counts[s] ?? 0), 0);
     return counts[value] ?? 0;
   };
+
+  const priceValue =
+    PRICES.find((p) => p.min === query.min_price && p.max === query.max_price)?.value ??
+    (query.min_price !== undefined || query.max_price !== undefined ? "custom" : "");
+  const filtered =
+    !!query.product_type || !!query.occasion || query.min_price !== undefined || query.max_price !== undefined ||
+    query.min_speed !== undefined || query.min_dsr !== undefined || !!query.shop || !!query.hide_ip ||
+    query.per_shop !== undefined;
+  const clearFilters = () =>
+    update({
+      product_type: undefined, occasion: undefined, min_price: undefined, max_price: undefined,
+      min_speed: undefined, min_dsr: undefined, shop: undefined, hide_ip: undefined, per_shop: undefined,
+    });
 
   const updatedOn = result.data?.updated_on;
   const tabs = TABS.map((t) => ({ value: t.value, label: t.label, count: tabCount(t.value) }));
@@ -155,6 +210,108 @@ function SignalsView() {
         onChange={(v) => update({ status: v })}
         className="mb-3"
       />
+      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Bộ lọc mẫu">
+        <Select
+          aria-label="Loại áo"
+          value={query.product_type ?? ""}
+          onChange={(e) => update({ product_type: (e.target.value || undefined) as ProductType | undefined })}
+        >
+          <option value="">Mọi loại áo</option>
+          {PRODUCT_TYPES.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Dịp"
+          className="max-w-48 truncate"
+          value={query.occasion ?? ""}
+          onChange={(e) => update({ occasion: e.target.value || undefined })}
+        >
+          <option value="">Mọi dịp</option>
+          {query.occasion && !occasions.some((o) => o.key === query.occasion) && (
+            <option value={query.occasion}>{query.occasion}</option>
+          )}
+          {occasions.map((o) => (
+            <option key={o.key} value={o.key}>
+              {o.name}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Giá"
+          value={priceValue}
+          onChange={(e) => {
+            const band = PRICES.find((p) => p.value === e.target.value);
+            update({ min_price: band?.min, max_price: band?.max });
+          }}
+        >
+          {priceValue === "custom" && (
+            <option value="custom">
+              ${query.min_price ?? 0}–{query.max_price ?? "…"}
+            </option>
+          )}
+          {PRICES.map((p) => (
+            <option key={p.value} value={p.value}>
+              {p.label}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Lượt lưu mỗi ngày tối thiểu"
+          value={query.min_speed ?? ""}
+          onChange={(e) => update({ min_speed: num(e.target.value) })}
+        >
+          <option value="">Mọi tốc độ lưu</option>
+          {SPEEDS.map((v) => (
+            <option key={v} value={v}>
+              ≥ {v} lượt lưu/ngày
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Tỉ lệ lưu tối thiểu"
+          value={query.min_dsr ?? ""}
+          onChange={(e) => update({ min_dsr: num(e.target.value) })}
+        >
+          <option value="">Mọi tỉ lệ lưu</option>
+          {DSRS.map((v) => (
+            <option key={v} value={v}>
+              Tỉ lệ lưu ≥ {Math.round(v * 100)}%
+            </option>
+          ))}
+        </Select>
+        <span className="inline-flex items-center gap-1.5">
+          <Checkbox
+            label="Ẩn mẫu 🔴 thương hiệu"
+            checked={!!query.hide_ip}
+            onChange={(e) => update({ hide_ip: e.target.checked || undefined })}
+          />
+          <Hint term="an_thuong_hieu" />
+        </span>
+        <Checkbox
+          label={`Tối đa ${PER_SHOP} mẫu mỗi shop`}
+          checked={query.per_shop !== undefined}
+          onChange={(e) => update({ per_shop: e.target.checked ? PER_SHOP : undefined })}
+        />
+        {filtered && (
+          <Button size="sm" variant="ghost" onClick={clearFilters}>
+            Bỏ hết lọc
+          </Button>
+        )}
+      </div>
+      {query.shop && (
+        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
+          <span className="text-ink-2">Chỉ mẫu của shop:</span>
+          <Link href={`/shops?q=${encodeURIComponent(query.shop)}`} className="font-medium underline underline-offset-2">
+            {query.shop}
+          </Link>
+          <Button size="sm" variant="ghost" onClick={() => update({ shop: undefined })}>
+            Bỏ lọc shop
+          </Button>
+        </p>
+      )}
       {query.keyword && (
         <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
           <span className="text-ink-2">Lọc theo từ khoá:</span>
@@ -166,13 +323,13 @@ function SignalsView() {
       )}
       {hotTags.length > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu đang lên và bán ổn định</span>
+          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu bán tốt</span>
           {hotTags.map((t) => (
             <Link
               key={t.tag}
               href={`/tools?tool=research&tag=${encodeURIComponent(t.tag)}`}
               className="inline-flex items-center gap-1 rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink hover:border-ink-2"
-              title={`${t.hot_listings} mẫu đang lên dùng tag này — bấm để nghiên cứu`}
+              title={`${t.hot_listings} mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) dùng tag này — bấm để nghiên cứu`}
             >
               {t.tag}
               <span className="font-mono text-[11px] text-ink-2">{t.hot_listings}</span>
@@ -209,7 +366,17 @@ function SignalsView() {
       )}
       {loading && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
       {!loading && result.data && result.data.items.length === 0 &&
-        (result.data.updated_on ? (
+        (result.data.updated_on && filtered ? (
+          <EmptyState
+            title="Không có mẫu khớp bộ lọc"
+            body="Thử nới bộ lọc, đổi tab, hoặc bỏ hết lọc."
+            action={
+              <Button variant="secondary" size="sm" onClick={clearFilters}>
+                Bỏ hết lọc
+              </Button>
+            }
+          />
+        ) : result.data.updated_on ? (
           <EmptyState
             title={
               <>
@@ -238,7 +405,7 @@ function SignalsView() {
         ))}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
-        {result.data?.items.map((item) => <SignalCard key={item.product_id} item={item} />)}
+        {result.data?.items.map((item) => <SignalCard key={item.product_id} item={item} onShop={(shop) => update({ shop })} />)}
       </div>
 
       {total > PAGE_SIZE && (

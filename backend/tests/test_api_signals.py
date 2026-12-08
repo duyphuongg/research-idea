@@ -183,3 +183,60 @@ def test_missing_days_and_hot_tags(client, session, data):
     assert body["missing_days"] == ["2026-09-29", "2026-09-30", "2026-10-03", "2026-10-04"]
     tags = client.get("/api/signals/hot-tags").json()
     assert tags == [{"tag": "other", "hot_listings": 1}, {"tag": "vintage sasquatch", "hot_listings": 1}]
+
+
+def _listing(session, n, status="steady_grower", *, title=None, tags=None, shop="shop", price=20.0,
+             product_type="tshirt", speed=3.0, dsr=0.05):
+    p = _product(session, n, tags)
+    p.title, p.shop_name, p.price, p.product_type = title or f"t{n}", shop, price, product_type
+    _signal(session, p, status, delta_saves=speed, dsr=dsr)
+    return p
+
+
+def _ids(client, query):
+    return sorted(i["product_id"] for i in client.get(f"/api/signals?status=all&{query}").json()["items"])
+
+
+def test_product_type_price_speed_dsr_and_shop_filters(client, session):
+    a = _listing(session, 1, product_type="hoodie", price=35.0, speed=8.0, dsr=0.1, shop="Alpha")
+    b = _listing(session, 2, price=15.0, speed=2.0, dsr=0.02, shop="beta")
+    session.commit()
+    assert _ids(client, "product_type=hoodie") == [a.id]
+    assert _ids(client, "min_price=20") == [a.id]
+    assert _ids(client, "max_price=20") == [b.id]
+    assert _ids(client, "min_speed=5") == [a.id]
+    assert _ids(client, "min_dsr=0.05") == [a.id]
+    assert _ids(client, "shop=alpha") == [a.id]  # case-insensitive, whole name
+    assert client.get("/api/signals?product_type=mug").status_code == 422
+
+
+def test_occasion_matches_title_or_tags_as_whole_words(client, session):
+    title = _listing(session, 1, title="Funny Christmas Cat Shirt")
+    tag = _listing(session, 2, tags=["xmas gift", "cat"])
+    _listing(session, 3, title="Christmastime vibes")  # not the whole word
+    _listing(session, 4, title="Spooky Halloween Tee")
+    session.commit()
+    assert _ids(client, "occasion=christmas") == [title.id, tag.id]
+    assert client.get("/api/signals?occasion=nope").status_code == 422
+
+
+def test_hide_ip_hides_red_brands_but_not_blank_shirt_names(client, session):
+    nfl = _listing(session, 1, title="NFL Sunday Shirt")
+    blank = _listing(session, 2, title="Comfort Colors Cat Shirt")
+    plain = _listing(session, 3, title="Cat Shirt")
+    session.commit()
+    assert _ids(client, "") == [nfl.id, blank.id, plain.id]  # labelled, shown by default
+    body = client.get("/api/signals?status=all&hide_ip=true").json()
+    assert sorted(i["product_id"] for i in body["items"]) == [blank.id, plain.id]
+    assert sum(body["counts"].values()) == 2
+
+
+def test_per_shop_keeps_the_best_listings_of_each_shop(client, session):
+    a1 = _listing(session, 1, shop="A", speed=9.0)
+    a2 = _listing(session, 2, shop="A", speed=7.0)
+    _listing(session, 3, shop="A", speed=5.0)
+    b1 = _listing(session, 4, shop="B", speed=1.0)
+    session.commit()
+    body = client.get("/api/signals?status=all&per_shop=2").json()
+    assert [i["product_id"] for i in body["items"]] == [a1.id, a2.id, b1.id]
+    assert body["total"] == 3

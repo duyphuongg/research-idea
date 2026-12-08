@@ -39,6 +39,8 @@ class SignalsConfig:
     cold_min_saves_per_day: float = 0.3  # … this many saves per day of age (signals are always kept)
     quota_reserve: int = 800  # stop shop discovery when Etsy's remaining daily requests fall below this
     concurrency: int = 4  # Etsy requests in flight at once (the client's rate limiter still caps requests/second)
+    # Red IP terms that only name the blank shirt: "hide IP risk" keeps these listings (drop the word, keep the design)
+    ip_hide_ignore: tuple[str, ...] = ("comfort colors", "gildan", "bella canvas")
     min_tag_listings: int = 2
     max_tags: int = 50
     thresholds: Thresholds = field(default_factory=Thresholds)

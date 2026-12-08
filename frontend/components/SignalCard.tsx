@@ -99,7 +99,7 @@ export function signalSpeed(item: Pick<SignalItem, "momentum" | "delta_saves">):
   return item.momentum ?? item.delta_saves;
 }
 
-export default function SignalCard({ item }: { item: SignalItem }) {
+export default function SignalCard({ item, onShop }: { item: SignalItem; onShop?: (shop: string) => void }) {
   const speed = signalSpeed(item);
   return (
     <article className={CARD_CLASS}>
@@ -162,7 +162,23 @@ export default function SignalCard({ item }: { item: SignalItem }) {
           {item.age_days !== null ? `Đăng ${item.age_days} ngày` : "—"}
           {" · "}
           <span className="font-mono text-ink">{formatPrice(item.price, item.currency)}</span>
-          {item.shop_name && <> · {item.shop_name}</>}
+          {item.shop_name && (
+            <>
+              {" · "}
+              {onShop ? (
+                <button
+                  type="button"
+                  onClick={() => onShop(item.shop_name!)}
+                  className="underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-ink-2"
+                  title="Chỉ xem mẫu của shop này"
+                >
+                  {item.shop_name}
+                </button>
+              ) : (
+                item.shop_name
+              )}
+            </>
+          )}
         </p>
         <WorkStatus kind="product" id={item.product_id} title={item.title} className="mt-1" />
         <details className="group/details mt-auto border-t border-rule pt-2">

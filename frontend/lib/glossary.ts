@@ -7,6 +7,10 @@ export const GLOSSARY = {
     "Trong 100 người xem mẫu, bao nhiêu người bấm lưu (tính trên 7 ngày). Cao nghĩa là mẫu hấp dẫn người xem.",
   bung_no: "Mẫu đăng chưa quá 14 ngày, mỗi ngày được ≥ 5 lượt lưu đều đặn và tỉ lệ lưu ≥ 5% (khi Etsy chưa cập nhật lượt xem thì chỉ xét lượt lưu).",
   tang_deu_status: "Mẫu được ≥ 2 lượt lưu mỗi ngày đều đặn, tỉ lệ lưu ≥ 3% (nếu đã đo được); từ 5 lượt lưu mỗi ngày thì không xét tỉ lệ lưu.",
+  ket_hop:
+    "Mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) có tag về dịp này hay đi kèm ý tưởng gì: số = số mẫu. Từ chỉ là tên khác của dịp (holiday, merry…) đã được bỏ.",
+  an_thuong_hieu:
+    "Ẩn mẫu có tên thương hiệu / nhân vật / giải đấu 🔴 trong tiêu đề. Không ẩn mẫu chỉ ghi tên phôi áo (Comfort Colors, Gildan, Bella Canvas): bỏ chữ đó khỏi tiêu đề là dùng được design. Mặc định tắt: mẫu vẫn hiện kèm nhãn.",
   da_chin: "Mẫu đã hơn 30 ngày tuổi, có ≥ 30 lượt lưu và vẫn được ≥ 1 lượt lưu mỗi ngày: bán đều, đã được thị trường chứng minh, nhưng không còn tăng nhanh. Không nằm trong tab Đang lên.",
   dang_do: "Mẫu mới phát hiện, cần thêm vài lần quét để biết có đang lên hay không.",
   spike: "Hơn 60% lượt lưu gần đây đến trong 1 ngày — có thể chỉ là đột biến, nên theo dõi thêm.",
