@@ -25,7 +25,7 @@ from app.connectors.base import ConnectorError, NormalizedBatch, NormalizedSigna
 from app.connectors.etsy import BASE_URL, _created_at, _to_product
 from app.connectors.http import RateLimiter, Sleep, request_with_retry
 from app.keywords import canonical_keyword
-from app.models import ListingSignal, Product, ProductKeyword, ProductSnapshot
+from app.models import ExtTrackedListing, ListingSignal, Product, ProductKeyword, ProductSnapshot
 from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.shops import refresh_watched_shops
 from app.pipeline.store import persist_batch, upsert_product
@@ -109,6 +109,18 @@ class EtsySignalsClient:
     async def get_shop(self, shop_id: int) -> dict[str, Any]:
         """One shop object (same keys as the `shop` embedded in listing payloads)."""
         return await self._get_json(f"/shops/{shop_id}", {})
+
+    async def fetch_listings(self, ids: list[str]) -> list[dict[str, Any]]:
+        """Up to BATCH_SIZE listings with Images and Shop, in one request."""
+        return await self._fetch_chunk(ids)
+
+    async def find_shop(self, name: str) -> dict[str, Any] | None:
+        """The shop whose name matches exactly (case-insensitive); Etsy's shop_name search is fuzzy."""
+        data = await self._get_json("/shops", {"shop_name": name})
+        for shop in data.get("results", []):
+            if str(shop.get("shop_name", "")).lower() == name.lower():
+                return shop
+        return None
 
     async def _fetch_chunk(self, chunk: list[str]) -> list[dict[str, Any]]:
         data = await self._get_json(
@@ -207,7 +219,14 @@ def tracked_listing_ids(session: Session, today: date, config: SignalsConfig) ->
             ),
         )
     )
-    return set(rows)
+    # Listings tracked from the browser extension are refreshed whatever their age or warmth.
+    extension = session.scalars(
+        select(Product.external_id)
+        .join(ExtTrackedListing, ExtTrackedListing.product_id == Product.id)
+        .join(ListingSignal, ListingSignal.product_id == Product.id)
+        .where(Product.source == "etsy", ListingSignal.status != "gone")
+    )
+    return set(rows) | set(extension)
 
 
 STALE_BIG_SHOP_MIN_SOLD = 10000  # big shops whose data went stale are read too, so they get refreshed
@@ -430,7 +449,8 @@ def prune_tracked_snapshots(session: Session, today: date, config: SignalsConfig
             ProductSnapshot.date < cutoff,
             ProductSnapshot.product_id.in_(
                 select(ListingSignal.product_id).where(
-                    ~exists().where(ProductKeyword.product_id == ListingSignal.product_id)
+                    ~exists().where(ProductKeyword.product_id == ListingSignal.product_id),
+                    ~exists().where(ExtTrackedListing.product_id == ListingSignal.product_id),
                 )
             ),
         )
