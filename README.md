@@ -67,6 +67,10 @@ Sau mỗi lần quét, database được sao lưu vào `backend/data/backups/` (
 Dùng launchd: không cần mở backend; nếu máy đang ngủ đúng giờ, macOS chạy bù khi máy thức. Một lần quét ~8–10 phút. Số liệu lưu theo ngày (UTC): lần quét tối cập nhật lại số của ngày đó cho mới hơn, nên mức tăng/ngày vẫn so giữa các ngày. Log: `backend/data/logs/daily-scan.log`.
 Khi dùng cách này, đặt `SCHEDULER_ENABLED=false` trong `backend/.env` để backend không quét thêm lần nữa (giờ quét trong trang Cài đặt khi đó không còn tác dụng). Nếu muốn dùng scheduler của backend thay vì launchd: `make uninstall-daily` và đặt `SCHEDULER_ENABLED=true` (backend phải luôn chạy).
 
+## Extension cho Etsy
+
+Xem `extension/README.md`: thanh số liệu trên từng listing Etsy, bảng bên phải, highlight, nút Theo dõi.
+
 ## Trend Radar (Phase 2)
 
 Nguồn dữ liệu (chỉ thị trường Mỹ):
