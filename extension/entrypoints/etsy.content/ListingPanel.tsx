@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { CartesianGrid, Line, LineChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { listingImageUrls, readBadges } from '@/lib/etsy-dom';
 import { compact, perDay, signed } from '@/lib/format';
-import type { HistoryPoint, ListingsResponse } from '@/lib/types';
+import type { ApiError, HistoryPoint, ListingsResponse } from '@/lib/types';
 import { call } from './call';
 import { store, useStore } from './store';
 
@@ -14,9 +14,15 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
   const [copied, setCopied] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [fetchError, setFetchError] = useState<ApiError | null>(null);
 
   useEffect(() => {
     let alive = true;
+    setHistory(null);
+    setHistoryFailed(false);
+    setMsg(null);
+    setCopied(null);
+    setFetchError(null);
     if (!store.get(id)) {
       void call<ListingsResponse>({ type: 'listings', ids: [id] }).then((r) => {
         if (!alive) return;
@@ -27,6 +33,7 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
           store.setMany(r.data.listings);
         } else {
           store.setError(r.error);
+          setFetchError(r.error);
         }
       });
     }
@@ -38,7 +45,16 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
     return () => { alive = false; };
   }, [id]);
 
-  if (!l) return <div className="note">Đang tải…</div>;
+  if (!l) {
+    if (fetchError && fetchError.kind !== 'auth') {
+      return (
+        <div className="note error">
+          {fetchError.kind === 'offline' ? '⚠ Không kết nối được Radar' : fetchError.message || '⚠ Lỗi tải dữ liệu'}
+        </div>
+      );
+    }
+    return <div className="note">{fetchError ? '' : 'Đang tải…'}</div>;
+  }
 
   const copy = async (text: string) => {
     try {
@@ -96,7 +112,7 @@ export function ListingPanel({ id, onListingPage }: { id: string; onListingPage:
         <div><div className="k">Δ views 1 / 7 ngày</div><div className="v">{signed(l.d1_views)} / {signed(l.d7_views)}</div></div>
         <div><div className="k">Δ fav 1 / 7 ngày</div><div className="v">{signed(l.d1_favorites)} / {signed(l.d7_favorites)}</div></div>
         <div><div className="k">Giá</div><div className="v">{l.price == null ? '—' : `${l.price} ${l.currency ?? ''}`}</div></div>
-        <div><div className="k">Shop bán/ngày (ước tính)</div><div className="v">{l.shop?.sold_per_day_7d ?? '—'}</div></div>
+        <div><div className="k">Shop bán/ngày (ước tính)</div><div className="v">{perDay(l.shop?.sold_per_day_7d)}</div></div>
       </div>
       {history && history.length > 1 && (
         <LineChart width={312} height={140} data={history}>

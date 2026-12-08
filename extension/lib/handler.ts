@@ -2,12 +2,13 @@ import JSZip from 'jszip';
 import type { RadarApi } from './api';
 import { readCache, writeCache, type KV } from './cache';
 import type { Request } from './messages';
-import type { ListingStats, ListingsResponse, Result } from './types';
+import type { ListingStats, ListingsResponse, Result, ShopDetail } from './types';
 
 interface Deps { kv: KV; api: () => Promise<RadarApi>; fetchImpl: typeof fetch; now: () => number;
   openOptions: () => Promise<void> }
 
 const key = (id: string) => `l:${id}`;
+const shopKey = (name: string) => `s:${name.toLowerCase()}`;
 const ordered = (ids: string[], got: Record<string, ListingStats>): ListingStats[] =>
   ids.flatMap((id) => (got[id] ? [got[id]] : []));
 
@@ -47,6 +48,21 @@ export function makeHandler(deps: Deps) {
     return { ok: true, data: { listings: ordered(ids, got), quota_low: quotaLow, live_error: liveError } };
   }
 
+  async function shop(name: string): Promise<Result<ShopDetail>> {
+    const now = deps.now();
+    const k = shopKey(name);
+    const { fresh, stale } = await readCache<ShopDetail>(deps.kv, [k], now);
+    if (fresh[k]) return { ok: true, data: fresh[k] };
+    const res = await (await deps.api()).shop(name);
+    if (res.ok) {
+      await writeCache(deps.kv, { [k]: res.data }, now);
+      return res;
+    }
+    const old = stale[k];
+    if (res.error.kind === 'offline' && old) return { ok: true, stale: true, cachedAt: old.at, data: old.value };
+    return res;
+  }
+
   async function zip(urls: string[]): Promise<Result<string>> {
     const z = new JSZip();
     let i = 0;
@@ -67,10 +83,11 @@ export function makeHandler(deps: Deps) {
     switch (req.type) {
       case 'listings': return listings(req.ids);
       case 'history': return (await api()).history(req.id);
-      case 'shop': return (await api()).shop(req.name);
+      case 'shop': return shop(req.name);
       case 'track': {
         const res = await (await api()).track(req.kind, req.id, req.on);
         if (res.ok && req.kind === 'listings') await deps.kv.remove([key(req.id)]);
+        if (res.ok && req.kind === 'shops' && req.name) await deps.kv.remove([shopKey(req.name)]);
         return res;
       }
       case 'tracked': return (await api()).tracked();

@@ -5,7 +5,7 @@ export type Request =
   | { type: 'listings'; ids: string[] }
   | { type: 'history'; id: string }
   | { type: 'shop'; name: string }
-  | { type: 'track'; kind: 'listings' | 'shops'; id: string; on: boolean }
+  | { type: 'track'; kind: 'listings' | 'shops'; id: string; on: boolean; name?: string }
   | { type: 'tracked' }
   | { type: 'status' }
   | { type: 'zip'; urls: string[] }

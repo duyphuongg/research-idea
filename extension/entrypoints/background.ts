@@ -5,14 +5,14 @@ import { makeHandler } from '@/lib/handler';
 import type { Request } from '@/lib/messages';
 import { loadSettings } from '@/lib/settings';
 
-// Cache entries live in storage.local under the "l:" prefix; clear() removes only those, so settings survive.
+// Cache entries live in storage.local under the "l:" (listings) and "s:" (shops) prefixes; clear() removes only those, so settings survive.
 const cacheKV: KV = {
   get: (keys) => browser.storage.local.get(keys) as Promise<Record<string, unknown>>,
   set: (items) => browser.storage.local.set(items),
   remove: (keys) => browser.storage.local.remove(keys),
   async clear() {
     const all = (await browser.storage.local.get(null)) as Record<string, unknown>;
-    await browser.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('l:')));
+    await browser.storage.local.remove(Object.keys(all).filter((k) => k.startsWith('l:') || k.startsWith('s:')));
   },
 };
 

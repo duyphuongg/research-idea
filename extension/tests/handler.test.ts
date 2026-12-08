@@ -110,4 +110,44 @@ describe('handler', () => {
     expect(await handle({ type: 'openOptions' })).toEqual({ ok: true, data: null });
     expect(openOptions).toHaveBeenCalledTimes(1);
   });
+
+  describe('shop cache', () => {
+    const shopData = { id: 5, name: 'MyShop', url: null, sold_count: 10, sold_per_day_7d: 1, tracked: false,
+      source: 'db', history: [], quota_low: false };
+    const mk = (kv: KV, fetchImpl: typeof fetch, now: () => number) => {
+      const api = new RadarApi({ radarUrl: 'https://r', user: 'u', password: 'p' }, fetchImpl);
+      return makeHandler({ kv, api: async () => api, fetchImpl, now, openOptions: async () => {} });
+    };
+
+    it('serves a fresh cache hit without a network call', async () => {
+      const kv = memKV();
+      await kv.set({ 's:myshop': { at: 1_000, value: shopData } });
+      const f = vi.fn(async () => json({}));
+      const res = await mk(kv, f as typeof fetch, () => 2_000)({ type: 'shop', name: 'MyShop' });
+      expect(res.ok && res.data).toEqual(shopData);
+      expect(f).not.toHaveBeenCalled();
+    });
+
+    it('caches a successful response, then serves stale when offline', async () => {
+      const kv = memKV();
+      let now = 1_000;
+      let online = true;
+      const f = vi.fn(async () => { if (!online) throw new TypeError('down'); return json(shopData); });
+      const h = mk(kv, f as typeof fetch, () => now);
+      await h({ type: 'shop', name: 'MyShop' });
+      expect(kv.data['s:myshop']).toBeTruthy();
+      now += 7 * 3_600_000;
+      online = false;
+      const res = await h({ type: 'shop', name: 'MyShop' });
+      expect(res.ok && res.stale).toBe(true);
+      expect(res.ok && res.cachedAt).toBe(1_000);
+      expect(res.ok && res.data).toEqual(shopData);
+    });
+
+    it('returns the offline error when nothing is cached', async () => {
+      const f = vi.fn(async () => { throw new TypeError('down'); });
+      const res = await mk(memKV(), f as typeof fetch, () => 1)({ type: 'shop', name: 'x' });
+      expect(!res.ok && res.error.kind).toBe('offline');
+    });
+  });
 });
