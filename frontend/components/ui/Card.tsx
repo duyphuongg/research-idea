@@ -1,10 +1,10 @@
 import type { HTMLAttributes } from "react";
 
-/** White sheet with a 1px rule border and hairline bottom shadow. */
+/** White panel: 1px border, 8px radius, light shadow. */
 export default function Card({
   padded = true,
   className = "",
   ...rest
 }: HTMLAttributes<HTMLDivElement> & { padded?: boolean }) {
-  return <div className={`rounded-md border border-rule bg-sheet shadow-card ${padded ? "p-4" : ""} ${className}`} {...rest} />;
+  return <div className={`rounded-lg border border-rule bg-sheet shadow-card ${padded ? "p-4" : ""} ${className}`} {...rest} />;
 }

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { TAG_CHIP } from "@/components/SignalCard";
 import WorkStatus from "@/components/WorkStatus";
-import { Button, ButtonLink, Card, Delta, HalftoneMeter, ImageZoom, StatusBadge } from "@/components/ui";
+import { Button, ButtonLink, Card, Delta, Meter, ImageZoom, StatusBadge } from "@/components/ui";
 import type { WatchItem } from "@/lib/api";
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
@@ -22,7 +22,7 @@ export default function WatchCard({ item, onRemove }: { item: WatchItem; onRemov
           {item.keyword}
         </h2>
         <div className="flex items-center gap-2">
-          <HalftoneMeter value={item.score === null ? null : item.score / 100} size="sm" label={undefined} />
+          <Meter value={item.score === null ? null : item.score / 100} size="sm" label={undefined} />
           <span className="font-mono text-sm font-medium text-ink">{item.score === null ? "—" : Math.round(item.score)}</span>
           <Delta value={item.growth} className="text-xs" />
         </div>

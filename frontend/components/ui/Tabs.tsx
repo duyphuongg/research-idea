@@ -5,7 +5,7 @@ import { useRef, type KeyboardEvent } from "react";
 export type TabItem<T extends string> = { value: T; label: string; count?: number | null };
 
 /**
- * Underlined tabs (2px ink). Controlled: pass `value` + `onChange`.
+ * Underlined tabs (2px accent). Controlled: pass `value` + `onChange`.
  * Arrow keys move between tabs (roving tabindex).
  */
 export default function Tabs<T extends string>({
@@ -54,12 +54,12 @@ export default function Tabs<T extends string>({
               onClick={() => onChange(item.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={`-mb-px inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2 pt-1 text-sm transition-colors ${
-                active ? "border-ink font-semibold text-ink" : "border-transparent text-ink-2 hover:text-ink"
+                active ? "border-cyan font-semibold text-cyan" : "border-transparent text-ink-2 hover:text-ink"
               }`}
             >
               {item.label}
               {item.count !== undefined && item.count !== null && (
-                <span className={`font-mono text-xs ${active ? "text-ink" : "text-ink-2"}`}>{item.count}</span>
+                <span className={`rounded-full px-1.5 font-mono text-xs leading-5 ${active ? "bg-cyan/10 text-cyan" : "bg-rule/60 text-ink-2"}`}>{item.count}</span>
               )}
             </button>
           );

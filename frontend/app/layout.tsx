@@ -1,20 +1,11 @@
 import type { Metadata } from "next";
-import { Archivo, Be_Vietnam_Pro, IBM_Plex_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 import AppShell from "@/components/ui/AppShell";
 import "./globals.css";
 
-const archivo = Archivo({
+const inter = Inter({
   subsets: ["latin", "vietnamese"],
-  weight: "variable",
-  axes: ["wdth"],
-  variable: "--font-archivo",
-  display: "swap",
-});
-
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600"],
-  variable: "--font-be-vietnam",
+  variable: "--font-inter",
   display: "swap",
 });
 
@@ -32,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={`${archivo.variable} ${beVietnam.variable} ${plexMono.variable}`}>
+    <html lang="vi" className={`${inter.variable} ${plexMono.variable}`}>
       <body className="min-h-screen bg-paper font-sans text-ink antialiased">
         <AppShell>{children}</AppShell>
       </body>

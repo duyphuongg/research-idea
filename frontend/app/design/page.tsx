@@ -9,11 +9,10 @@ import {
   Checkbox,
   Delta,
   EmptyState,
-  HalftoneMeter,
+  Meter,
   InkDot,
   Notice,
   PageHeader,
-  RegistrationMark,
   Section,
   Select,
   SourceChip,
@@ -24,16 +23,16 @@ import type { CalendarPhase, ScanStatus, SignalStatus } from "@/lib/api";
 import { SOURCE_INK } from "@/lib/sources";
 
 const COLORS = [
-  { token: "paper", hex: "#EEF1F4", use: "nền trang" },
-  { token: "sheet", hex: "#FFFFFF", use: "thẻ, bảng, panel" },
-  { token: "ink", hex: "#15171E", use: "chữ chính, sidebar, nút chính" },
-  { token: "ink-2", hex: "#5B6170", use: "chữ phụ" },
-  { token: "rule", hex: "#D5DAE1", use: "viền 1px" },
-  { token: "cyan", hex: "#0096B7", use: "Etsy" },
-  { token: "magenta", hex: "#C8246E", use: "cảnh báo bản quyền" },
-  { token: "yellow", hex: "#E3A600", use: "Google" },
-  { token: "go", hex: "#1F8A5B", use: "tăng, ok" },
-  { token: "stop", hex: "#C8371D", use: "giảm, lỗi" },
+  { token: "paper", hex: "#F3F3F3", use: "nền trang" },
+  { token: "sheet", hex: "#FFFFFF", use: "thẻ, bảng, panel, thanh menu" },
+  { token: "ink", hex: "#1F2328", use: "chữ chính" },
+  { token: "ink-2", hex: "#6B7280", use: "chữ phụ" },
+  { token: "rule", hex: "#E5E7EB", use: "viền 1px" },
+  { token: "cyan", hex: "#2563EB", use: "màu nhấn: menu đang chọn, nút chính, link (tên cũ giữ lại)" },
+  { token: "magenta", hex: "#DB2777", use: "Pinterest" },
+  { token: "yellow", hex: "#D97706", use: "cảnh báo, Google" },
+  { token: "go", hex: "#16A34A", use: "tăng, ok" },
+  { token: "stop", hex: "#DC2626", use: "giảm, lỗi" },
 ];
 
 const SWATCH: Record<string, string> = {
@@ -90,11 +89,9 @@ export default function DesignPage() {
       <Section title="Chữ">
         <Card className="space-y-4">
           <div>
-            <p className="eyebrow flex items-center gap-1.5 text-ink-2">
-              <RegistrationMark className="text-ink" /> Eyebrow · Archivo 11px · 0.08em
-            </p>
-            <p className="font-wide font-display text-[28px] font-extrabold leading-tight">Ngách đang lên — 28px Archivo 800</p>
-            <p className="text-[18px] font-semibold">Tiêu đề section — 18px Be Vietnam Pro 600</p>
+            <p className="eyebrow text-ink-2">Nhãn nhỏ · Inter 12px 500</p>
+            <p className="text-xl font-semibold tracking-tight">Tiêu đề trang — 20px Inter 600</p>
+            <p className="text-[18px] font-semibold">Tiêu đề section — 18px Inter 600</p>
             <p>Văn bản giao diện 14px: Theo dõi, Quét ngay, Ẩn sản phẩm có bản quyền.</p>
             <p className="text-xs text-ink-2">Chữ nhỏ 12px, ink-2 cho thông tin phụ.</p>
           </div>
@@ -105,18 +102,18 @@ export default function DesignPage() {
         </Card>
       </Section>
 
-      <Section title="Thước halftone" aside="HalftoneMeter value 0..1 · size sm|md">
+      <Section title="Thanh điểm" aside="Meter value 0..1 · size sm|md">
         <Card className="grid gap-3 sm:grid-cols-2">
           {[0, 0.12, 0.35, 0.5, 0.74, 0.96].map((v) => (
             <div key={v} className="flex items-center gap-4">
               <span className="w-10 font-mono text-xs text-ink-2">{v}</span>
-              <HalftoneMeter value={v} label={String(Math.round(v * 100))} />
-              <HalftoneMeter value={v} size="sm" />
+              <Meter value={v} label={String(Math.round(v * 100))} />
+              <Meter value={v} size="sm" />
             </div>
           ))}
           <div className="flex items-center gap-4">
             <span className="w-10 font-mono text-xs text-ink-2">null</span>
-            <HalftoneMeter value={null} />
+            <Meter value={null} />
           </div>
         </Card>
       </Section>
@@ -262,7 +259,7 @@ export default function DesignPage() {
                   <td className="px-4 py-2.5 font-mono text-ink-2">{i + 1}</td>
                   <td className="px-4 py-2.5 font-semibold">{r.k}</td>
                   <td className="px-4 py-2.5">
-                    <HalftoneMeter value={r.s} size="sm" label={String(Math.round(r.s * 100))} />
+                    <Meter value={r.s} size="sm" label={String(Math.round(r.s * 100))} />
                   </td>
                   <td className="px-4 py-2.5">
                     <Delta value={r.g} />

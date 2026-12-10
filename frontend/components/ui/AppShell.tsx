@@ -1,113 +1,55 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import PressStatus from "./PressStatus";
-import RegistrationMark from "./RegistrationMark";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import LogoMark from "./LogoMark";
+import SourceStatus, { SourceStatusList } from "./SourceStatus";
 import { api } from "@/lib/api";
+import { ACCOUNT_ITEMS, NAV_GROUPS, activeGroup, itemActive, type NavItem } from "@/lib/nav";
 
-/** Grouped by what the user is doing: today's follow-ups, finding ideas, digging into one niche/shop. */
-type NavItem = { href: string; label: string };
+const ICON: Record<string, ReactNode> = {
+  "/alerts": <path d="M6 8a6 6 0 1112 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 003.4 0" />,
+  "/work": (
+    <>
+      <path d="M9 11l3 3L22 4" />
+      <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
+    </>
+  ),
+  "/watchlist": (
+    <>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  "/settings": (
+    <>
+      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />
+    </>
+  ),
+};
 
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  {
-    label: "Hôm nay",
-    items: [
-      { href: "/", label: "Tổng quan" },
-      { href: "/alerts", label: "Tin mới" },
-      { href: "/work", label: "Việc của tôi" },
-      { href: "/watchlist", label: "Watchlist" },
-    ],
-  },
-  {
-    label: "Tìm ý tưởng",
-    items: [
-      { href: "/trends", label: "Từ khoá đang lên" },
-      { href: "/topics", label: "Ngách mới nổi" },
-      { href: "/signals", label: "Mẫu Etsy đang lên" },
-      { href: "/products", label: "Bán chạy" },
-      { href: "/calendar", label: "Lịch mùa vụ" },
-    ],
-  },
-  {
-    label: "Nghiên cứu sâu",
-    items: [
-      { href: "/niche", label: "Phân tích ngách" },
-      { href: "/shops", label: "Shop Etsy" },
-      { href: "/competitors", label: "Đối thủ Shopify" },
-      { href: "/tools", label: "Công cụ tag" },
-    ],
-  },
-];
-
-const SETTINGS_ITEM: NavItem = { href: "/settings", label: "Cài đặt" };
-
-export const NAV_ITEMS = [...NAV_GROUPS.flatMap((g) => g.items), SETTINGS_ITEM];
-
-function isActive(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
-  return pathname === href || pathname.startsWith(`${href}/`);
+function Icon({ href }: { href: string }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICON[href]}
+    </svg>
+  );
 }
 
-function Logo({ className = "" }: { className?: string }) {
+function Brand() {
   return (
-    <Link href="/" className={`flex items-center gap-2 text-white ${className}`}>
-      <RegistrationMark size={16} className="text-cyan" />
-      <span className="font-wider font-display text-[13px] font-extrabold uppercase leading-none tracking-[0.06em]">
-        POD Trend Radar
+    <Link href="/" className="flex shrink-0 items-center gap-2 text-[15px] font-semibold tracking-tight text-ink">
+      <LogoMark size={26} />
+      <span>
+        POD <span className="text-cyan">Trend Radar</span>
       </span>
     </Link>
   );
 }
 
-function NavLink({
-  item,
-  active,
-  badge,
-  linkRef,
-  onNavigate,
-}: {
-  item: NavItem;
-  active: boolean;
-  badge: number;
-  linkRef?: RefObject<HTMLAnchorElement | null>;
-  onNavigate: () => void;
-}) {
-  return (
-    <li>
-      <Link
-        ref={linkRef}
-        href={item.href}
-        aria-current={active ? "page" : undefined}
-        onClick={onNavigate}
-        className={`relative flex items-center gap-3 px-5 py-2 text-sm transition-colors ${
-          active ? "bg-white/[0.06] font-semibold text-white" : "text-white/70 hover:bg-white/[0.04] hover:text-white"
-        }`}
-      >
-        <span aria-hidden="true" className={`absolute inset-y-1 left-0 w-[3px] ${active ? "bg-cyan" : "bg-transparent"}`} />
-        {item.label}
-        {badge > 0 && (
-          <>
-            <span className="ml-auto rounded-full bg-cyan px-1.5 font-mono text-[11px] font-medium leading-5 text-ink">
-              {badge > 99 ? "99+" : badge}
-            </span>
-            <span className="sr-only"> chưa đọc</span>
-          </>
-        )}
-      </Link>
-    </li>
-  );
-}
-
-/** Fixed 232px ink sidebar on desktop; top bar + drawer below 1024px. */
-export default function AppShell({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+function useUnread(pathname: string): number {
   const [unread, setUnread] = useState(0);
-  const menuButton = useRef<HTMLButtonElement>(null);
-  const firstLink = useRef<HTMLAnchorElement>(null);
-
   useEffect(() => {
     let cancelled = false;
     api
@@ -118,20 +60,57 @@ export default function AppShell({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [pathname]);
-
   useEffect(() => {
     const reset = () => setUnread(0);
     window.addEventListener("alerts:read", reset);
     return () => window.removeEventListener("alerts:read", reset);
   }, []);
+  return unread;
+}
+
+function Badge({ count }: { count: number }) {
+  if (count <= 0) return null;
+  return (
+    <>
+      <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-stop px-1 text-center font-mono text-[10px] font-semibold leading-4 text-white">
+        {count > 99 ? "99+" : count}
+      </span>
+      <span className="sr-only"> ({count} chưa đọc)</span>
+    </>
+  );
+}
+
+function IconLink({ item, active, badge = 0 }: { item: NavItem; active: boolean; badge?: number }) {
+  return (
+    <Link
+      href={item.href}
+      title={item.label}
+      aria-current={active ? "page" : undefined}
+      className={`relative inline-flex size-9 items-center justify-center rounded-lg transition-colors ${
+        active ? "bg-cyan/10 text-cyan" : "text-ink-2 hover:bg-paper hover:text-ink"
+      }`}
+    >
+      <Icon href={item.href} />
+      <span className="sr-only">{item.label}</span>
+      <Badge count={badge} />
+    </Link>
+  );
+}
+
+function Navigation() {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const group = activeGroup(pathname, search);
+  const unread = useUnread(pathname);
+  const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const drawer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
-    firstLink.current?.focus();
+    drawer.current?.querySelector<HTMLAnchorElement>("a")?.focus();
     const button = menuButton.current;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -142,85 +121,164 @@ export default function AppShell({ children }: { children: ReactNode }) {
     };
   }, [open]);
 
+  const icons = ACCOUNT_ITEMS.filter((i) => i.href !== "/");
+
+  return (
+    <>
+      <header className="sticky top-0 z-40 border-b border-rule bg-sheet">
+        <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-6 px-4 lg:px-6">
+          <Brand />
+          <nav aria-label="Nguồn dữ liệu" className="hidden h-full items-stretch gap-1 lg:flex">
+            {NAV_GROUPS.map((g) => {
+              const active = group?.key === g.key;
+              return (
+                <Link
+                  key={g.key}
+                  href={g.items[0].href}
+                  aria-current={active && g.items.length === 1 ? "page" : undefined}
+                  className={`my-2.5 inline-flex items-center rounded-lg px-3 text-sm font-medium transition-colors ${
+                    active ? "bg-cyan/10 text-cyan" : "text-ink hover:bg-paper"
+                  }`}
+                >
+                  {g.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="ml-auto hidden items-center gap-1 lg:flex">
+            {icons.slice(0, 3).map((item) => (
+              <IconLink
+                key={item.href}
+                item={item}
+                active={itemActive(item, pathname, search)}
+                badge={item.href === "/alerts" ? unread : 0}
+              />
+            ))}
+            <SourceStatus />
+            <IconLink item={icons[3]} active={itemActive(icons[3], pathname, search)} />
+          </div>
+          <div className="ml-auto flex items-center gap-1 lg:hidden">
+            <IconLink item={icons[0]} active={itemActive(icons[0], pathname, search)} badge={unread} />
+            <button
+              ref={menuButton}
+              type="button"
+              aria-expanded={open}
+              aria-controls="app-drawer"
+              onClick={() => setOpen((o) => !o)}
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-rule px-3 text-sm text-ink hover:bg-paper"
+            >
+              <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                {open ? <path d="M3 1l10 10M13 1L3 11" /> : <path d="M0 1h16M0 6h16M0 11h16" />}
+              </svg>
+              {open ? "Đóng" : "Menu"}
+            </button>
+          </div>
+        </div>
+        {group && group.items.length > 1 && (
+          <nav aria-label={group.label} className="hidden border-t border-rule lg:block">
+            <ul className="mx-auto flex h-11 max-w-[1440px] items-stretch gap-6 px-6">
+              {group.items.map((item) => {
+                const active = itemActive(item, pathname, search, group.items);
+                return (
+                  <li key={item.href} className="flex">
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`-mb-px inline-flex items-center border-b-2 text-sm transition-colors ${
+                        active ? "border-cyan font-medium text-cyan" : "border-transparent text-ink-2 hover:text-ink"
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        )}
+      </header>
+
+      {open && <div aria-hidden="true" className="fixed inset-0 z-40 bg-ink/40 lg:hidden" onClick={() => setOpen(false)} />}
+      {open && (
+        <div
+          id="app-drawer"
+          ref={drawer}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Menu"
+          onClick={(e) => (e.target as HTMLElement).closest("a") && setOpen(false)}
+          className="fixed inset-y-0 right-0 z-50 flex w-[300px] max-w-[85vw] flex-col overflow-y-auto bg-sheet p-4 shadow-xl lg:hidden"
+        >
+          <DrawerList items={ACCOUNT_ITEMS} pathname={pathname} search={search} unread={unread} />
+          {NAV_GROUPS.map((g) => (
+            <div key={g.key} className="mt-4">
+              <p className="eyebrow mb-1 px-3 text-ink-2">{g.label}</p>
+              <DrawerList items={g.items} pathname={pathname} search={search} />
+            </div>
+          ))}
+          <div className="mt-5 border-t border-rule px-3 pt-4">
+            <SourceStatusList />
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function DrawerList({
+  items,
+  pathname,
+  search,
+  unread = 0,
+}: {
+  items: NavItem[];
+  pathname: string;
+  search: URLSearchParams;
+  unread?: number;
+}) {
+  return (
+    <ul>
+      {items.map((item) => {
+        const active = itemActive(item, pathname, search, items);
+        return (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={`flex items-center rounded-lg px-3 py-2 text-sm ${
+                active ? "bg-cyan/10 font-medium text-cyan" : "text-ink hover:bg-paper"
+              }`}
+            >
+              {item.label}
+              {item.href === "/alerts" && unread > 0 && (
+                <span className="ml-auto rounded-full bg-stop px-1.5 font-mono text-[11px] font-semibold leading-5 text-white">
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              )}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** White top bar grouped by data source, a sub-menu row for the current group, drawer below 1024px. */
+export default function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen">
       <a
         href="#main"
-        className="sr-only z-[60] rounded-md bg-ink px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
+        className="sr-only z-[60] rounded-lg bg-cyan px-3 py-2 text-sm text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3"
       >
         Bỏ qua điều hướng
       </a>
-
-      {/* Mobile top bar */}
-      <div className="on-ink sticky top-0 z-[45] flex h-14 items-center justify-between bg-ink px-4 lg:hidden">
-        <Logo />
-        <button
-          ref={menuButton}
-          type="button"
-          aria-expanded={open}
-          aria-controls="app-sidebar"
-          onClick={() => setOpen((o) => !o)}
-          className="inline-flex h-9 items-center gap-2 rounded-md border border-white/20 px-3 text-sm text-white hover:bg-white/10"
-        >
-          <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
-            {open ? <path d="M3 1l10 10M13 1L3 11" /> : <path d="M0 1h16M0 6h16M0 11h16" />}
-          </svg>
-          {open ? "Đóng" : "Menu"}
-        </button>
-      </div>
-
-      {/* Drawer backdrop */}
-      {open && (
-        <div aria-hidden="true" className="fixed inset-0 z-40 bg-ink/50 lg:hidden" onClick={() => setOpen(false)} />
-      )}
-
-      <aside
-        id="app-sidebar"
-        aria-label="Điều hướng chính"
-        className={`on-ink fixed inset-y-0 left-0 z-50 w-[264px] max-w-[85vw] flex-col bg-ink text-white lg:z-20 lg:flex lg:w-[232px] ${
-          open ? "flex" : "hidden"
-        }`}
-      >
-        <div className="flex h-14 items-center px-5 lg:h-[72px]">
-          <Logo />
-        </div>
-        <nav className="flex-1 overflow-y-auto pb-3 [scrollbar-color:rgb(255_255_255/0.2)_transparent] [scrollbar-width:thin]">
-          {NAV_GROUPS.map((group, gi) => (
-            <div key={group.label} className={gi > 0 ? "mt-4" : ""}>
-              <p className="eyebrow px-5 pb-1 text-[10px] text-white/40">{group.label}</p>
-              <ul>
-                {group.items.map((item) => (
-                  <NavLink
-                    key={item.href}
-                    item={item}
-                    active={isActive(pathname, item.href)}
-                    badge={item.href === "/alerts" ? unread : 0}
-                    linkRef={item.href === NAV_GROUPS[0].items[0].href ? firstLink : undefined}
-                    onNavigate={() => setOpen(false)}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
-        <div className="border-t border-white/10">
-          <PressStatus />
-          <ul className="pb-2">
-            <NavLink
-              item={SETTINGS_ITEM}
-              active={isActive(pathname, SETTINGS_ITEM.href)}
-              badge={0}
-              onNavigate={() => setOpen(false)}
-            />
-          </ul>
-        </div>
-      </aside>
-
-      <div className="lg:pl-[232px]">
-        <main id="main" tabIndex={-1} className="mx-auto max-w-[1280px] px-4 py-6 focus:outline-none lg:px-8 lg:py-8">
-          {children}
-        </main>
-      </div>
+      <Suspense fallback={<div className="h-14 border-b border-rule bg-sheet" />}>
+        <Navigation />
+      </Suspense>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1440px] px-4 py-6 focus:outline-none lg:px-6">
+        {children}
+      </main>
     </div>
   );
 }

@@ -7,7 +7,7 @@ export default function Select({ label, size = "md", className = "", children, .
   const select = (
     <span className="relative inline-flex">
       <select
-        className={`appearance-none rounded-md border border-rule bg-sheet pl-2.5 pr-7 text-ink hover:border-ink-2 disabled:opacity-50 ${size === "sm" ? "h-7 text-xs" : "h-9 text-sm"} ${className}`}
+        className={`appearance-none rounded-lg border border-rule bg-sheet pl-3 pr-8 text-ink hover:bg-paper disabled:opacity-50 ${size === "sm" ? "h-7 text-xs" : "h-9 text-sm"} ${className}`}
         {...rest}
       >
         {children}

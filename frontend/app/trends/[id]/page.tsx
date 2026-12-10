@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductCard from "@/components/ProductCard";
-import { Button, Card, Delta, EmptyState, HalftoneMeter, InkDot, Notice, PageHeader, Section } from "@/components/ui";
+import { Button, Card, Delta, EmptyState, Meter, InkDot, Notice, PageHeader, Section } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { METRIC_LABEL, formatNumber } from "@/lib/format";
@@ -107,22 +107,22 @@ export default function TrendDetailPage() {
           <StatBlock
             label="Điểm"
             value={trend ? Math.round(trend.score) : "—"}
-            meter={trend && <HalftoneMeter value={trend.score / 100} size="sm" />}
+            meter={trend && <Meter value={trend.score / 100} size="sm" />}
           />
           <StatBlock
             label="Nhu cầu"
             value={pct(trend?.demand ?? null)}
-            meter={trend?.demand != null && <HalftoneMeter value={trend.demand} size="sm" />}
+            meter={trend?.demand != null && <Meter value={trend.demand} size="sm" />}
           />
           <StatBlock
             label="Đà tăng"
             value={pct(trend?.momentum ?? null)}
-            meter={trend?.momentum != null && <HalftoneMeter value={trend.momentum} size="sm" />}
+            meter={trend?.momentum != null && <Meter value={trend.momentum} size="sm" />}
           />
           <StatBlock
             label="Cạnh tranh (tương đối)"
             value={pct(trend?.competition ?? null)}
-            meter={trend?.competition != null && <HalftoneMeter value={trend.competition} size="sm" />}
+            meter={trend?.competition != null && <Meter value={trend.competition} size="sm" />}
           />
           <StatBlock
             label="Tăng trưởng"

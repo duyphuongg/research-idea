@@ -49,13 +49,15 @@ Mac phải bật và không ngủ thì điện thoại mới vào được app. 
 
 ## 2. Các menu
 
-Menu trái chia 3 nhóm theo việc bạn đang làm:
+Thanh menu trên cùng (từ 10/12/2026) chia theo nguồn dữ liệu; nhóm đang mở có thêm hàng menu con bên dưới:
 
-- **Hôm nay** — Tổng quan, Tin mới, Việc của tôi, Watchlist: việc cần xem/xử lý trong ngày.
-- **Tìm ý tưởng** — Từ khoá đang lên (nay ở `/trends`), Ngách mới nổi, Mẫu Etsy đang lên, Bán chạy, Lịch mùa vụ: nơi ý tưởng xuất hiện.
-- **Nghiên cứu sâu** — Phân tích ngách, Shop Etsy, Đối thủ Shopify: đào kỹ một ngách hay một shop trước khi làm design.
+- **Etsy** — Mẫu đang lên, Bán chạy, Shop Etsy, Ngách mới nổi, Công cụ tag.
+- **Pinterest** — Từ khoá trên Pinterest (`/pinterest`).
+- **Shopify** — Đối thủ Shopify.
+- **Từ khoá** — Từ khoá đang lên (mọi nguồn), Google (chỉ từ khoá từ gợi ý Google).
+- **Nghiên cứu** — Phân tích ngách, Lịch mùa vụ.
 
-**Cài đặt** và khối **"Bản in hôm nay"** nằm ở đáy menu.
+Bấm logo để về **Tổng quan**. Góc phải: **Tin mới** (chuông, số tin chưa đọc), **Việc của tôi**, **Watchlist**, chấm **trạng thái nguồn** và **Cài đặt**. Trên điện thoại mọi mục nằm trong nút **Menu**.
 
 **Trang Tổng quan (trang chủ `/`)** gom trên một màn hình:
 - Sự kiện bán hàng gấp nhất (đếm ngược, việc nên làm, các mốc đăng mẫu / chạy quảng cáo / gửi hàng còn phía trước).
@@ -87,7 +89,7 @@ Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
 - Sắp xếp **Cơ hội** = độ hot (nhu cầu + đà tăng) × độ ít cạnh tranh — ngách đang lên mà ít đối thủ lên đầu.
 - Bấm tên ngách → **trang chi tiết**: 5 chỉ số, biểu đồ theo nguồn, keyword liên quan (ngách con/cha), sản phẩm Etsy.
 - Nút **Theo dõi** → đưa ngách vào Watchlist. Link **Phân tích** → trang Phân tích ngách.
-- Tab **Trên Pinterest** (`/trends?view=pinterest`, từ 10/12/2026): từ khoá có số trên Pinterest Mỹ, cột **Tháng** / **Năm** = % tăng so với tháng / năm trước (Pinterest giới hạn ở >+10000%), cột **Giai đoạn**: Mới nổi (năm tăng ≥ 1.000%), Đang tăng (tháng tăng ≥ 20%, tuần không giảm), Đỉnh (tháng tăng nhưng tuần giảm), Giảm, Ổn định. Bấm từ khoá → công cụ Nghiên cứu tag. Pinterest chỉ có số cho từ khoá đủ nhiều người tìm (khoảng 1/8 từ khoá của app); từ không có số được tra lại sau 7 ngày. Số liệu Pinterest trễ vài ngày (dòng đầu ghi tuần kết thúc ngày nào).
+- Trang **Từ khoá trên Pinterest** (menu Pinterest, `/pinterest`, từ 10/12/2026): từ khoá có số trên Pinterest Mỹ, cột **Tháng** / **Năm** = % tăng so với tháng / năm trước (Pinterest giới hạn ở >+10000%), cột **Giai đoạn**: Mới nổi (năm tăng ≥ 1.000%), Đang tăng (tháng tăng ≥ 20%, tuần không giảm), Đỉnh (tháng tăng nhưng tuần giảm), Giảm, Ổn định. Bấm từ khoá → công cụ Nghiên cứu tag. Pinterest chỉ có số cho từ khoá đủ nhiều người tìm (khoảng 1/8 từ khoá của app); từ không có số được tra lại sau 7 ngày. Số liệu Pinterest trễ vài ngày (dòng đầu ghi tuần kết thúc ngày nào).
 - Pinterest cũng góp vào **Điểm**: % tăng theo tháng là một nguồn đà tăng (không tính vào nhu cầu nếu từ khoá đã có nguồn khác).
 
 ### Ngách mới nổi (`/topics`)
@@ -267,7 +269,7 @@ Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 1
 - **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Pinterest xu hướng, Pinterest tra từ khoá, Etsy bứt phá, Etsy đếm cạnh tranh, Đối thủ Shopify), trạng thái lần quét gần nhất. Nút **Quét ngay**.
 - **Lịch sử quét**: từng lần quét, nguồn, số bản ghi, lỗi (nếu có).
 
-Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví dụ "8 nguồn ổn · 2 giờ trước"); bấm để xem từng nguồn quét lần cuối khi nào. Chữ **vàng** = có nguồn lỗi hoặc chưa cài — khi đó khối tự mở ra.
+Chấm **trạng thái nguồn** ở góc phải thanh menu: **xanh** = mọi nguồn ổn, **cam** = có nguồn lỗi hoặc chưa cài. Bấm để xem từng nguồn quét lần cuối khi nào (trên điện thoại: cuối Menu).
 
 ---
 

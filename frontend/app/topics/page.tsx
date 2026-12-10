@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import IpBadge from "@/components/IpBadge";
 import Sparkline from "@/components/Sparkline";
 import { TAG_CHIP } from "@/components/SignalCard";
-import { Button, Checkbox, Delta, EmptyState, HalftoneMeter, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, Checkbox, Delta, EmptyState, Meter, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { ApiError, api, type Topic, type TopicPage } from "@/lib/api";
 import { formatDay, formatNumber } from "@/lib/format";
 
@@ -281,7 +281,7 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         <div className="flex items-end justify-between gap-3 border-t border-rule pt-3">
           <div>
             <p className="eyebrow flex items-center gap-1 text-ink-2">Tốc độ lưu <Hint term="toc_do" /></p>
-            <HalftoneMeter value={meterValue(t.score)} label={`${t.score.toFixed(1)}×`} className="mt-1" />
+            <Meter value={meterValue(t.score)} label={`${t.score.toFixed(1)}×`} className="mt-1" />
           </div>
           {t.series.length >= 2 && (
             <span title="Tốc độ theo ngày, 30 ngày">
@@ -394,7 +394,7 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
 
       {/* Numbers: one wrapped line on small screens, columns on large ones. */}
       <div className="col-start-2 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[13px] lg:contents">
-        <HalftoneMeter value={meterValue(t.score)} size="sm" label={`${t.score.toFixed(1)}×`} />
+        <Meter value={meterValue(t.score)} size="sm" label={`${t.score.toFixed(1)}×`} />
         <span className="text-right lg:block">
           <span className="text-ink">+{formatNumber(Math.round(t.gain_7d))}</span>
           {t.growth !== null && (

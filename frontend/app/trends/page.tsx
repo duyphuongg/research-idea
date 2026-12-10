@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import CompetitionBadge from "@/components/CompetitionBadge";
 import IpBadge from "@/components/IpBadge";
-import PinterestTrends from "@/components/PinterestTrends";
 import Sparkline from "@/components/Sparkline";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
 import WorkMenu, { WorkChip } from "@/components/WorkMenu";
@@ -15,7 +14,7 @@ import {
   Checkbox,
   Delta,
   EmptyState,
-  HalftoneMeter,
+  Meter,
   Hint,
   Notice,
   PageHeader,
@@ -28,7 +27,6 @@ import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt, formatNumber, SOURCE_LABEL } from "@/lib/format";
 
 type SortTab = "score" | "opportunity";
-type View = "all" | "pinterest";
 
 const TH = "eyebrow whitespace-nowrap px-4 py-2.5 text-left text-ink-2 max-md:px-2";
 const TD = "px-4 py-3 align-middle max-md:px-2";
@@ -46,12 +44,21 @@ export default function TrendsPage() {
 function TrendRadarPage() {
   const router = useRouter();
   const pathname = usePathname();
-  const view: View = useSearchParams().get("view") === "pinterest" ? "pinterest" : "all";
-  const [query, setQuery] = useState<TrendQuery>({ pod_only: true, limit: 100 });
+  const search = useSearchParams();
+  const toPinterest = search.get("view") === "pinterest"; // old tab link
+  const [baseQuery, setQuery] = useState<TrendQuery>({ pod_only: true, limit: 100 });
+  const query: TrendQuery = { ...baseQuery, source: search.get("source") || undefined };
+  useEffect(() => {
+    if (toPinterest) router.replace("/pinterest");
+  }, [toPinterest, router]);
+
+  function setSource(source: string) {
+    router.replace(source ? `${pathname}?source=${encodeURIComponent(source)}` : pathname, { scroll: false });
+  }
   const [tick, setTick] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const key = `${JSON.stringify(query)}#${tick}`;
-  const result = useApi(view === "all" ? key : null, async () => {
+  const result = useApi(toPinterest ? null : key, async () => {
     const page = await api.listTrends(query);
     return { page, ip: await ipLevelsFor(page.items.map((t) => t.keyword)).catch(() => undefined) };
   });
@@ -79,17 +86,6 @@ function TrendRadarPage() {
       />
       <SourceHealthBanner />
 
-      <Tabs<View>
-        label="Nguồn từ khoá"
-        className="mb-5"
-        items={[
-          { value: "all", label: "Mọi nguồn" },
-          { value: "pinterest", label: "Trên Pinterest" },
-        ]}
-        value={view}
-        onChange={(v) => router.replace(v === "pinterest" ? `${pathname}?view=pinterest` : pathname, { scroll: false })}
-      />
-      {view === "pinterest" ? <PinterestTrends /> : <>
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <Tabs<SortTab>
@@ -105,7 +101,7 @@ function TrendRadarPage() {
           <Select
             aria-label="Nguồn dữ liệu"
             value={query.source ?? ""}
-            onChange={(e) => setQuery((q) => ({ ...q, source: e.target.value || undefined }))}
+            onChange={(e) => setSource(e.target.value)}
           >
             <option value="">Mọi nguồn</option>
             {Object.entries(SOURCE_LABEL).map(([value, label]) => (
@@ -230,7 +226,7 @@ function TrendRadarPage() {
                       {main === null ? (
                         <span className="font-mono text-xs text-ink-2">—</span>
                       ) : (
-                        <HalftoneMeter value={main / 100} size="sm" label={String(Math.round(main))} />
+                        <Meter value={main / 100} size="sm" label={String(Math.round(main))} />
                       )}
                     </td>
                     <td className={`${TD} ${WIDE}`}>
@@ -278,7 +274,6 @@ function TrendRadarPage() {
           </table>
         </Card>
       )}
-      </>}
     </div>
   );
 }
