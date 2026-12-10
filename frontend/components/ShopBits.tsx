@@ -19,7 +19,7 @@ export function ShopIcon({ shop, size = 28 }: { shop: Pick<Shop, "name" | "icon_
     <span
       aria-hidden="true"
       style={style}
-      className="inline-flex shrink-0 items-center justify-center rounded-md border border-rule bg-paper font-display text-xs font-bold uppercase text-ink-2"
+      className="inline-flex shrink-0 items-center justify-center rounded-md border border-rule bg-paper text-xs font-semibold uppercase text-ink-2"
     >
       {shop.name.slice(0, 1)}
     </span>
@@ -97,14 +97,14 @@ export function WatchToggle({
       title={shop.watched ? `Đang theo dõi — bấm để bỏ theo dõi ${shop.name}` : label}
       disabled={busy}
       onClick={onToggle}
-      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border text-sm transition-colors disabled:opacity-50 ${
+      className={`inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-lg border text-sm transition-colors disabled:opacity-50 ${
         withLabel ? "px-3" : "w-8"
-      } ${shop.watched ? "border-ink bg-ink text-yellow" : "border-rule bg-sheet text-ink-2 hover:border-ink-2 hover:text-ink"}`}
+      } ${shop.watched ? "border-cyan/40 bg-cyan/10 text-cyan" : "border-rule bg-sheet text-ink-2 hover:border-cyan/40 hover:text-cyan"}`}
     >
       <span aria-hidden="true" className="text-base leading-none">
         {shop.watched ? "★" : "☆"}
       </span>
-      {withLabel && <span className={shop.watched ? "text-white" : "text-ink"}>{shop.watched ? "Đang theo dõi" : "Theo dõi"}</span>}
+      {withLabel && <span className={shop.watched ? "font-medium text-cyan" : "text-ink"}>{shop.watched ? "Đang theo dõi" : "Theo dõi"}</span>}
     </button>
   );
 }

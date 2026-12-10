@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import Sparkline from "@/components/Sparkline";
 import WorkStatus from "@/components/WorkStatus";
 import IpBadge from "@/components/IpBadge";
-import { ImageZoom, StatusBadge } from "@/components/ui";
+import { ImageZoom, MetricGrid } from "@/components/ui";
 import type { SignalItem, SignalStatus } from "@/lib/api";
 import { formatNumber, formatPrice } from "@/lib/format";
 
@@ -19,7 +19,27 @@ export const STATUS_LABEL: Record<SignalStatus, string> = {
 /* ── Shared product-card system (used by SignalCard and ProductCard) ── */
 
 export const CARD_CLASS =
-  "group flex min-w-0 flex-col overflow-hidden rounded-md border border-rule bg-sheet shadow-card transition-colors hover:border-ink-2";
+  "group flex min-w-0 flex-col overflow-hidden rounded-lg border border-rule bg-sheet shadow-card transition-shadow hover:shadow-md";
+
+const PILL: Record<SignalStatus, string> = {
+  super_breakout: "bg-cyan text-white",
+  steady_grower: "bg-go text-white",
+  graduated: "bg-ink/80 text-white",
+  calibrating: "bg-yellow text-white",
+  normal: "bg-ink-2 text-white",
+  gone: "bg-ink-2 text-white line-through",
+};
+const PILL_ICON: Partial<Record<SignalStatus, string>> = { super_breakout: "↗", steady_grower: "↗", graduated: "→" };
+
+/** Solid status pill for image overlays (podtrends-style). */
+export function SignalPill({ status }: { status: SignalStatus }) {
+  return (
+    <span className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-semibold leading-4 shadow-sm ${PILL[status]}`}>
+      {PILL_ICON[status] && <span aria-hidden="true">{PILL_ICON[status]}</span>}
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
 
 /** 4:5 product image on paper (click to zoom), with optional overlays in the corners. */
 export function CardImage({
@@ -36,7 +56,7 @@ export function CardImage({
   topRight?: ReactNode;
 }) {
   return (
-    <div className="relative aspect-[4/5] overflow-hidden border-b border-rule bg-paper">
+    <div className="relative aspect-[4/5] overflow-hidden bg-paper">
       {src ? (
         <ImageZoom src={src} alt={alt} href={href} className="relative z-10 h-full w-full">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,6 +119,10 @@ export function signalSpeed(item: Pick<SignalItem, "momentum" | "delta_saves">):
   return item.momentum ?? item.delta_saves;
 }
 
+function speedText(v: number): string {
+  return v < 10 ? v.toFixed(1) : String(Math.round(v));
+}
+
 export default function SignalCard({ item, onShop }: { item: SignalItem; onShop?: (shop: string) => void }) {
   const speed = signalSpeed(item);
   return (
@@ -109,9 +133,7 @@ export default function SignalCard({ item, onShop }: { item: SignalItem; onShop?
         href={item.url}
         topLeft={
           <span className="flex flex-col items-start gap-1">
-            <span className="inline-flex rounded-full bg-sheet">
-              <StatusBadge kind="signal" status={item.status} />
-            </span>
+            <SignalPill status={item.status} />
             {item.ip_level !== "green" && (
               <span className="inline-flex rounded-full bg-sheet" title={`Có từ: ${item.ip_terms.join(", ")}`}>
                 <IpBadge level={item.ip_level} />
@@ -120,101 +142,106 @@ export default function SignalCard({ item, onShop }: { item: SignalItem; onShop?
           </span>
         }
       />
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <div className="flex items-end justify-between gap-2">
-          <p className="font-mono leading-none" title="Lượt lưu mỗi ngày (7 ngày, đã trừ đột biến 1 ngày khi đủ dữ liệu)">
-            <span className="text-[22px] font-semibold tracking-tight text-ink">
-              {speed === null ? "—" : `+${speed < 10 ? speed.toFixed(1) : Math.round(speed)}`}
-            </span>
-            <span className="ml-1 text-xs text-ink-2">lưu/ngày</span>
-          </p>
-          {item.spark.length >= 2 && (
-            <span title="Lượt lưu 14 ngày gần nhất" className="shrink-0 pb-0.5 max-sm:hidden">
-              <Sparkline values={item.spark} width={64} height={20} />
-            </span>
-          )}
+      <div className="flex flex-1 flex-col gap-1.5 px-3 pb-2 pt-2.5">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="font-mono text-[13px] font-semibold text-ink">{formatPrice(item.price, item.currency)}</span>
+          {item.shop_name &&
+            (onShop ? (
+              <button
+                type="button"
+                onClick={() => onShop(item.shop_name!)}
+                className="min-w-0 truncate text-ink-2 hover:text-cyan hover:underline"
+                title={`Chỉ xem mẫu của shop ${item.shop_name}`}
+              >
+                {item.shop_name}
+              </button>
+            ) : (
+              <span className="min-w-0 truncate text-ink-2">{item.shop_name}</span>
+            ))}
         </div>
-        {item.heating !== null && item.heating >= 2 && !item.spike && (
-          <span
-            className="inline-flex w-fit items-center gap-1 rounded-full border border-go/50 bg-go/10 px-2 text-[11px] font-medium leading-[18px] text-ink"
-            title="Lượt lưu mỗi ngày trong 3 ngày gần nhất cao hơn 3 ngày trước đó"
-          >
-            Đang nóng lên +{item.heating < 10 ? item.heating.toFixed(1) : Math.round(item.heating)}/ngày
-          </span>
-        )}
-        {item.spike && (
-          <span
-            className="inline-flex w-fit items-center gap-1 rounded-full border border-yellow/60 bg-yellow/15 px-2 text-[11px] font-medium leading-[18px] text-ink"
-            title="Hơn 60% lượt lưu gần đây đến trong 1 ngày — có thể chỉ là đột biến"
-          >
-            ⚡ Dồn vào 1 ngày
-          </span>
-        )}
         <a
           href={item.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink hover:underline"
+          className="line-clamp-2 min-h-10 text-sm leading-5 text-ink hover:text-cyan"
         >
           {item.title}
         </a>
-        <p className="truncate text-xs text-ink-2">
-          {item.age_days !== null ? `Đăng ${item.age_days} ngày` : "—"}
-          {" · "}
-          <span className="font-mono text-ink">{formatPrice(item.price, item.currency)}</span>
-          {item.shop_name && (
-            <>
-              {" · "}
-              {onShop ? (
-                <button
-                  type="button"
-                  onClick={() => onShop(item.shop_name!)}
-                  className="underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-ink-2"
-                  title="Chỉ xem mẫu của shop này"
-                >
-                  {item.shop_name}
-                </button>
-              ) : (
-                item.shop_name
-              )}
-            </>
-          )}
-        </p>
-        <WorkStatus kind="product" id={item.product_id} title={item.title} className="mt-1" />
-        <details className="group/details mt-auto border-t border-rule pt-2">
-          <summary className="cursor-pointer list-none text-xs text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
-            <span className="inline-block transition-transform group-open/details:rotate-90" aria-hidden="true">
-              ›
-            </span>{" "}
-            Chi tiết số liệu
-          </summary>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            <SpecCell label="Lượt xem" value={formatNumber(item.views)} sub={<PerDay delta={item.delta_views} />} />
-            <SpecCell label="Lượt lưu" value={formatNumber(item.saves)} sub={<PerDay delta={item.delta_saves} />} />
-            <SpecCell label="Tỉ lệ lưu" value={formatDsr(item.dsr)} />
+        <div className="flex items-end justify-between gap-2">
+          <p className="font-mono leading-none" title="Lượt lưu mỗi ngày (7 ngày, đã trừ đột biến 1 ngày khi đủ dữ liệu)">
+            <span className="text-lg font-semibold tracking-tight text-ink">{speed === null ? "—" : speedText(speed)}</span>
+            <span className="ml-1 text-xs text-ink-2">lưu/ngày</span>
+          </p>
+          <span className="flex shrink-0 items-center gap-2 text-xs text-ink-2">
+            {item.spark.length >= 2 && (
+              <span title="Lượt lưu 14 ngày gần nhất" className="max-sm:hidden">
+                <Sparkline values={item.spark} width={48} height={18} />
+              </span>
+            )}
+            <span title="Số ngày từ lúc đăng">{item.age_days !== null ? `${item.age_days} ngày` : "—"}</span>
+          </span>
+        </div>
+        {(item.spike || (item.heating !== null && item.heating >= 2)) && (
+          <div className="flex flex-wrap gap-1">
+            {item.heating !== null && item.heating >= 2 && !item.spike && (
+              <span
+                className="inline-flex w-fit items-center rounded-md bg-go/10 px-1.5 text-[11px] font-medium leading-[18px] text-go"
+                title="Lượt lưu mỗi ngày trong 3 ngày gần nhất cao hơn 3 ngày trước đó"
+              >
+                Đang nóng lên +{speedText(item.heating)}/ngày
+              </span>
+            )}
+            {item.spike && (
+              <span
+                className="inline-flex w-fit items-center rounded-md bg-yellow/15 px-1.5 text-[11px] font-medium leading-[18px] text-yellow"
+                title="Hơn 60% lượt lưu gần đây đến trong 1 ngày — có thể chỉ là đột biến"
+              >
+                ⚡ Dồn vào 1 ngày
+              </span>
+            )}
           </div>
-          {item.shop_sold_count !== null && (
-            <p className="mt-2 text-xs text-ink-2">
-              Shop đã bán <span className="font-mono text-ink">{formatNumber(item.shop_sold_count)}</span> đơn
-            </p>
-          )}
-          {item.tags.length > 0 && (
-            <div className="mt-2 flex flex-wrap gap-1">
-              {item.tags.slice(0, 6).map((t) =>
-                t.keyword_id !== null ? (
-                  <Link key={t.tag} href={`/trends/${t.keyword_id}`} className={`${TAG_CHIP} text-ink hover:border-ink-2`}>
-                    <span aria-hidden="true" className="mr-1 size-1.5 shrink-0 rounded-full bg-cyan" />
-                    {t.tag}
-                  </Link>
-                ) : (
-                  <span key={t.tag} className={TAG_CHIP}>
-                    {t.tag}
-                  </span>
-                ),
-              )}
-            </div>
-          )}
-        </details>
+        )}
+      </div>
+      <MetricGrid
+        cells={[
+          { label: "Lượt lưu", value: formatNumber(item.saves), sub: <PerDay delta={item.delta_saves} unit="" /> },
+          { label: "Lượt xem", value: formatNumber(item.views), sub: <PerDay delta={item.delta_views} unit="" /> },
+          { label: "Tỉ lệ lưu", value: formatDsr(item.dsr) },
+        ]}
+      />
+      <div className="border-t border-rule px-3 py-2">
+        <WorkStatus kind="product" id={item.product_id} title={item.title} />
+        {(item.tags.length > 0 || item.shop_sold_count !== null) && (
+          <details className="group/details mt-1.5">
+            <summary className="cursor-pointer list-none text-xs text-ink-2 hover:text-ink [&::-webkit-details-marker]:hidden">
+              <span className="inline-block transition-transform group-open/details:rotate-90" aria-hidden="true">
+                ›
+              </span>{" "}
+              Tag và shop
+            </summary>
+            {item.shop_sold_count !== null && (
+              <p className="mt-1.5 text-xs text-ink-2">
+                Shop đã bán <span className="font-mono text-ink">{formatNumber(item.shop_sold_count)}</span> đơn
+              </p>
+            )}
+            {item.tags.length > 0 && (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {item.tags.slice(0, 6).map((t) =>
+                  t.keyword_id !== null ? (
+                    <Link key={t.tag} href={`/trends/${t.keyword_id}`} className={`${TAG_CHIP} text-ink hover:border-cyan/40`}>
+                      <span aria-hidden="true" className="mr-1 size-1.5 shrink-0 rounded-full bg-cyan" />
+                      {t.tag}
+                    </Link>
+                  ) : (
+                    <span key={t.tag} className={TAG_CHIP}>
+                      {t.tag}
+                    </span>
+                  ),
+                )}
+              </div>
+            )}
+          </details>
+        )}
       </div>
     </article>
   );

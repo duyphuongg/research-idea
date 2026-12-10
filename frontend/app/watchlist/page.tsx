@@ -61,13 +61,13 @@ export default function WatchlistPage() {
         title="Watchlist"
         description="Mỗi keyword: ngách con tìm được và mẫu Etsy đang bứt phá. Thêm keyword để app quét thêm ngách."
         actions={
-          <form onSubmit={add} className="flex gap-2">
+          <form onSubmit={add} className="flex w-full gap-2 md:w-auto">
             <input
               value={newKeyword}
               onChange={(e) => setNewKeyword(e.target.value)}
               placeholder="vd: volleyball mom"
               aria-label="Từ khoá mới"
-              className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-64 sm:flex-none"
+              className="h-9 min-w-0 flex-1 rounded-lg border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-64 sm:flex-none"
             />
             <Button type="submit" variant="primary">
               Theo dõi
@@ -86,14 +86,25 @@ export default function WatchlistPage() {
           <span className="break-all font-mono text-xs">{error}</span>
         </Notice>
       )}
-      {!data && !error && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {!data && !error && (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Đang tải" role="status">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="h-72 animate-pulse rounded-lg bg-rule/50" />
+          ))}
+        </div>
+      )}
       {data && data.items.length === 0 && (
         <EmptyState
           title="Chưa theo dõi từ khoá nào"
           body="Thêm một ngách, ví dụ football mom hoặc pickleball. Dữ liệu có sau lần quét kế tiếp (8:00 hoặc 20:00)."
         />
       )}
-      <div className="grid gap-4 md:grid-cols-2">
+      {data && data.items.length > 0 && (
+        <p className="mb-3 text-xs text-ink-2">
+          <span className="font-mono text-ink">{data.items.length}</span> từ khoá đang theo dõi
+        </p>
+      )}
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {data?.items.map((item) => <WatchCard key={item.seed_id} item={item} onRemove={remove} />)}
       </div>
 

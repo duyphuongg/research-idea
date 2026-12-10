@@ -117,25 +117,38 @@ function CalendarView() {
             {(page?.fulfillment_days ?? 10) + 3} ngày (thời gian in + giao POD + đệm 3 ngày, chỉnh trong backend/config/us_calendar.yaml).
           </>
         }
-        actions={
-          view === "list" && (
+      />
+      {message && <Notice className="mb-4">{message}</Notice>}
+      {result.error && !loading && (
+        <Notice tone="error" title="Không tải được lịch" className="mb-4">
+          <span className="break-all font-mono text-xs">{result.error}</span>
+        </Notice>
+      )}
+
+      {page && <NowBox events={page.events} onPick={goTo} />}
+
+      <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <Tabs<View> label="Cách xem lịch" items={VIEWS} value={view} onChange={setView} className="min-w-0 flex-1" />
+        {view === "list" && (
+          <label className="flex shrink-0 items-center gap-2 text-xs text-ink-2">
+            Khoảng
             <Select aria-label="Khoảng thời gian" value={listDays} onChange={(e) => setListDays(Number(e.target.value))}>
               <option value={60}>60 ngày tới</option>
               <option value={120}>120 ngày tới</option>
               <option value={240}>240 ngày tới</option>
               <option value={365}>12 tháng tới</option>
             </Select>
-          )
-        }
-      />
-      {message && <Notice className="mb-4">{message}</Notice>}
-      {result.error && !loading && <Notice tone="error">Không tải được lịch: {result.error}</Notice>}
+          </label>
+        )}
+      </div>
 
-      {page && <NowBox events={page.events} onPick={goTo} />}
-
-      <Tabs<View> label="Cách xem lịch" items={VIEWS} value={view} onChange={setView} className="mb-5" />
-
-      {loading && <p className="text-sm text-ink-2">Đang tải…</p>}
+      {loading && (
+        <div className="space-y-4" role="status" aria-label="Đang tải">
+          {Array.from({ length: 4 }, (_, i) => (
+            <div key={i} className="h-32 animate-pulse rounded-lg bg-rule/40" />
+          ))}
+        </div>
+      )}
       {page && !loading && page.events.length === 0 && (
         <EmptyState title="Không có sự kiện nào trong khoảng này" body="Thử chọn khoảng thời gian dài hơn." />
       )}
@@ -147,7 +160,7 @@ function CalendarView() {
       {page && !loading && view === "list" && (
         <>
           <HorizonStrip events={page.events} today={page.today} />
-          <ol className="space-y-5">
+          <ol className="space-y-4">
             {page.events.map((event) => (
               <EventCard key={`${event.key}-${event.start}`} event={event} today={page.today} onFollow={follow} onPick={goTo} />
             ))}
@@ -164,13 +177,16 @@ function NowBox({ events, onPick }: { events: CalendarEvent[]; onPick: (anchor: 
   if (groups.every((g) => g.events.length === 0)) return null;
   const handoffs = events.filter((e) => e.phase === "peak" && e.next_up);
   return (
-    <section aria-labelledby="now-title" className="mb-6 rounded-md border border-ink bg-sheet p-4 shadow-card">
-      <h2 id="now-title" className="font-display text-lg font-bold text-ink">
+    <section aria-labelledby="now-title" className="mb-6 space-y-3">
+      <h2 id="now-title" className="text-[18px] font-semibold leading-6 text-ink">
         Làm ngay
       </h2>
-      <div className="mt-3 grid grid-cols-2 gap-x-5 gap-y-4 lg:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {groups.map((g) => (
-          <div key={g.title} className={`min-w-0 border-t-2 pt-2 ${g.events.length > 0 ? "border-ink" : "border-rule text-ink-2"}`}>
+          <div
+            key={g.title}
+            className={`min-w-0 rounded-lg border bg-sheet p-4 shadow-card ${g.events.length > 0 ? "border-rule" : "border-rule/70 text-ink-2"}`}
+          >
             <p className="flex items-baseline gap-2">
               <span className={`font-mono text-2xl font-semibold leading-none ${g.events.length > 0 ? "text-ink" : "text-ink-2"}`}>
                 {g.events.length}
@@ -183,7 +199,7 @@ function NowBox({ events, onPick }: { events: CalendarEvent[]; onPick: (anchor: 
                 {g.events.map((e) => (
                   <li key={eventAnchor(e)} className="flex items-center gap-1.5 text-sm">
                     <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${phaseDotClass(e.phase)}`} />
-                    <button type="button" onClick={() => onPick(eventAnchor(e))} className="truncate text-left text-ink hover:underline">
+                    <button type="button" onClick={() => onPick(eventAnchor(e))} className="min-w-0 truncate text-left text-ink hover:text-cyan hover:underline">
                       {e.name}
                     </button>
                     <span className="shrink-0 font-mono text-xs text-ink-2">{shortDm(e.start)}</span>
@@ -195,7 +211,7 @@ function NowBox({ events, onPick }: { events: CalendarEvent[]; onPick: (anchor: 
         ))}
       </div>
       {handoffs.length > 0 && (
-        <ul className="mt-4 space-y-1 border-t border-rule pt-3 text-sm text-ink">
+        <ul className="space-y-1 rounded-lg border border-rule bg-sheet px-4 py-3 text-sm text-ink shadow-card">
           {handoffs.map((e) => (
             <li key={eventAnchor(e)}>
               {e.name} đang cao điểm → chuẩn bị tiếp <strong className="font-semibold">{e.next_up!.name}</strong>{" "}
@@ -220,23 +236,26 @@ function MonthGrid({ events, today, onPick }: { events: CalendarEvent[]; today: 
     return { y, m, events: events.filter((e) => e.start.startsWith(prefix)) };
   });
   return (
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ol className="grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
       {months.map((month, i) => (
-        <li key={`${month.y}-${month.m}`} className="rounded-md border border-rule bg-sheet p-3 shadow-card">
-          <h3 className="flex items-baseline justify-between border-b border-rule pb-1.5">
-            <span className="font-display text-base font-bold text-ink">{MONTHS[month.m - 1]}</span>
-            <span className="font-mono text-xs text-ink-2">{i === 0 ? "tháng này" : month.y}</span>
+        <li
+          key={`${month.y}-${month.m}`}
+          className={`rounded-lg border bg-sheet p-4 shadow-card ${i === 0 ? "border-cyan/50" : "border-rule"}`}
+        >
+          <h3 className="flex items-baseline justify-between border-b border-rule pb-2">
+            <span className="text-base font-semibold text-ink">{MONTHS[month.m - 1]}</span>
+            <span className={`text-xs ${i === 0 ? "font-medium text-cyan" : "font-mono text-ink-2"}`}>{i === 0 ? "Tháng này" : month.y}</span>
           </h3>
           {month.events.length === 0 ? (
             <p className="pt-2 text-sm text-ink-2">Không có dịp lớn.</p>
           ) : (
-            <ul className="space-y-1.5 pt-2">
+            <ul className="space-y-2 pt-2.5">
               {month.events.map((e) => (
                 <li key={eventAnchor(e)} className="flex items-start gap-2 text-sm">
                   <span className="w-11 shrink-0 font-mono text-xs leading-5 text-ink-2">{shortDm(e.start)}</span>
                   <span aria-hidden="true" className={`mt-1.5 size-2 shrink-0 rounded-full ${phaseDotClass(e.phase)}`} />
                   <span className="min-w-0">
-                    <button type="button" onClick={() => onPick(eventAnchor(e))} className="text-left leading-5 text-ink hover:underline">
+                    <button type="button" onClick={() => onPick(eventAnchor(e))} className="text-left font-medium leading-5 text-ink hover:text-cyan hover:underline">
                       {e.name}
                     </button>
                     <span className="block text-xs text-ink-2">
@@ -275,7 +294,7 @@ function EventCard({
   const next = event.next_up;
   return (
     <li id={eventAnchor(event)} className="grid scroll-mt-6 gap-2 md:grid-cols-[9.5rem_1fr] md:gap-6">
-      <div className="md:pt-4 md:text-right">
+      <div className="flex items-baseline gap-2 md:block md:pt-4 md:text-right">
         <p className="font-mono text-sm font-medium text-ink">
           {shortDate(event.start)}
           {event.end !== event.start && <span className="text-ink-2"> – {shortDm(event.end)}</span>}
@@ -292,8 +311,8 @@ function EventCard({
       </div>
       <Card className={event.phase === "after" ? "opacity-70" : ""}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h2 className="font-display text-lg font-bold leading-6 text-ink">{event.name}</h2>
-          <span className="eyebrow text-ink-2">{TYPE_LABEL[event.type]}</span>
+          <h2 className="text-base font-semibold leading-6 text-ink">{event.name}</h2>
+          <span className="rounded bg-paper px-1.5 py-0.5 text-xs text-ink-2">{TYPE_LABEL[event.type]}</span>
           <StatusBadge kind="phase" status={event.phase} label={event.phase_label} className="ml-auto" />
         </div>
         <p className="mt-2 text-sm text-ink">{event.advice}</p>
@@ -307,7 +326,7 @@ function EventCard({
                 ev.preventDefault();
                 onPick(eventAnchor({ key: next.key, start: next.start }));
               }}
-              className="font-semibold underline decoration-rule underline-offset-2 hover:decoration-ink"
+              className="font-semibold text-cyan underline-offset-2 hover:underline"
             >
               chuẩn bị {next.name}
             </a>{" "}
@@ -317,7 +336,7 @@ function EventCard({
           </p>
         )}
         {milestones.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-3 font-mono text-xs text-ink-2">
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-rule pt-3 text-xs text-ink-2">
             {milestones.map((m) => (
               <li key={m}>{m}</li>
             ))}
@@ -326,15 +345,15 @@ function EventCard({
 
         {event.seed_ideas.length > 0 && (
           <div className="mt-3">
-            <p className="eyebrow mb-1.5 text-ink-2">Ghép với ngách của bạn</p>
+            <p className="mb-1.5 text-xs font-medium text-ink-2">Ghép với ngách của bạn</p>
             <div className="flex flex-wrap items-center gap-2">
               {event.seed_ideas.map((idea) => (
                 <span
                   key={idea.keyword}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper py-0.5 pl-3 pr-1 text-sm text-ink"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-paper/50 py-0.5 pl-2 pr-1 text-[13px] text-ink"
                 >
                   {idea.keyword_id ? (
-                    <Link href={`/trends/${idea.keyword_id}`} className="hover:underline">
+                    <Link href={`/trends/${idea.keyword_id}`} className="hover:text-cyan hover:underline">
                       {idea.keyword}
                     </Link>
                   ) : (
@@ -344,7 +363,7 @@ function EventCard({
                   {idea.is_seed ? (
                     <span className="pr-2" />
                   ) : (
-                    <Button variant="ghost" size="sm" className="h-6 rounded-full" onClick={() => onFollow(idea.keyword)}>
+                    <Button variant="ghost" size="sm" className="h-6 text-cyan" onClick={() => onFollow(idea.keyword)}>
                       + Theo dõi
                     </Button>
                   )}
@@ -356,13 +375,13 @@ function EventCard({
 
         {event.radar_matches.length > 0 && (
           <div className="mt-3">
-            <p className="eyebrow mb-1.5 text-ink-2">Đang có trên Trend Radar</p>
+            <p className="mb-1.5 text-xs font-medium text-ink-2">Đang có trên Trend Radar</p>
             <div className="flex flex-wrap gap-2">
               {event.radar_matches.map((m) => (
                 <Link
                   key={m.keyword_id}
                   href={`/trends/${m.keyword_id}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-sheet px-3 py-0.5 text-sm text-ink hover:border-ink-2"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-sheet px-2 py-0.5 text-[13px] text-ink hover:border-cyan/40 hover:text-cyan"
                 >
                   {m.keyword} <span className="font-mono text-xs text-ink-2">{Math.round(m.score)}</span>
                 </Link>
@@ -373,13 +392,13 @@ function EventCard({
 
         {event.topic_matches.length > 0 && (
           <div className="mt-3">
-            <p className="eyebrow mb-1.5 text-ink-2">Ngách mới nổi khớp dịp</p>
+            <p className="mb-1.5 text-xs font-medium text-ink-2">Ngách mới nổi khớp dịp</p>
             <div className="flex flex-wrap gap-2">
               {event.topic_matches.map((t) => (
                 <Link
                   key={t.key}
                   href={`/topics/${encodeURIComponent(t.key)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-cyan/40 bg-cyan/5 px-3 py-0.5 text-sm text-ink hover:border-cyan"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-cyan/30 bg-cyan/5 px-2 py-0.5 text-[13px] text-ink hover:border-cyan hover:text-cyan"
                   title={`Hạng ${t.rank} · ${t.listings} mẫu`}
                 >
                   {t.key} <span className="font-mono text-xs text-ink-2">{t.score.toFixed(1)}×</span>
@@ -391,7 +410,7 @@ function EventCard({
 
         {event.hot_listings > 0 && (
           <div className="mt-3">
-            <p className="eyebrow mb-1.5 inline-flex items-center gap-1 text-ink-2">
+            <p className="mb-1.5 inline-flex items-center gap-1 text-xs font-medium text-ink-2">
               Đang bán tốt cùng dịp <Hint term="ket_hop" />
             </p>
             <div className="flex flex-wrap items-center gap-2">
@@ -399,7 +418,7 @@ function EventCard({
                 <Link
                   key={c.tag}
                   href={`/tools?tool=research&tag=${encodeURIComponent(c.tag)}`}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-sheet px-3 py-0.5 text-sm text-ink hover:border-ink-2"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-sheet px-2 py-0.5 text-[13px] text-ink hover:border-cyan/40 hover:text-cyan"
                   title={`${c.listings} mẫu bán tốt của dịp này có tag “${c.tag}” — bấm để nghiên cứu tag`}
                 >
                   + {c.tag} <span className="font-mono text-xs text-ink-2">{c.listings}</span>
@@ -407,7 +426,7 @@ function EventCard({
               ))}
               <Link
                 href={`/signals?status=all&occasion=${encodeURIComponent(event.key)}`}
-                className="text-sm text-ink-2 underline underline-offset-2 hover:text-ink"
+                className="text-sm text-cyan hover:underline"
               >
                 Xem mẫu Etsy của dịp
               </Link>

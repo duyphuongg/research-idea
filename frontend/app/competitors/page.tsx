@@ -4,7 +4,7 @@ import { type FormEvent, Suspense, useCallback, useEffect, useState } from "reac
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import IpBadge from "@/components/IpBadge";
 import { CARD_CLASS, CardImage, TAG_CHIP } from "@/components/SignalCard";
-import { Button, EmptyState, Notice, PageHeader, Tabs } from "@/components/ui";
+import { Button, EmptyState, FilterPanel, FilterRow, MetricGrid, Notice, PageHeader, Tabs } from "@/components/ui";
 import { ApiError, api, type Competitor, type CompetitorProductPage } from "@/lib/api";
 import { formatPrice, timeAgo } from "@/lib/format";
 
@@ -98,25 +98,27 @@ function CompetitorsView() {
         description="Thêm shop POD chạy Shopify của đối thủ. Mỗi lần quét (8:00 và 20:00), app đọc danh sách sản phẩm công khai của shop và đánh dấu mẫu mới đăng."
       />
 
-      <form onSubmit={add} className="mb-3 flex flex-wrap items-end gap-2 rounded-md border border-rule bg-sheet p-3 shadow-card">
-        <label className="min-w-0 flex-1 basis-64">
-          <span className="eyebrow mb-1 block text-ink-2">Địa chỉ shop</span>
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="vd: shopabc.com hoặc https://shopabc.com/collections/all"
-            className="h-9 w-full rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 focus:border-ink-2 focus:outline-none"
-            disabled={adding}
-          />
-        </label>
-        <Button type="submit" variant="primary" disabled={adding || !url.trim()}>
-          {adding ? "Đang thêm…" : "+ Theo dõi shop"}
-        </Button>
-      </form>
-      <p className="mb-5 text-xs leading-5 text-ink-2">
-        Chỉ dùng được với shop chạy Shopify (đa số brand POD/DTC). Lần đầu thêm, toàn bộ sản phẩm hiện có được lưu làm mốc —
-        từ lần quét sau, mẫu mới xuất hiện mới được đánh dấu &quot;Mới&quot; và báo 🛍️ khi một shop ra từ 3 mẫu trở lên.
-      </p>
+      <FilterPanel className="mb-4">
+        <form onSubmit={add}>
+          <FilterRow label="Thêm shop">
+            <input
+              aria-label="Địa chỉ shop"
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+              placeholder="vd: shopabc.com hoặc https://shopabc.com/collections/all"
+              className="h-9 w-full min-w-0 rounded-lg border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 focus:border-cyan focus:outline-none sm:w-96"
+              disabled={adding}
+            />
+            <Button type="submit" variant="primary" disabled={adding || !url.trim()}>
+              {adding ? "Đang thêm…" : "+ Theo dõi shop"}
+            </Button>
+          </FilterRow>
+        </form>
+        <p className="text-xs leading-5 text-ink-2 sm:pl-[108px]">
+          Chỉ dùng được với shop chạy Shopify (đa số brand POD/DTC). Lần đầu thêm, toàn bộ sản phẩm hiện có được lưu làm mốc —
+          từ lần quét sau, mẫu mới xuất hiện mới được đánh dấu &quot;Mới&quot; và báo 🛍️ khi một shop ra từ 3 mẫu trở lên.
+        </p>
+      </FilterPanel>
 
       {message && (
         <Notice tone={message.tone} className="mb-4">
@@ -128,7 +130,16 @@ function CompetitorsView() {
           <span className="break-all font-mono text-xs">{error}</span>
         </Notice>
       )}
-      {stores === null && !error && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {stores === null && !error && (
+        <div className="grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]" role="status" aria-label="Đang tải">
+          <div className="h-48 animate-pulse rounded-lg bg-rule/40" />
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="aspect-[4/6] animate-pulse rounded-lg bg-rule/50" />
+            ))}
+          </div>
+        </div>
+      )}
       {stores && stores.length === 0 && (
         <EmptyState
           title="Chưa theo dõi shop nào"
@@ -138,9 +149,12 @@ function CompetitorsView() {
 
       {stores && stores.length > 0 && (
         <div className="grid gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
-          <ul aria-label="Shop đang theo dõi" className="divide-y divide-rule self-start overflow-hidden rounded-md border border-rule bg-sheet shadow-card">
+          <ul aria-label="Shop đang theo dõi" className="divide-y divide-rule self-start overflow-hidden rounded-lg border border-rule bg-sheet shadow-card">
             {stores.map((s) => (
-              <li key={s.domain} className={active === s.domain ? "bg-paper" : ""}>
+              <li
+                key={s.domain}
+                className={`border-l-2 ${active === s.domain ? "border-cyan bg-cyan/5" : "border-transparent hover:bg-paper/50"}`}
+              >
                 <div className="flex items-start gap-2 px-3 py-2.5">
                   <button
                     type="button"
@@ -149,16 +163,16 @@ function CompetitorsView() {
                     className="min-w-0 flex-1 text-left"
                   >
                     <span className="flex items-center gap-2">
-                      <span className={`truncate text-sm ${active === s.domain ? "font-semibold" : "font-medium"} text-ink`}>
+                      <span className={`truncate text-sm ${active === s.domain ? "font-semibold text-cyan" : "font-medium text-ink"}`}>
                         {s.name}
                       </span>
                       {s.new_count > 0 && (
-                        <span className="shrink-0 rounded-full bg-cyan px-1.5 font-mono text-[11px] font-medium leading-5 text-ink">
+                        <span className="shrink-0 rounded-full bg-cyan px-1.5 font-mono text-[11px] font-semibold leading-5 text-white" title="Mẫu mới 7 ngày">
                           +{s.new_count}
                         </span>
                       )}
                     </span>
-                    <span className="block truncate font-mono text-[11px] text-ink-2">{s.domain}</span>
+                    <span className="block truncate text-xs text-ink-2">{s.domain}</span>
                     <span className={`block text-[11px] ${s.last_status === "failed" ? "text-stop" : "text-ink-2"}`}>
                       {s.last_status === "failed"
                         ? `Lỗi lần quét ${timeAgo(s.last_checked_at)}`
@@ -168,7 +182,7 @@ function CompetitorsView() {
                   <button
                     type="button"
                     onClick={() => remove(s)}
-                    className="shrink-0 rounded px-1 text-xs text-ink-2 hover:text-stop"
+                    className="inline-flex size-6 shrink-0 items-center justify-center rounded-md text-xs text-ink-2 hover:bg-stop/10 hover:text-stop"
                     aria-label={`Bỏ theo dõi ${s.name}`}
                     title="Bỏ theo dõi"
                   >
@@ -234,8 +248,8 @@ function StoreProducts({ domain, newOnly, onTab }: { domain: string; newOnly: bo
     <section aria-label={store?.name ?? domain} className="min-w-0">
       <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="font-wide truncate font-display text-xl font-extrabold text-ink">{store?.name ?? domain}</h2>
-          <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer" className="font-mono text-xs text-ink-2 hover:text-ink">
+          <h2 className="truncate text-[18px] font-semibold leading-6 text-ink">{store?.name ?? domain}</h2>
+          <a href={`https://${domain}`} target="_blank" rel="noopener noreferrer" className="text-xs text-cyan hover:underline">
             {domain} ↗
           </a>
         </div>
@@ -259,7 +273,13 @@ function StoreProducts({ domain, newOnly, onTab }: { domain: string; newOnly: bo
         className="mb-4"
       />
       {error && <Notice tone="error">{error}</Notice>}
-      {!page && !error && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {!page && !error && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4" role="status" aria-label="Đang tải">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="aspect-[4/6] animate-pulse rounded-lg bg-rule/50" />
+          ))}
+        </div>
+      )}
       {page && page.items.length === 0 && (
         <EmptyState
           title={newOnly ? "Chưa có mẫu mới" : "Chưa có sản phẩm"}
@@ -274,36 +294,50 @@ function StoreProducts({ domain, newOnly, onTab }: { domain: string; newOnly: bo
               alt={p.title}
               href={p.url}
               topLeft={
-                p.new ? (
-                  <span className="inline-flex rounded-full bg-cyan px-2 text-[11px] font-semibold leading-[18px] text-ink">Mới</span>
-                ) : undefined
+                <span className="flex flex-col items-start gap-1">
+                  {p.new && (
+                    <span className="inline-flex items-center rounded-md bg-cyan px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-white shadow-sm">
+                      Mới
+                    </span>
+                  )}
+                  {p.ip_level !== "green" && (
+                    <span className="inline-flex rounded-full bg-sheet">
+                      <IpBadge level={p.ip_level} />
+                    </span>
+                  )}
+                </span>
               }
             />
-            <div className="flex flex-1 flex-col gap-1.5 p-3">
+            <div className="flex flex-1 flex-col gap-1.5 px-3 pb-2 pt-2.5">
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate text-ink-2">{p.product_type ?? "—"}</span>
-                <span className="shrink-0 font-mono text-[13px] font-medium text-ink">{formatPrice(p.price, "USD")}</span>
+                <span className="font-mono text-[13px] font-semibold text-ink">{formatPrice(p.price, "USD")}</span>
+                <span className="min-w-0 truncate text-ink-2">{store?.name ?? domain}</span>
               </div>
               <a
                 href={p.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="line-clamp-2 min-h-10 text-sm font-medium leading-5 text-ink hover:underline"
+                className="line-clamp-2 min-h-10 text-sm leading-5 text-ink hover:text-cyan"
               >
                 {p.title}
               </a>
-              <p className="text-xs text-ink-2">
-                {p.new ? `Mẫu mới · thấy ${seenOn(p.first_seen_on)}` : `Đăng ${timeAgo(p.published_at)}`}
-              </p>
-              <div className="mt-auto flex flex-wrap gap-1 pt-1">
-                <IpBadge level={p.ip_level} />
+            </div>
+            <MetricGrid
+              cells={[
+                { label: "Loại", value: p.product_type || "—" },
+                { label: "Đăng", value: p.published_at ? timeAgo(p.published_at) : "—" },
+                { label: "App thấy", value: p.new ? seenOn(p.first_seen_on) : "—", title: "Ngày app thấy mẫu lần đầu (chỉ với mẫu mới)" },
+              ]}
+            />
+            {p.tags.length > 0 && (
+              <div className="flex flex-wrap gap-1 border-t border-rule px-3 py-2">
                 {p.tags.slice(0, 3).map((t) => (
                   <span key={t} className={TAG_CHIP}>
                     {t}
                   </span>
                 ))}
               </div>
-            </div>
+            )}
           </article>
         ))}
       </div>

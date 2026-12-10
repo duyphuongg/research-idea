@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pace, SalesDelta, ShopIcon, WatchToggle, formatRating, formatSpl, formatUsdShort } from "@/components/ShopBits";
 import Sparkline from "@/components/Sparkline";
-import { Button, Card, EmptyState, Notice, PageHeader, Select } from "@/components/ui";
+import { Button, Card, EmptyState, FilterChip, FilterPanel, FilterRow, Notice, PageHeader, Select } from "@/components/ui";
 import {
   api,
   type Shop,
@@ -194,36 +194,18 @@ function ShopsView() {
         description="Shop Etsy ở Mỹ app đang thấy, xếp theo số đơn bán thêm. Số đơn tính từ tổng đơn của shop chụp mỗi ngày."
       />
 
-      <div className="mb-3 space-y-3 rounded-md border border-rule bg-sheet p-3 shadow-card">
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex min-w-0 flex-1 basis-60 flex-col gap-1">
-            <span className="eyebrow text-ink-2">Ngách</span>
-            <input
-              type="search"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="vd: volleyball mom"
-              className="h-9 w-full rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2"
-            />
-          </label>
-          <div className="flex items-end gap-2">
-            <Select label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as ShopSort })}>
-              {SORTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  {s.label}
-                </option>
-              ))}
-            </Select>
-            <Button
-              aria-label={query.order === "asc" ? "Đang tăng dần — đổi sang giảm dần" : "Đang giảm dần — đổi sang tăng dần"}
-              onClick={() => update({ order: query.order === "asc" ? "desc" : "asc" })}
-            >
-              <span aria-hidden="true">{query.order === "asc" ? "↑" : "↓"}</span>
-              {query.order === "asc" ? "Tăng dần" : "Giảm dần"}
-            </Button>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 gap-2 max-sm:[&_select]:w-full sm:flex sm:flex-wrap">
+      <FilterPanel className="mb-4">
+        <FilterRow label="Ngách">
+          <input
+            type="search"
+            aria-label="Tìm shop theo ngách"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="vd: volleyball mom"
+            className="h-9 w-full rounded-lg border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-72"
+          />
+        </FilterRow>
+        <FilterRow label="Quy mô">
           <Select
             aria-label="Tổng đơn"
             value={query.min_sales ?? ""}
@@ -260,6 +242,8 @@ function ShopsView() {
               </option>
             ))}
           </Select>
+        </FilterRow>
+        <FilterRow label="Shop">
           <Select
             aria-label="Năm mở shop"
             value={query.opened ?? ""}
@@ -284,14 +268,9 @@ function ShopsView() {
               </option>
             ))}
           </Select>
-          {hasFilters && (
-            <Button variant="ghost" onClick={clearFilters} className="max-sm:w-full">
-              Bỏ lọc
-            </Button>
-          )}
-        </div>
-        <div className="flex flex-wrap items-start gap-2">
-          <div className="flex flex-1 flex-wrap gap-2" role="group" aria-label="Lọc nhanh">
+        </FilterRow>
+        <FilterRow label="Lọc nhanh">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Lọc nhanh">
             {CHIPS.map((c) => {
               const active = chipActive(c.patch);
               return (
@@ -300,8 +279,8 @@ function ShopsView() {
                   type="button"
                   aria-pressed={active}
                   onClick={() => toggleChip(c.patch)}
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                    active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink-2"
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                    active ? "border-cyan bg-cyan/10 text-cyan" : "border-rule bg-sheet text-ink hover:border-cyan/40 hover:text-cyan"
                   }`}
                 >
                   {c.label}
@@ -309,7 +288,60 @@ function ShopsView() {
               );
             })}
           </div>
+        </FilterRow>
+        {hasFilters && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+            {query.q && (
+              <FilterChip
+                onRemove={() => {
+                  setText("");
+                  update({ q: undefined });
+                }}
+                label="Bỏ tìm ngách"
+              >
+                Ngách: <span className="font-medium">{query.q}</span>
+              </FilterChip>
+            )}
+            <Button size="sm" variant="ghost" className="ml-auto text-cyan" onClick={clearFilters}>
+              Bỏ hết lọc
+            </Button>
+          </div>
+        )}
+      </FilterPanel>
+
+      <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-ink-2">
+          {data ? (
+            <>
+              Hiển thị{" "}
+              <span className="font-mono text-ink">{items.length ? `${offset + 1}–${offset + items.length}` : 0}</span> /{" "}
+              <span className="font-mono text-ink">{formatInt(total)}</span> shop
+            </>
+          ) : (
+            "\u00a0"
+          )}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
           <ColumnChooser hidden={hiddenCols} onToggle={toggleCol} />
+          <label className="flex items-center gap-2 text-xs text-ink-2">
+            Sắp xếp
+            <Select aria-label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as ShopSort })}>
+              {SORTS.map((s) => (
+                <option key={s.value} value={s.value}>
+                  {s.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+          <Button
+            size="sm"
+            aria-label={query.order === "asc" ? "Đang tăng dần — đổi sang giảm dần" : "Đang giảm dần — đổi sang tăng dần"}
+            title={query.order === "asc" ? "Tăng dần" : "Giảm dần"}
+            onClick={() => update({ order: query.order === "asc" ? "desc" : "asc" })}
+          >
+            <span aria-hidden="true">{query.order === "asc" ? "↑" : "↓"}</span>
+            <span className="max-sm:hidden">{query.order === "asc" ? "Tăng dần" : "Giảm dần"}</span>
+          </Button>
         </div>
       </div>
 
@@ -330,7 +362,13 @@ function ShopsView() {
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
-      {loading && !data && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {loading && !data && (
+        <Card padded={false} className="space-y-2 p-3" aria-label="Đang tải" role="status">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="h-10 animate-pulse rounded bg-rule/40" />
+          ))}
+        </Card>
+      )}
       {!loading &&
         data &&
         items.length === 0 &&
@@ -340,7 +378,7 @@ function ShopsView() {
             body="Thử bỏ bớt bộ lọc hoặc tìm ngách khác."
             action={
               <Button variant="secondary" size="sm" onClick={clearFilters}>
-                Bỏ lọc
+                Bỏ hết lọc
               </Button>
             }
           />
@@ -382,39 +420,19 @@ function ShopsView() {
   );
 }
 
-const TH_BASE = "eyebrow whitespace-nowrap px-2 py-2 font-bold text-ink-2";
+const TH_BASE = "whitespace-nowrap px-3 py-2.5 text-xs font-medium text-ink-2";
 const TH = `${TH_BASE} text-right`;
-const TD = "whitespace-nowrap px-2 py-2 text-right font-mono text-[13px] text-ink";
+const TD = "whitespace-nowrap px-3 py-2.5 text-right font-mono text-[13px] tabular-nums text-ink";
 
 type Col = { key: string; label: string; title?: string; head?: string; cell: (s: Shop) => ReactNode };
 
-/** Columns the user can hide. Shop name, +Đơn 7 ngày and the watch toggle always show. */
+/** Columns the user can hide, the main metric first so it stays on screen on phones. Shop name, +Đơn 7 ngày and the watch toggle always show. */
 const COLUMNS: Col[] = [
-  { key: "opened", label: "Mở năm", cell: (s) => <td className={TD}>{s.opened_year ?? "—"}</td> },
-  {
-    key: "listings",
-    label: "Số mẫu",
-    cell: (s) => (
-      <td className={TD}>
-        {formatInt(s.listing_count)}
-        {s.listings_7d && s.listings_7d.value !== 0 && (
-          <span
-            className={`block text-[11px] leading-4 ${s.listings_7d.value > 0 ? "text-go" : "text-ink-2"}`}
-            title={`Listing ${s.listings_7d.value > 0 ? "thêm" : "bớt"} trong ${s.listings_7d.days} ngày`}
-          >
-            {s.listings_7d.value > 0 ? "+" : "−"}
-            {formatInt(Math.abs(s.listings_7d.value))} mẫu
-          </span>
-        )}
-      </td>
-    ),
-  },
-  { key: "sold", label: "Tổng đơn", cell: (s) => <td className={TD}>{formatInt(s.sold_count)}</td> },
   {
     key: "sales_7d",
     label: "+Đơn 7 ngày",
     title: "Số đơn thêm trong 7 ngày; dòng dưới: nhanh/chậm hơn tuần trước",
-    head: "text-ink",
+    head: "text-cyan",
     cell: (s) => (
       <td className={`${TD} font-medium`}>
         <SalesDelta delta={s.sales_7d} window={7} />
@@ -454,8 +472,28 @@ const COLUMNS: Col[] = [
       </td>
     ),
   },
+  { key: "sold", label: "Tổng đơn", cell: (s) => <td className={TD}>{formatInt(s.sold_count)}</td> },
+  {
+    key: "listings",
+    label: "Số mẫu",
+    cell: (s) => (
+      <td className={TD}>
+        {formatInt(s.listing_count)}
+        {s.listings_7d && s.listings_7d.value !== 0 && (
+          <span
+            className={`block text-[11px] leading-4 ${s.listings_7d.value > 0 ? "text-go" : "text-ink-2"}`}
+            title={`Listing ${s.listings_7d.value > 0 ? "thêm" : "bớt"} trong ${s.listings_7d.days} ngày`}
+          >
+            {s.listings_7d.value > 0 ? "+" : "−"}
+            {formatInt(Math.abs(s.listings_7d.value))} mẫu
+          </span>
+        )}
+      </td>
+    ),
+  },
   { key: "spl", label: "Đơn/mẫu", cell: (s) => <td className={TD}>{formatSpl(s.sales_per_listing)}</td> },
   { key: "rating", label: "Rating", cell: (s) => <td className={TD}>{formatRating(s.review_average)}</td> },
+  { key: "opened", label: "Mở năm", cell: (s) => <td className={TD}>{s.opened_year ?? "—"}</td> },
 ];
 const FIXED_COLUMNS = new Set(["sales_7d"]);
 
@@ -498,13 +536,13 @@ function useHiddenColumns(): [Set<string>, (key: string) => void] {
 function ColumnChooser({ hidden, onToggle }: { hidden: Set<string>; onToggle: (key: string) => void }) {
   return (
     <details className="relative">
-      <summary className="cursor-pointer list-none rounded-md border border-rule bg-sheet px-3 py-1 text-xs font-medium text-ink hover:border-ink-2">
+      <summary className="inline-flex h-7 cursor-pointer list-none items-center gap-1 rounded-lg border border-rule bg-sheet px-2.5 text-xs font-medium text-ink hover:bg-paper [&::-webkit-details-marker]:hidden">
         Cột{hidden.size > 0 && <span className="text-ink-2"> (ẩn {hidden.size})</span>}
       </summary>
-      <div className="absolute right-0 z-20 mt-1 w-48 rounded-md border border-rule bg-sheet p-2 shadow-sm">
+      <div className="absolute left-0 z-30 mt-1 w-48 rounded-lg border border-rule bg-sheet p-2 shadow-md sm:left-auto sm:right-0">
         {COLUMNS.filter((c) => !FIXED_COLUMNS.has(c.key)).map((c) => (
           <label key={c.key} className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm text-ink hover:bg-paper">
-            <input type="checkbox" checked={!hidden.has(c.key)} onChange={() => onToggle(c.key)} />
+            <input type="checkbox" className="accent-cyan" checked={!hidden.has(c.key)} onChange={() => onToggle(c.key)} />
             {c.label}
           </label>
         ))}
@@ -527,9 +565,9 @@ function ShopTable({
   const cols = COLUMNS.filter((c) => !hidden.has(c.key));
   return (
     <table className={`w-full border-collapse text-sm ${cols.length > 5 ? "min-w-[960px]" : "min-w-[600px]"}`}>
-      <thead className="border-b border-rule">
+      <thead className="border-b border-rule bg-paper/60">
         <tr>
-          <th scope="col" className={`${TH_BASE} sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] text-left`}>
+          <th scope="col" className={`${TH_BASE} sticky left-0 z-10 bg-[#f8f8f8] shadow-[1px_0_0_var(--color-rule)] text-left`}>
             Shop
           </th>
           {cols.map((c) => (
@@ -545,10 +583,10 @@ function ShopTable({
       <tbody className="divide-y divide-rule">
         {items.map((s) => (
           <tr key={s.id} className="group hover:bg-paper/50">
-            <th scope="row" className="sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] px-3 py-2 text-left font-normal group-hover:bg-paper">
+            <th scope="row" className="sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] px-3 py-2 text-left font-normal group-hover:bg-[#f9f9f9]">
               <span className="flex max-w-[150px] items-center sm:max-w-[196px] gap-2">
                 <ShopIcon shop={s} />
-                <Link href={`/shops/${s.id}`} className="truncate font-medium text-ink hover:underline">
+                <Link href={`/shops/${s.id}`} className="truncate font-semibold text-ink hover:text-cyan">
                   {s.name}
                 </Link>
                 {s.url && (

@@ -19,7 +19,7 @@ export function eventAnchor(e: Pick<CalendarEvent, "key" | "start">): string {
 
 /**
  * The next `span` days as one strip: per event, the prep window (design start → event) as a light bar, the event
- * itself in ink, a ▲ at "lên sản phẩm trước" and a red tick at the order-by deadline. Click a row → its card below.
+ * itself in solid accent, a ▲ at "lên sản phẩm trước" and a red tick at the order-by deadline. Click a row → its card below.
  */
 export default function HorizonStrip({
   events,
@@ -42,28 +42,28 @@ export default function HorizonStrip({
   const weeks = Array.from({ length: Math.floor(span / 7) + 1 }, (_, i) => t0 + i * 7);
 
   return (
-    <section aria-label={`${span} ngày tới`} className="mb-8 rounded-md border border-rule bg-sheet p-4 shadow-card">
+    <section aria-label={`${span} ngày tới`} className="mb-8 rounded-lg border border-rule bg-sheet p-4 shadow-card">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="eyebrow text-ink">{span === 91 ? "Quý tới (91 ngày)" : `${span} ngày tới`}</h2>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-ink-2">
+        <h2 className="text-sm font-semibold text-ink">{span === 91 ? "Quý tới (91 ngày)" : `${span} ngày tới`}</h2>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-5 rounded-sm bg-cyan/25" aria-hidden="true" /> chuẩn bị (thiết kế → sự kiện)
+            <span className="inline-block h-2 w-5 rounded-full bg-cyan/20" aria-hidden="true" /> chuẩn bị (thiết kế → sự kiện)
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-2 w-5 rounded-sm bg-ink" aria-hidden="true" /> sự kiện
+            <span className="inline-block h-2 w-5 rounded-full bg-cyan" aria-hidden="true" /> sự kiện
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="text-cyan" aria-hidden="true">▲</span> lên sản phẩm trước
+            <span className="text-ink" aria-hidden="true">▲</span> lên sản phẩm trước
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-3 w-0.5 bg-stop" aria-hidden="true" /> hạn chót đặt hàng
+            <span className="inline-block h-3 w-0.5 rounded-full bg-stop" aria-hidden="true" /> hạn chót đặt hàng
           </span>
         </p>
       </div>
 
       <div className="overflow-x-auto">
         <div className="min-w-[640px]">
-          <div className="relative mb-1 h-4 font-mono text-[10px] text-ink-2" style={{ marginLeft: LABEL_W }}>
+          <div className="relative mb-1 h-4 font-mono text-[11px] text-ink-2" style={{ marginLeft: LABEL_W }}>
             {weeks.map((w, i) => (
               <span key={w} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: pct(w) }}>
                 {i === 0 ? "hôm nay" : dm(w)}
@@ -87,11 +87,11 @@ export default function HorizonStrip({
                         onPick(eventAnchor(e));
                       })
                     }
-                    className="group flex items-center rounded-sm hover:bg-paper"
+                    className="group flex items-center rounded-md py-0.5 hover:bg-paper"
                     title={`${e.name}: ${e.phase_label}`}
                   >
                     <span
-                      className="truncate pr-3 text-right text-xs text-ink group-hover:underline"
+                      className="truncate pr-3 text-right text-xs text-ink group-hover:text-cyan"
                       style={{ width: LABEL_W, flex: "none" }}
                     >
                       {e.name}
@@ -102,19 +102,19 @@ export default function HorizonStrip({
                       ))}
                       {prepFrom < start && (
                         <span
-                          className="absolute top-1.5 h-2 rounded-sm bg-cyan/25"
+                          className="absolute top-1.5 h-2 rounded-full bg-cyan/20"
                           style={{ left: pct(prepFrom), width: `calc(${pct(start)} - ${pct(prepFrom)})` }}
                         />
                       )}
                       {start <= t1 && (
                         <span
-                          className="absolute top-1 h-3 min-w-1 rounded-sm bg-ink"
+                          className="absolute top-1 h-3 min-w-1 rounded-full bg-cyan"
                           style={{ left: pct(start), width: `calc(${pct(end)} - ${pct(start)})` }}
                         />
                       )}
                       {toDay(e.launch_by) >= t0 && toDay(e.launch_by) <= t1 && (
                         <span
-                          className="absolute -translate-x-1/2 text-[10px] leading-5 text-cyan"
+                          className="absolute -translate-x-1/2 text-[10px] leading-5 text-ink"
                           style={{ left: pct(toDay(e.launch_by)) }}
                           aria-hidden="true"
                         >

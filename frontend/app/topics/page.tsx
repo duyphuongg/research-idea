@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import IpBadge from "@/components/IpBadge";
 import Sparkline from "@/components/Sparkline";
 import { TAG_CHIP } from "@/components/SignalCard";
-import { Button, Checkbox, Delta, EmptyState, Meter, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, Checkbox, Delta, EmptyState, Meter, MetricGrid, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { ApiError, api, type Topic, type TopicPage } from "@/lib/api";
 import { formatDay, formatNumber } from "@/lib/format";
 
@@ -97,7 +97,7 @@ function TopicsView() {
         description="Mẫu Etsy cùng chủ đề được gom thành ngách. Ngách được lưu nhanh ở nhiều shop cùng lúc là lúc nên làm mẫu, trước khi đông người bán."
       />
 
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="mb-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <Tabs<Scope>
           label="Phạm vi"
           value={scope}
@@ -108,22 +108,20 @@ function TopicsView() {
           ]}
           className="min-w-0 flex-1"
         />
-        <div className="flex flex-wrap items-end gap-4 max-sm:w-full max-sm:[&>*]:flex-1">
-          <Select label="Xếp theo" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-            <option value="score">Được lưu nhanh nhất</option>
-            <option value="growth">Tăng nhiều nhất so với tuần trước</option>
-          </Select>
-          <Checkbox
-            className="h-9"
-            label="Ẩn ngách có nhãn 🔴 thương hiệu"
-            checked={hideIp}
-            onChange={(e) => setHideIp(e.target.checked)}
-          />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Checkbox label="Ẩn ngách có nhãn 🔴 thương hiệu" checked={hideIp} onChange={(e) => setHideIp(e.target.checked)} />
+          <label className="flex items-center gap-2 text-xs text-ink-2">
+            Sắp xếp
+            <Select aria-label="Sắp xếp" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+              <option value="score">Được lưu nhanh nhất</option>
+              <option value="growth">Tăng nhiều nhất so với tuần trước</option>
+            </Select>
+          </label>
         </div>
       </div>
 
-      <details className="group mb-6 text-xs leading-5 text-ink-2">
-        <summary className="cursor-pointer list-none font-medium text-ink marker:hidden [&::-webkit-details-marker]:hidden">
+      <details className="group mb-5 text-xs leading-5 text-ink-2">
+        <summary className="cursor-pointer list-none text-ink-2 marker:hidden hover:text-ink [&::-webkit-details-marker]:hidden">
           <span className="mr-1 inline-block transition-transform group-open:rotate-90" aria-hidden="true">
             ›
           </span>
@@ -153,7 +151,16 @@ function TopicsView() {
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
-      {!result && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {!result && (
+        <div role="status" aria-label="Đang tải">
+          <div className="mb-6 grid gap-4 md:grid-cols-3">
+            {Array.from({ length: 3 }, (_, i) => (
+              <div key={i} className="h-80 animate-pulse rounded-lg bg-rule/40" />
+            ))}
+          </div>
+          <div className="h-64 animate-pulse rounded-lg bg-rule/40" />
+        </div>
+      )}
       {data && visible.length === 0 && (
         <EmptyState
           title={!data.date ? "Chưa có ngách nào" : scope === "new" ? "Tuần này chưa có ngách mới" : "Không còn ngách sau khi lọc"}
@@ -183,13 +190,13 @@ function TopicsView() {
       )}
 
       {rest.length > 0 && (
-        <section aria-label="Các ngách tiếp theo" className="overflow-hidden rounded-md border border-rule bg-sheet shadow-card">
-          <div className="hidden grid-cols-[2.5rem_minmax(0,1fr)_9rem_6.5rem_7.5rem_12rem] items-center gap-4 border-b border-rule px-4 py-2 text-ink-2 lg:grid">
-            <span className="eyebrow">#</span>
-            <span className="eyebrow">Ngách</span>
-            <span className="eyebrow flex items-center gap-1">Tốc độ lưu <Hint term="toc_do" /></span>
-            <span className="eyebrow text-right">Lưu 7 ngày</span>
-            <span className="eyebrow text-right">Số mẫu · shop</span>
+        <section aria-label="Các ngách tiếp theo" className="overflow-hidden rounded-lg border border-rule bg-sheet shadow-card">
+          <div className="hidden grid-cols-[2.5rem_minmax(0,1fr)_9rem_6.5rem_7.5rem_12rem] items-center gap-4 border-b border-rule bg-paper/60 px-4 py-2.5 text-xs font-medium text-ink-2 lg:grid">
+            <span>#</span>
+            <span>Ngách</span>
+            <span className="flex items-center gap-1">Tốc độ lưu <Hint term="toc_do" /></span>
+            <span className="text-right">Lưu 7 ngày</span>
+            <span className="text-right">Số mẫu · shop</span>
             <span className="sr-only">Thao tác</span>
           </div>
           <ol className="divide-y divide-rule">
@@ -216,7 +223,7 @@ function Badges({ topic: t }: { topic: Topic }) {
   return (
     <>
       {t.new && (
-        <span className="inline-flex rounded-full bg-cyan px-2 text-[11px] font-semibold leading-[18px] text-white">Mới</span>
+        <span className="inline-flex rounded-md bg-cyan px-1.5 text-[11px] font-semibold leading-[18px] text-white">Mới</span>
       )}
       <IpBadge level={t.ip_level} />
     </>
@@ -241,7 +248,7 @@ function ResearchLink({ topic }: { topic: Topic }) {
   return (
     <Link
       href={`/niche?keyword=${encodeURIComponent(topic.key)}`}
-      className="whitespace-nowrap text-xs font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
+      className="whitespace-nowrap text-xs font-medium text-cyan hover:underline"
     >
       Phân tích ngách →
     </Link>
@@ -253,34 +260,37 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
   return (
     <article
       id={anchor(t.key)}
-      className={`flex min-w-0 flex-col overflow-hidden rounded-md border bg-sheet shadow-card ${
-        focused ? "border-ink ring-2 ring-ink/15" : "border-rule"
+      className={`flex min-w-0 flex-col overflow-hidden rounded-lg border bg-sheet shadow-card transition-shadow hover:shadow-md ${
+        focused ? "border-cyan ring-2 ring-cyan/15" : "border-rule"
       }`}
     >
       <ContactStrip products={t.products.filter((p) => p.image_url).slice(0, 4)} />
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="flex items-start gap-3">
-          <span className="font-wider font-display text-3xl font-black leading-none text-rule" aria-label={`Hạng ${place}`}>
-            {place}
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badges topic={t} />
-            </div>
-            <h2 className="font-wide mt-1 font-display text-xl font-extrabold leading-6 text-ink">
-              <Link href={`/topics/${encodeURIComponent(t.key)}`} className="hover:underline">
-                {t.key}
-              </Link>
-            </h2>
-            {t.aliases.length > 0 && (
-              <p className="mt-0.5 truncate text-xs text-ink-2">cùng nhóm: {t.aliases.slice(0, 3).join(", ")}</p>
-            )}
+      <div className="flex flex-1 flex-col gap-3 px-3 pb-3 pt-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span
+              className="inline-flex rounded-md bg-ink/80 px-1.5 font-mono text-[11px] font-semibold leading-[18px] text-white"
+              aria-label={`Hạng ${place}`}
+            >
+              #{place}
+            </span>
+            <Badges topic={t} />
           </div>
+          <h2 className="mt-1.5 truncate text-base font-semibold leading-6 text-ink">
+            <Link href={`/topics/${encodeURIComponent(t.key)}`} className="hover:text-cyan">
+              {t.key}
+            </Link>
+          </h2>
+          <p className="truncate text-xs text-ink-2">
+            {t.aliases.length > 0 ? <>cùng nhóm: {t.aliases.slice(0, 3).join(", ")}</> : "\u00a0"}
+          </p>
         </div>
 
-        <div className="flex items-end justify-between gap-3 border-t border-rule pt-3">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <p className="eyebrow flex items-center gap-1 text-ink-2">Tốc độ lưu <Hint term="toc_do" /></p>
+            <p className="flex items-center gap-1 text-[11px] text-ink-2">
+              Tốc độ lưu <Hint term="toc_do" />
+            </p>
             <Meter value={meterValue(t.score)} label={`${t.score.toFixed(1)}×`} className="mt-1" />
           </div>
           {t.series.length >= 2 && (
@@ -289,30 +299,18 @@ function LeadCard({ topic: t, place, focused, watched, onWatch }: ItemProps) {
             </span>
           )}
         </div>
+      </div>
 
-        <dl className="grid grid-cols-3 gap-2 font-mono text-[13px]">
-          <div>
-            <dt className="eyebrow text-[10px] text-ink-2">Lưu 7 ngày</dt>
-            <dd className="font-medium text-ink">+{formatNumber(Math.round(t.gain_7d))}</dd>
-          </div>
-          <div>
-            <dt className="eyebrow text-[10px] text-ink-2">So tuần trước</dt>
-            <dd>
-              <Delta value={t.growth} />
-            </dd>
-          </div>
-          <div>
-            <dt className="eyebrow text-[10px] text-ink-2">Mẫu · shop</dt>
-            <dd className="text-ink">
-              {t.listings} · {t.shops}
-            </dd>
-          </div>
-        </dl>
-
-        <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-          <ResearchLink topic={t} />
-          <WatchButton topic={t} watched={watched} onWatch={onWatch} />
-        </div>
+      <MetricGrid
+        cells={[
+          { label: "Lưu 7 ngày", value: `+${formatNumber(Math.round(t.gain_7d))}` },
+          { label: "So tuần trước", value: <Delta value={t.growth} /> },
+          { label: "Mẫu · shop", value: `${t.listings} · ${t.shops}` },
+        ]}
+      />
+      <div className="flex items-center justify-between gap-2 border-t border-rule px-3 py-2">
+        <ResearchLink topic={t} />
+        <WatchButton topic={t} watched={watched} onWatch={onWatch} />
       </div>
     </article>
   );
@@ -324,7 +322,7 @@ const STRIP_COLS = ["", "grid-cols-1", "grid-cols-2", "grid-cols-3", "grid-cols-
 function ContactStrip({ products }: { products: Topic["products"] }) {
   if (products.length === 0) return null;
   return (
-    <div className={`grid ${STRIP_COLS[products.length]} gap-px border-b border-rule bg-rule`}>
+    <div className={`grid ${STRIP_COLS[products.length]} gap-px bg-rule`}>
       {products.map((p) => (
         <a
           key={p.id}
@@ -353,10 +351,10 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
     <li
       id={anchor(t.key)}
       className={`grid grid-cols-[1.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 lg:gap-x-4 lg:grid-cols-[2.5rem_minmax(0,1fr)_9rem_6.5rem_7.5rem_12rem] ${
-        focused ? "bg-cyan/5" : "hover:bg-paper/60"
+        focused ? "bg-cyan/5" : "hover:bg-paper/50"
       }`}
     >
-      <span className="font-mono text-sm text-ink-2">{place}</span>
+      <span className="font-mono text-sm tabular-nums text-ink-2">{place}</span>
 
       <div className="flex min-w-0 items-center gap-3">
         <div className="flex shrink-0 -space-x-2">
@@ -375,7 +373,7 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
-            <Link href={`/topics/${encodeURIComponent(t.key)}`} className="truncate font-medium text-ink hover:underline">
+            <Link href={`/topics/${encodeURIComponent(t.key)}`} className="truncate text-sm font-semibold text-ink hover:text-cyan">
               {t.key}
             </Link>
             <Badges topic={t} />
@@ -416,7 +414,7 @@ function TopicRow({ topic: t, place, focused, watched, onWatch }: ItemProps) {
         <span className="hidden lg:inline">
           <Link
             href={`/niche?keyword=${encodeURIComponent(t.key)}`}
-            className="mr-2 text-xs font-medium text-ink underline decoration-rule underline-offset-4 hover:decoration-ink"
+            className="mr-2 text-xs font-medium text-cyan hover:underline"
             aria-label={`Phân tích ngách ${t.key}`}
           >
             Phân tích

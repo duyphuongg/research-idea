@@ -5,10 +5,43 @@ import Link from "next/link";
 import { ApiError, api, type AppSettings, type ScanRun, type Seed } from "@/lib/api";
 import { Button, Card, Checkbox, InkDot, Notice, PageHeader, Section, Select, StatusBadge } from "@/components/ui";
 import { sourceInk, sourceLabel } from "@/lib/sources";
-import { parseUtc, timeAgo } from "@/lib/format";
+import { formatInt, parseUtc, timeAgo } from "@/lib/format";
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
+}
+
+// P5 table pieces: header row on paper, 12px medium gray labels; 14px rows with a light hover.
+const TH = "px-3 py-2 text-xs font-medium text-ink-2";
+const TD = "px-3 py-2.5";
+const ROW = "hover:bg-paper/50";
+
+/** "Configured" pill: green tint when the API key is set, gray otherwise. */
+function ConfiguredPill({ configured }: { configured: boolean }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium leading-4 ${
+        configured ? "border-go/40 bg-go/10 text-ink" : "border-rule bg-paper text-ink-2"
+      }`}
+      title={configured ? undefined : "Thêm API key vào backend/.env"}
+    >
+      <span aria-hidden="true" className={`size-1.5 rounded-full ${configured ? "bg-go" : "bg-ink-2/60"}`} />
+      {configured ? "Đã cấu hình" : "Chưa cấu hình"}
+    </span>
+  );
+}
+
+/** Last run of a source from the loaded scan history: badge + age, or — when it is not in the list. */
+function LastRun({ run }: { run: ScanRun | undefined }) {
+  if (!run) return <span className="text-ink-2">—</span>;
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <StatusBadge kind="scan" status={run.status} />
+      <span className="text-xs text-ink-2" title={parseUtc(run.started_at).toLocaleString()}>
+        {timeAgo(run.started_at)}
+      </span>
+    </span>
+  );
 }
 
 export default function SettingsPage() {
@@ -62,137 +95,193 @@ export default function SettingsPage() {
     }
   }
 
+  // Scans come newest first, so the first match is the source's latest run.
+  const lastRun = (source: string) => scans.find((s) => s.source === source);
+  const latest = scans[0];
+
   return (
     <div>
-      <PageHeader title="Cài đặt" description="Watchlist, nguồn dữ liệu và lịch quét." />
+      <PageHeader
+        title="Cài đặt"
+        description="Nguồn dữ liệu, lịch quét và từ khoá trong Watchlist."
+        meta={latest && <>Lần quét gần nhất {timeAgo(latest.started_at)}</>}
+      />
       {message && <Notice className="mb-5">{message}</Notice>}
 
-      <div className="space-y-6">
-        <Card className="p-5">
-          <Section title="Từ khoá trong Watchlist">
-            <p className="text-sm text-ink-2">
-              Thêm/bỏ từ khoá ở trang{" "}
-              <Link href="/watchlist" className="font-medium text-ink underline underline-offset-2">
-                Watchlist
-              </Link>
-              .
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {seeds.length === 0 && <p className="text-sm text-ink-2">Chưa có từ khoá nào.</p>}
-              {seeds.map((s) => (
-                <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-rule bg-paper py-0.5 pl-3 pr-1 text-sm text-ink">
-                  <Link href={`/trends/${s.keyword_id}`} className="hover:underline">
-                    {s.keyword}
-                  </Link>
-                  <button
-                    onClick={() => removeSeed(s.id)}
-                    className="inline-flex size-5 items-center justify-center rounded-full text-ink-2 hover:bg-stop/10 hover:text-stop"
-                    aria-label={`Xóa ${s.keyword}`}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          </Section>
-        </Card>
-
-        <Card className="p-5">
-          <Section title="Nguồn dữ liệu">
-            <ul className="divide-y divide-rule rounded-md border border-rule">
-              {settings?.connectors.map((c) => (
-                <li key={c.name} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 text-sm">
-                  <span className="inline-flex w-32 items-center gap-2 font-medium text-ink">
-                    <InkDot ink={sourceInk(c.name)} size={8} />
-                    {sourceLabel(c.name)}
-                  </span>
-                  <span className={`min-w-0 flex-1 basis-48 text-xs ${c.configured ? "text-ink" : "text-ink-2"}`}>
-                    <span aria-hidden="true" className={`mr-1.5 inline-block size-1.5 rounded-full align-middle ${c.configured ? "bg-go" : "bg-ink-2/40"}`} />
-                    {c.configured ? "Đã cấu hình API key" : "Chưa cấu hình (thêm vào backend/.env)"}
-                  </span>
-                  <Checkbox
-                    label="Bật"
-                    checked={c.enabled}
-                    onChange={(e) => saveSettings({ connectors_enabled: { [c.name]: e.target.checked } })}
-                  />
-                </li>
-              ))}
-            </ul>
-            {settings && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center gap-3 text-sm text-ink">
-                  <Select
-                    label="Giờ quét hằng ngày (UTC)"
-                    className="w-28"
-                    value={settings.scan_hour_utc}
-                    onChange={(e) => saveSettings({ scan_hour_utc: Number(e.target.value) })}
-                  >
-                    {Array.from({ length: 24 }, (_, h) => (
-                      <option key={h} value={h}>
-                        {String(h).padStart(2, "0")}:00
-                      </option>
-                    ))}
-                  </Select>
-                  <span className="self-end pb-2 font-mono text-xs text-ink-2">
-                    = {String((settings.scan_hour_utc + 7) % 24).padStart(2, "0")}:00 giờ Việt Nam
-                  </span>
-                </div>
-                <p className="max-w-2xl text-xs text-ink-2">
-                  Đang quét tự động lúc 8:00 và 20:00 mỗi ngày bằng lịch của máy (make install-daily); giờ này chỉ dùng khi bật scheduler của backend.
-                </p>
-              </div>
-            )}
-          </Section>
-        </Card>
-
-        <Card className="p-5">
-          <Section
-            title="Lịch sử quét"
-            aside={
-              <Button variant="primary" onClick={scanNow} disabled={anyRunning}>
-                {anyRunning ? "Đang quét…" : "Quét ngay"}
-              </Button>
-            }
-          >
-            <div className="overflow-x-auto rounded-md border border-rule">
-              <table className="w-full min-w-[34rem] text-left text-sm">
-                <thead className="bg-paper">
-                  <tr className="eyebrow text-ink-2">
-                    <th className="px-3 py-2 font-medium">Nguồn</th>
-                    <th className="px-3 py-2 font-medium">Trạng thái</th>
-                    <th className="px-3 py-2 font-medium">Bắt đầu</th>
-                    <th className="px-3 py-2 text-right font-medium">Bản ghi</th>
-                    <th className="px-3 py-2 font-medium">Lỗi</th>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-6">
+          <Section title="Nguồn dữ liệu" aside={settings && <span>{settings.connectors.filter((c) => c.enabled).length}/{settings.connectors.length} nguồn đang bật</span>}>
+            <Card padded={false} className="overflow-hidden">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-paper/60">
+                  <tr className="border-b border-rule">
+                    <th className={TH}>Nguồn</th>
+                    <th className={`${TH} max-md:hidden`}>Cấu hình</th>
+                    <th className={`${TH} max-md:hidden`}>Lần quét gần nhất</th>
+                    <th className={`${TH} w-16 text-right`}>Bật</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-rule">
-                  {scans.length === 0 && (
+                  {!settings && (
                     <tr>
-                      <td colSpan={5} className="px-3 py-4 text-ink-2">
-                        Chưa có lần quét nào.
+                      <td colSpan={4} className={`${TD} text-ink-2`}>
+                        <span className="block h-4 w-40 animate-pulse rounded bg-rule/40" aria-label="Đang tải" />
                       </td>
                     </tr>
                   )}
-                  {scans.map((s) => (
-                    <tr key={s.id}>
-                      <td className="px-3 py-2 text-ink">{sourceLabel(s.source)}</td>
-                      <td className="px-3 py-2">
-                        <StatusBadge kind="scan" status={s.status} />
+                  {settings?.connectors.map((c) => (
+                    <tr key={c.name} className={ROW}>
+                      <td className={TD}>
+                        <span className="inline-flex items-center gap-2 font-semibold text-ink">
+                          <InkDot ink={sourceInk(c.name)} size={8} />
+                          {sourceLabel(c.name)}
+                        </span>
+                        <span className="mt-1.5 flex flex-wrap items-center gap-2 md:hidden">
+                          <ConfiguredPill configured={c.configured} />
+                          <LastRun run={lastRun(c.name)} />
+                        </span>
                       </td>
-                      <td className="px-3 py-2 text-ink-2" title={parseUtc(s.started_at).toLocaleString()}>
-                        {timeAgo(s.started_at)}
+                      <td className={`${TD} max-md:hidden`}>
+                        <ConfiguredPill configured={c.configured} />
                       </td>
-                      <td className="px-3 py-2 text-right font-mono text-ink">{s.records}</td>
-                      <td className="max-w-xs truncate px-3 py-2 text-xs text-stop" title={s.error ?? ""}>
-                        {s.error}
+                      <td className={`${TD} max-md:hidden`}>
+                        <LastRun run={lastRun(c.name)} />
+                      </td>
+                      <td className={`${TD} text-right`}>
+                        <Checkbox
+                          label={<span className="sr-only">Bật {sourceLabel(c.name)}</span>}
+                          className="justify-end"
+                          checked={c.enabled}
+                          onChange={(e) => saveSettings({ connectors_enabled: { [c.name]: e.target.checked } })}
+                        />
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
+            </Card>
+            <p className="text-xs text-ink-2">Nguồn chưa cấu hình cần API key trong backend/.env; bật mà chưa cấu hình thì lần quét bỏ qua nguồn đó.</p>
           </Section>
-        </Card>
+
+          <Section title="Lịch sử quét" aside={<span>20 lần gần nhất</span>}>
+            <Card padded={false} className="overflow-hidden">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-paper/60">
+                  <tr className="border-b border-rule">
+                    <th className={TH}>Nguồn</th>
+                    <th className={`${TH} max-md:text-right`}>Trạng thái</th>
+                    <th className={`${TH} max-md:hidden`}>Bắt đầu</th>
+                    <th className={`${TH} text-right max-md:hidden`}>Bản ghi</th>
+                    <th className={`${TH} max-md:hidden`}>Lỗi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-rule">
+                  {scans.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className={`${TD} text-ink-2`}>
+                        Chưa có lần quét nào.
+                      </td>
+                    </tr>
+                  )}
+                  {scans.map((s) => (
+                    <tr key={s.id} className={ROW}>
+                      <td className={TD}>
+                        <span className="font-semibold text-ink">{sourceLabel(s.source)}</span>
+                        <span className="block text-xs text-ink-2 md:hidden" title={parseUtc(s.started_at).toLocaleString()}>
+                          {timeAgo(s.started_at)} · <span className="font-mono">{formatInt(s.records)}</span> bản ghi
+                        </span>
+                        {s.error && (
+                          <span className="block max-w-[11rem] truncate text-xs text-stop md:hidden" title={s.error}>
+                            {s.error}
+                          </span>
+                        )}
+                      </td>
+                      <td className={`${TD} max-md:text-right`}>
+                        <StatusBadge kind="scan" status={s.status} />
+                      </td>
+                      <td className={`${TD} text-ink-2 max-md:hidden`} title={parseUtc(s.started_at).toLocaleString()}>
+                        {timeAgo(s.started_at)}
+                      </td>
+                      <td className={`${TD} text-right font-mono tabular-nums text-ink max-md:hidden`}>{formatInt(s.records)}</td>
+                      <td className={`${TD} max-w-xs truncate text-xs text-stop max-md:hidden`} title={s.error ?? ""}>
+                        {s.error ?? <span className="text-ink-2">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Card>
+          </Section>
+        </div>
+
+        <aside className="min-w-0 space-y-6 max-lg:order-first">
+          <Section title="Quét">
+            <Card className="space-y-4">
+              <div className="space-y-2">
+                <p className="text-sm text-ink">Quét mọi nguồn đang bật và đã cấu hình ngay bây giờ.</p>
+                <Button variant="primary" onClick={scanNow} disabled={anyRunning}>
+                  {anyRunning ? "Đang quét…" : "Quét ngay"}
+                </Button>
+              </div>
+              {settings && (
+                <div className="space-y-2 border-t border-rule pt-4">
+                  <label htmlFor="scan-hour" className="block text-xs font-medium text-ink-2">
+                    Giờ quét hằng ngày (UTC)
+                  </label>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Select
+                      id="scan-hour"
+                      className="w-28"
+                      value={settings.scan_hour_utc}
+                      onChange={(e) => saveSettings({ scan_hour_utc: Number(e.target.value) })}
+                    >
+                      {Array.from({ length: 24 }, (_, h) => (
+                        <option key={h} value={h}>
+                          {String(h).padStart(2, "0")}:00
+                        </option>
+                      ))}
+                    </Select>
+                    <span className="text-xs text-ink-2">
+                      = <span className="font-mono">{String((settings.scan_hour_utc + 7) % 24).padStart(2, "0")}:00</span> giờ Việt Nam
+                    </span>
+                  </div>
+                  <p className="text-xs leading-5 text-ink-2">
+                    Đang quét tự động lúc 8:00 và 20:00 mỗi ngày bằng lịch của máy (make install-daily); giờ này chỉ dùng khi bật scheduler của backend.
+                  </p>
+                </div>
+              )}
+            </Card>
+          </Section>
+
+          <Section title="Từ khoá trong Watchlist" aside={<span className="font-mono">{seeds.length}</span>}>
+            <Card className="space-y-3">
+              <div className="flex flex-wrap gap-1.5">
+                {seeds.length === 0 && <p className="text-sm text-ink-2">Chưa có từ khoá nào.</p>}
+                {seeds.map((s) => (
+                  <span key={s.id} className="inline-flex items-center gap-1 rounded-full border border-rule bg-sheet py-0.5 pl-2.5 pr-1 text-xs text-ink">
+                    <Link href={`/trends/${s.keyword_id}`} className="hover:text-cyan hover:underline">
+                      {s.keyword}
+                    </Link>
+                    <button
+                      onClick={() => removeSeed(s.id)}
+                      className="inline-flex size-5 items-center justify-center rounded-full text-ink-2 hover:bg-stop/10 hover:text-stop"
+                      aria-label={`Xóa ${s.keyword}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs text-ink-2">
+                Thêm/bỏ từ khoá ở trang{" "}
+                <Link href="/watchlist" className="font-medium text-cyan hover:underline">
+                  Watchlist
+                </Link>
+                .
+              </p>
+            </Card>
+          </Section>
+        </aside>
       </div>
     </div>
   );

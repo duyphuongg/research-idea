@@ -9,11 +9,15 @@ import Sparkline from "@/components/Sparkline";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
 import WorkMenu, { WorkChip } from "@/components/WorkMenu";
 import {
+  Button,
   ButtonLink,
   Card,
   Checkbox,
   Delta,
   EmptyState,
+  FilterChip,
+  FilterPanel,
+  FilterRow,
   Meter,
   Hint,
   Notice,
@@ -28,7 +32,7 @@ import { formatDay, formatInt, formatNumber, SOURCE_LABEL } from "@/lib/format";
 
 type SortTab = "score" | "opportunity";
 
-const TH = "eyebrow whitespace-nowrap px-4 py-2.5 text-left text-ink-2 max-md:px-2";
+const TH = "whitespace-nowrap px-4 py-2.5 text-left text-xs font-medium text-ink-2 max-md:px-2";
 const TD = "px-4 py-3 align-middle max-md:px-2";
 /** Columns that only fit on wider screens; on phones the row keeps rank, keyword, score and the menu. */
 const WIDE = "max-md:hidden";
@@ -87,22 +91,9 @@ function TrendRadarPage() {
       <SourceHealthBanner />
 
 
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-        <Tabs<SortTab>
-          label="Cách xếp hạng"
-          items={[
-            { value: "score", label: "Đang lên mạnh" },
-            { value: "opportunity", label: "Cơ hội tốt (ít đối thủ)" },
-          ]}
-          value={sort}
-          onChange={(v) => setQuery((q) => ({ ...q, sort: v === "score" ? undefined : v }))}
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <Select
-            aria-label="Nguồn dữ liệu"
-            value={query.source ?? ""}
-            onChange={(e) => setSource(e.target.value)}
-          >
+      <FilterPanel className="mb-4">
+        <FilterRow label="Nguồn">
+          <Select aria-label="Nguồn dữ liệu" value={query.source ?? ""} onChange={(e) => setSource(e.target.value)}>
             <option value="">Mọi nguồn</option>
             {Object.entries(SOURCE_LABEL).map(([value, label]) => (
               <option key={value} value={value}>
@@ -119,6 +110,8 @@ function TrendRadarPage() {
             <option value="seed">Từ khoá trong Watchlist</option>
             <option value="discovered">Từ khoá app tự tìm ra</option>
           </Select>
+        </FilterRow>
+        <FilterRow label="Hiển thị">
           <span className="inline-flex items-center gap-1.5">
             <Checkbox
               label="Chỉ từ khoá về áo"
@@ -135,8 +128,57 @@ function TrendRadarPage() {
             />
             <Hint term="gop_y" />
           </span>
-        </div>
+        </FilterRow>
+        {(query.source || query.origin) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+            {query.source && (
+              <FilterChip onRemove={() => setSource("")} label="Bỏ lọc nguồn">
+                Nguồn: <span className="font-medium">{SOURCE_LABEL[query.source] ?? query.source}</span>
+              </FilterChip>
+            )}
+            {query.origin && (
+              <FilterChip onRemove={() => setQuery((q) => ({ ...q, origin: undefined }))} label="Bỏ lọc loại từ khoá">
+                {query.origin === "seed" ? "Trong Watchlist" : "App tự tìm ra"}
+              </FilterChip>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="ml-auto text-cyan"
+              onClick={() => {
+                setQuery((q) => ({ ...q, origin: undefined }));
+                if (query.source) setSource("");
+              }}
+            >
+              Bỏ hết lọc
+            </Button>
+          </div>
+        )}
+      </FilterPanel>
+
+      <div className="mb-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <Tabs<SortTab>
+          label="Cách xếp hạng"
+          items={[
+            { value: "score", label: "Đang lên mạnh" },
+            { value: "opportunity", label: "Cơ hội tốt (ít đối thủ)" },
+          ]}
+          value={sort}
+          onChange={(v) => setQuery((q) => ({ ...q, sort: v === "score" ? undefined : v }))}
+          className="min-w-0 flex-1"
+        />
       </div>
+      <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
+        {result.data && (
+          <span>
+            <span className="font-mono text-ink">{formatNumber(items.length)}</span> từ khoá
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1">
+          {sort === "opportunity" ? "Cơ hội" : "Điểm"} trên thang 0–100
+          <Hint term={sort === "opportunity" ? "co_hoi" : "diem"} />
+        </span>
+      </p>
 
       {message && (
         <Notice tone="info" className="mb-4">
@@ -149,8 +191,14 @@ function TrendRadarPage() {
         </Notice>
       )}
       {loading && (
-        <Card className="mb-4 text-sm text-ink-2" role="status">
-          Đang tải…
+        <Card padded={false} className="mb-4 divide-y divide-rule" role="status" aria-label="Đang tải">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="flex items-center gap-4 px-4 py-3.5">
+              <div className="h-3 w-6 animate-pulse rounded bg-rule/40" />
+              <div className="h-3.5 flex-1 animate-pulse rounded bg-rule/40" />
+              <div className="h-3 w-20 animate-pulse rounded bg-rule/40" />
+            </div>
+          ))}
         </Card>
       )}
       {!loading && result.data && items.length === 0 && (
@@ -169,8 +217,8 @@ function TrendRadarPage() {
         <Card padded={false} className="relative overflow-x-auto">
           <table className="w-full text-sm md:min-w-[760px]">
             <thead>
-              <tr className="border-b border-rule">
-                <th className={`${TH} w-12 text-right max-md:px-2`}>Hạng</th>
+              <tr className="border-b border-rule bg-paper/60">
+                <th className={`${TH} w-12 text-right max-md:px-2`}>#</th>
                 <th className={TH}>Từ khoá</th>
                 <th className={TH}>
                   <span className="inline-flex items-center gap-1">
@@ -182,7 +230,7 @@ function TrendRadarPage() {
                     Đối thủ trên Etsy <Hint term="canh_tranh" />
                   </span>
                 </th>
-                <th className={`${TH} ${WIDE}`}>So với tuần trước</th>
+                <th className={`${TH} ${WIDE} text-right`}>So với tuần trước</th>
                 <th className={`${TH} ${WIDE}`}>30 ngày</th>
                 <th className={TH}>
                   <span className="sr-only">Thao tác</span>
@@ -193,7 +241,7 @@ function TrendRadarPage() {
               {items.map((item, index) => {
                 const main = sort === "opportunity" ? item.opportunity ?? null : item.score;
                 return (
-                  <tr key={item.keyword_id} className="border-b border-rule last:border-0 hover:bg-paper/60">
+                  <tr key={item.keyword_id} className="border-b border-rule last:border-0 hover:bg-paper/50">
                     <td className={`${TD} text-right font-mono text-xs text-ink-2 max-md:px-2`}>{index + 1}</td>
                     <td className={TD}>
                       <span className="flex flex-wrap items-center gap-1.5">
@@ -221,6 +269,17 @@ function TrendRadarPage() {
                           {item.variants.length > 3 && <> và {item.variants.length - 3} từ khác</>}
                         </span>
                       )}
+                      <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2 md:hidden">
+                        <span>
+                          Đối thủ{" "}
+                          <span className="font-mono text-ink">
+                            {item.listing_count !== undefined && item.listing_count !== null ? formatNumber(item.listing_count) : "—"}
+                          </span>
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          Tuần trước <Delta value={item.growth} />
+                        </span>
+                      </span>
                     </td>
                     <td className={TD}>
                       {main === null ? (
@@ -244,7 +303,7 @@ function TrendRadarPage() {
                         <span className="font-mono text-xs text-ink-2">—</span>
                       )}
                     </td>
-                    <td className={`${TD} ${WIDE} text-sm`}>
+                    <td className={`${TD} ${WIDE} text-right text-sm tabular-nums`}>
                       <Delta value={item.growth} />
                     </td>
                     <td className={`${TD} ${WIDE}`}>

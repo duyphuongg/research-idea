@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { type ReactNode, useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductCard from "@/components/ProductCard";
-import { Button, Card, Delta, EmptyState, Meter, InkDot, Notice, PageHeader, Section } from "@/components/ui";
+import { Button, ButtonLink, Card, Delta, EmptyState, Meter, InkDot, Notice, PageHeader, Section, StatTile } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { METRIC_LABEL, formatNumber } from "@/lib/format";
@@ -16,18 +16,18 @@ function pct(value: number | null): string {
 }
 
 /** Hex values of the process inks (app/globals.css @theme) — Recharts needs raw colours. */
-const INK_HEX: Record<Ink, string> = { cyan: "#0096B7", magenta: "#C8246E", yellow: "#E3A600", ink: "#15171E" };
-const RULE_HEX = "#D5DAE1";
-const INK2_HEX = "#5B6170";
+const INK_HEX: Record<Ink, string> = { cyan: "#2563eb", magenta: "#db2777", yellow: "#d97706", ink: "#1f2328" };
+const RULE_HEX = "#e5e7eb";
+const INK2_HEX = "#6b7280";
 const AXIS_TICK = { fontSize: 10, fill: INK2_HEX, fontFamily: "var(--font-plex-mono), ui-monospace, monospace" };
 
-function StatBlock({ label, value, meter }: { label: string; value: ReactNode; meter?: ReactNode }) {
+/** Stat tile value with a thin meter under it (0..1). */
+function MeterValue({ text, value }: { text: ReactNode; value: number | null | undefined }) {
   return (
-    <div className="flex flex-col gap-2 bg-sheet p-4">
-      <p className="eyebrow text-ink-2">{label}</p>
-      <p className="font-mono text-[32px] font-medium leading-none text-ink">{value}</p>
-      {meter && <div className="mt-auto">{meter}</div>}
-    </div>
+    <span className="flex flex-col gap-2">
+      <span>{text}</span>
+      {value !== null && value !== undefined && <Meter value={value} size="md" />}
+    </span>
   );
 }
 
@@ -53,15 +53,21 @@ export default function TrendDetailPage() {
 
   if (loaded.loading)
     return (
-      <Card className="text-sm text-ink-2" role="status">
-        Đang tải…
-      </Card>
+      <div className="space-y-5" role="status" aria-label="Đang tải">
+        <div className="h-12 w-64 animate-pulse rounded bg-rule/40" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div key={i} className="h-24 animate-pulse rounded-lg bg-rule/40" />
+          ))}
+        </div>
+        <div className="h-48 animate-pulse rounded-lg bg-rule/40" />
+      </div>
     );
   if (!loaded.data)
     return (
       <div className="space-y-4">
         <Link href="/trends" className="text-sm text-ink-2 hover:text-ink hover:underline">
-          ← Trend Radar
+          ← Từ khoá đang lên
         </Link>
         <Notice tone="error" title="Không tải được từ khoá">
           {loaded.notFound ? "Không tìm thấy keyword." : loaded.error}
@@ -74,9 +80,6 @@ export default function TrendDetailPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/trends" className="mb-3 inline-block text-sm text-ink-2 hover:text-ink hover:underline">
-          ← Trend Radar
-        </Link>
         <PageHeader
           back={{ href: "/trends", label: "Từ khoá đang lên" }}
           title={detail.keyword}
@@ -92,44 +95,34 @@ export default function TrendDetailPage() {
             </span>
           }
           actions={
-            !detail.is_seed && (
-              <Button size="sm" variant="secondary" onClick={() => follow(detail.keyword)}>
-                + Theo dõi
-              </Button>
-            )
+            <>
+              <ButtonLink size="sm" variant="secondary" href={`/niche?keyword=${encodeURIComponent(detail.keyword)}`}>
+                Phân tích ngách
+              </ButtonLink>
+              {!detail.is_seed && (
+                <Button size="sm" variant="primary" onClick={() => follow(detail.keyword)}>
+                  + Theo dõi
+                </Button>
+              )}
+            </>
           }
         />
         {message && <Notice tone="info">{message}</Notice>}
       </div>
 
-      <section aria-label="Thông số" className="overflow-hidden rounded-md border border-rule shadow-card">
-        <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-3 lg:grid-cols-5">
-          <StatBlock
-            label="Điểm"
-            value={trend ? Math.round(trend.score) : "—"}
-            meter={trend && <Meter value={trend.score / 100} size="sm" />}
-          />
-          <StatBlock
-            label="Nhu cầu"
-            value={pct(trend?.demand ?? null)}
-            meter={trend?.demand != null && <Meter value={trend.demand} size="sm" />}
-          />
-          <StatBlock
-            label="Đà tăng"
-            value={pct(trend?.momentum ?? null)}
-            meter={trend?.momentum != null && <Meter value={trend.momentum} size="sm" />}
-          />
-          <StatBlock
-            label="Cạnh tranh (tương đối)"
-            value={pct(trend?.competition ?? null)}
-            meter={trend?.competition != null && <Meter value={trend.competition} size="sm" />}
-          />
-          <StatBlock
-            label="Tăng trưởng"
-            value={<Delta value={trend?.growth ?? null} />}
-          />
-          <div className="bg-sheet lg:hidden" aria-hidden="true" />
-        </div>
+      <section aria-label="Thông số" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        <StatTile
+          label="Điểm"
+          value={<MeterValue text={trend ? Math.round(trend.score) : "—"} value={trend ? trend.score / 100 : null} />}
+          sub="Thang 0–100"
+        />
+        <StatTile label="Nhu cầu" value={<MeterValue text={pct(trend?.demand ?? null)} value={trend?.demand} />} />
+        <StatTile label="Đà tăng" value={<MeterValue text={pct(trend?.momentum ?? null)} value={trend?.momentum} />} />
+        <StatTile
+          label="Cạnh tranh (tương đối)"
+          value={<MeterValue text={pct(trend?.competition ?? null)} value={trend?.competition} />}
+        />
+        <StatTile label="Tăng trưởng" value={<Delta value={trend?.growth ?? null} />} sub="So với tuần trước" className="max-sm:col-span-2" />
       </section>
 
       <Section title="Tín hiệu 30 ngày (thị trường Mỹ)">
@@ -173,14 +166,14 @@ export default function TrendDetailPage() {
       </Section>
 
       <Section title="Từ khoá liên quan">
-        {detail.related.length === 0 && <p className="text-sm text-ink-2">Chưa có.</p>}
+        {detail.related.length === 0 && <p className="text-sm text-ink-2">—</p>}
         <div className="flex flex-wrap gap-2">
           {detail.related.map((r) => (
             <Link
               key={`${r.relation}-${r.keyword_id}-${r.source}`}
               href={`/trends/${r.keyword_id}`}
               title={sourceLabel(r.source)}
-              className="inline-flex items-center gap-2 rounded-full border border-rule bg-sheet px-3 py-1 text-sm text-ink transition-colors hover:border-ink-2"
+              className="inline-flex items-center gap-2 rounded-md border border-rule bg-sheet px-2.5 py-1 text-sm text-ink transition-colors hover:border-cyan/40 hover:text-cyan"
             >
               <InkDot ink={sourceInk(r.source)} size={7} />
               {r.relation === "parent" ? "↑ " : ""}
@@ -203,7 +196,7 @@ export default function TrendDetailPage() {
             }
           />
         )}
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
           {products?.items.map((p) => <ProductCard key={p.id} product={p} />)}
         </div>
       </Section>

@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import ProductCard from "@/components/ProductCard";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
-import { Button, ButtonLink, Checkbox, EmptyState, Notice, PageHeader, Select } from "@/components/ui";
+import { Button, ButtonLink, Checkbox, EmptyState, FilterChip, FilterPanel, FilterRow, Notice, PageHeader, Select } from "@/components/ui";
+import { formatNumber } from "@/lib/format";
 import { api, type ProductQuery, type ProductSort, type ProductType, type Seed } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -67,93 +68,132 @@ function ProductsView() {
   const update = (patch: Partial<ProductQuery>) => setQuery((q) => ({ ...q, offset: 0, ...patch }));
   const offset = query.offset ?? 0;
   const total = result.data?.total ?? 0;
+  const keywordName =
+    query.keyword_id !== undefined ? (seeds.find((s) => s.keyword_id === query.keyword_id)?.keyword ?? `#${query.keyword_id}`) : null;
+  const filtered =
+    !!query.source || !!query.type || query.keyword_id !== undefined || query.max_age !== undefined || !!query.hide_licensed;
+  const clearFilters = () =>
+    update({ source: undefined, type: undefined, keyword_id: undefined, max_age: undefined, hide_licensed: undefined });
 
   return (
     <div>
       <SourceHealthBanner />
       <PageHeader
-        meta={result.data && <>{total} sản phẩm</>}
+        meta={result.data && <>{formatNumber(total)} sản phẩm</>}
         title="Bán chạy"
         description="Sản phẩm bán chạy theo từ khoá trên Etsy, xếp theo mức tăng gần đây."
       />
 
-      <div className="mb-3 grid grid-cols-2 items-end gap-3 rounded-md max-sm:[&_select]:w-full sm:flex sm:flex-wrap border border-rule bg-sheet p-3 shadow-card">
-        <Select label="Nguồn" value={query.source ?? ""} onChange={(e) => update({ source: e.target.value || undefined })}>
-          <option value="">Tất cả nguồn</option>
-          <option value="etsy">Etsy</option>
-        </Select>
-        <Select
-          label="Loại áo"
-          value={query.type ?? ""}
-          onChange={(e) => update({ type: (e.target.value || undefined) as ProductType | undefined })}
-        >
-          {TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="Từ khoá"
-          className="sm:max-w-[220px]"
-          value={query.keyword_id ?? ""}
-          onChange={(e) => update({ keyword_id: e.target.value ? Number(e.target.value) : undefined })}
-        >
-          <option value="">Mọi từ khoá</option>
-          {seeds.map((s) => (
-            <option key={s.id} value={s.keyword_id}>
-              {s.keyword}
-            </option>
-          ))}
-        </Select>
-        <Select
-          label="Tuổi mẫu"
-          value={query.max_age ?? ""}
-          onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
-        >
-          {AGES.map((a) => (
-            <option key={a.value} value={a.value}>
-              {a.label}
-            </option>
-          ))}
-        </Select>
-        <Select label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as ProductSort })}>
-          {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </Select>
-        <Checkbox
-          className="col-span-2 h-9 sm:ml-auto"
-          label="Ẩn sản phẩm có bản quyền"
-          checked={query.hide_licensed ?? false}
-          onChange={(e) => update({ hide_licensed: e.target.checked || undefined })}
-        />
+      <FilterPanel className="mb-4">
+        <FilterRow label="Sản phẩm">
+          <Select
+            aria-label="Từ khoá"
+            className="max-w-56 truncate"
+            value={query.keyword_id ?? ""}
+            onChange={(e) => update({ keyword_id: e.target.value ? Number(e.target.value) : undefined })}
+          >
+            <option value="">Mọi từ khoá</option>
+            {seeds.map((s) => (
+              <option key={s.id} value={s.keyword_id}>
+                {s.keyword}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Loại áo"
+            value={query.type ?? ""}
+            onChange={(e) => update({ type: (e.target.value || undefined) as ProductType | undefined })}
+          >
+            {TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </Select>
+          <Select aria-label="Nguồn" value={query.source ?? ""} onChange={(e) => update({ source: e.target.value || undefined })}>
+            <option value="">Tất cả nguồn</option>
+            <option value="etsy">Etsy</option>
+          </Select>
+          <Select
+            aria-label="Tuổi mẫu"
+            value={query.max_age ?? ""}
+            onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
+          >
+            {AGES.map((a) => (
+              <option key={a.value} value={a.value}>
+                {a.label}
+              </option>
+            ))}
+          </Select>
+        </FilterRow>
+        <FilterRow label="Lọc nhanh">
+          {PRESETS.map((preset) => {
+            const active = Object.entries(preset.patch).every(([k, v]) => query[k as keyof ProductQuery] === v);
+            return (
+              <button
+                key={preset.label}
+                type="button"
+                aria-pressed={active}
+                title={preset.hint}
+                onClick={() => update(active ? { max_age: undefined } : preset.patch)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  active ? "border-cyan bg-cyan/10 text-cyan" : "border-rule bg-sheet text-ink hover:border-cyan/40 hover:text-cyan"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </FilterRow>
+        <FilterRow label="Hiển thị">
+          <Checkbox
+            label="Ẩn sản phẩm có bản quyền"
+            checked={query.hide_licensed ?? false}
+            onChange={(e) => update({ hide_licensed: e.target.checked || undefined })}
+          />
+        </FilterRow>
+        {filtered && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+            {keywordName && (
+              <FilterChip onRemove={() => update({ keyword_id: undefined })} label="Bỏ lọc từ khoá">
+                Từ khoá: <span className="font-medium">{keywordName}</span>
+              </FilterChip>
+            )}
+            <Button size="sm" variant="ghost" className="ml-auto text-cyan" onClick={clearFilters}>
+              Bỏ hết lọc
+            </Button>
+          </div>
+        )}
+      </FilterPanel>
+
+      <div className="mb-2 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-ink-2">
+          {result.data ? (
+            <>
+              Hiển thị{" "}
+              <span className="font-mono text-ink">
+                {result.data.items.length ? `${offset + 1}–${offset + result.data.items.length}` : 0}
+              </span>{" "}
+              / <span className="font-mono text-ink">{formatNumber(total)}</span> sản phẩm
+            </>
+          ) : (
+            "\u00a0"
+          )}
+        </p>
+        <label className="flex shrink-0 items-center gap-2 text-xs text-ink-2">
+          Sắp xếp
+          <Select aria-label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as ProductSort })}>
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </label>
       </div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="eyebrow text-ink-2">Lọc nhanh</span>
-        {PRESETS.map((preset) => {
-          const active = Object.entries(preset.patch).every(([k, v]) => query[k as keyof ProductQuery] === v);
-          return (
-            <button
-              key={preset.label}
-              type="button"
-              aria-pressed={active}
-              title={preset.hint}
-              onClick={() => update(active ? { max_age: undefined } : preset.patch)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                active ? "border-ink bg-ink text-white" : "border-rule bg-sheet text-ink hover:border-ink-2"
-              }`}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mb-5 text-xs leading-5 text-ink-2">
-        Lượt xem / favorites / reviews và mức tăng 7 ngày là chỉ số ước tính (proxy), không phải doanh số thật. Chỉ
-        hiển thị shop ở Mỹ. 🔥 = top 10% tăng trưởng trong cùng nguồn và loại áo.
+      <p className="mb-4 text-xs leading-5 text-ink-2">
+        Lượt xem / lượt lưu / đánh giá và mức tăng 7 ngày là chỉ số ước tính (proxy), không phải doanh số thật. Chỉ
+        hiển thị shop ở Mỹ. 🔥 Hot = top 10% tăng trưởng trong cùng nguồn và loại áo.
       </p>
 
       {result.error && !loading && (
@@ -161,8 +201,25 @@ function ProductsView() {
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
-      {loading && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
-      {!loading && result.data && result.data.items.length === 0 && (
+      {loading && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5" aria-label="Đang tải" role="status">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="aspect-[4/6] animate-pulse rounded-lg bg-rule/50" />
+          ))}
+        </div>
+      )}
+      {!loading && result.data && result.data.items.length === 0 && filtered && (
+        <EmptyState
+          title="Không có sản phẩm khớp bộ lọc"
+          body="Thử nới bộ lọc hoặc bỏ hết lọc."
+          action={
+            <Button variant="secondary" size="sm" onClick={clearFilters}>
+              Bỏ hết lọc
+            </Button>
+          }
+        />
+      )}
+      {!loading && result.data && result.data.items.length === 0 && !filtered && (
         <EmptyState
           title="Chưa có sản phẩm"
           body={<>Thêm từ khoá trong <Link href="/settings" className="underline">Cài đặt</Link> rồi bấm &quot;Quét ngay&quot;.</>}

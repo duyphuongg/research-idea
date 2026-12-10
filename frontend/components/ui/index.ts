@@ -21,3 +21,6 @@ export { default as Hint } from "./Hint";
 export { default as Meter } from "./Meter";
 export { default as LogoMark } from "./LogoMark";
 export { default as FilterPanel, FilterRow } from "./FilterPanel";
+export { default as StatTile } from "./StatTile";
+export { default as MetricGrid, type MetricCell } from "./MetricGrid";
+export { FilterChip } from "./FilterPanel";

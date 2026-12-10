@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import IpBadge from "@/components/IpBadge";
-import { signalSpeed } from "@/components/SignalCard";
-import { Pace } from "@/components/ShopBits";
+import { CARD_CLASS, SignalPill, signalSpeed } from "@/components/SignalCard";
+import { Pace, ShopIcon } from "@/components/ShopBits";
 import WorkMenu, { WorkChip } from "@/components/WorkMenu";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
-import { Hint, Notice, PageHeader, Section, StatusBadge } from "@/components/ui";
+import { Card, Hint, Notice, PageHeader, Section, StatTile, StatusBadge } from "@/components/ui";
 import {
   ApiError,
   api,
@@ -127,16 +127,16 @@ export default function TodayPage() {
   return (
     <div>
       <PageHeader
-        title="Hôm nay"
+        title="Tổng quan"
         description="Những việc đáng làm nhất sau lần quét mới nhất. Bấm vào từng mục để xem đầy đủ."
         meta={calendar.data && <>Ngày {formatDay(calendar.data.today)}</>}
       />
       <SourceHealthBanner />
 
+      <Inbox unread={unread} work={work} competitors={competitors} />
       <Deadline event={event} />
-      <Inbox unread={unread.data?.unread} work={work.data} competitors={competitors.data} />
 
-      <div className="mt-8 space-y-10">
+      <div className="mt-8 space-y-8">
         <Section
           id="today-signals"
           title={
@@ -144,21 +144,17 @@ export default function TodayPage() {
               Mẫu áo Etsy đang được lưu nhanh <Hint term="luu" />
             </span>
           }
-          aside={<SeeAll href="/signals">Xem tất cả mẫu</SeeAll>}
+          aside={<SeeAll href="/signals" />}
         >
           <Signals load={signals} />
         </Section>
 
-        <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-          <Section
-            id="today-trends"
-            title="Từ khoá nên làm mẫu"
-            aside={<SeeAll href="/trends">Xem tất cả từ khoá</SeeAll>}
-          >
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Section id="today-trends" title="Từ khoá nên làm mẫu" aside={<SeeAll href="/trends" />}>
             <Trends load={trends} />
           </Section>
-          <div className="space-y-10">
-            <Section id="today-topics" title="Ngách mới nổi" aside={<SeeAll href="/topics">Xem tất cả</SeeAll>}>
+          <div className="space-y-8">
+            <Section id="today-topics" title="Ngách mới nổi" aside={<SeeAll href="/topics" />}>
               <Topics load={topics} />
             </Section>
             <Section
@@ -168,7 +164,7 @@ export default function TodayPage() {
                   Shop Etsy đang bán nhanh lên <Hint term="nhip" />
                 </span>
               }
-              aside={<SeeAll href="/shops">Xem tất cả shop</SeeAll>}
+              aside={<SeeAll href="/shops" />}
             >
               <Shops load={shops} />
             </Section>
@@ -179,10 +175,10 @@ export default function TodayPage() {
   );
 }
 
-function SeeAll({ href, children }: { href: string; children: ReactNode }) {
+function SeeAll({ href, children = "Xem tất cả" }: { href: string; children?: ReactNode }) {
   return (
-    <Link href={href} className="text-sm text-ink-2 underline-offset-2 hover:text-ink hover:underline">
-      {children}
+    <Link href={href} className="text-sm font-medium text-cyan hover:underline">
+      {children} →
     </Link>
   );
 }
@@ -191,17 +187,29 @@ function Failed({ error }: { error: string }) {
   return <Notice tone="error">Không tải được: {error}</Notice>;
 }
 
+/** Empty block: a quiet white panel with one line of text (and an optional link). */
+function Empty({ children }: { children: ReactNode }) {
+  return <div className="rounded-lg border border-dashed border-rule bg-sheet px-4 py-6 text-center text-sm text-ink-2">{children}</div>;
+}
+
+/** Skeleton rows inside a white card while a block loads. */
 function Loading({ rows = 3 }: { rows?: number }) {
   return (
-    <div className="space-y-2" aria-hidden="true">
+    <Card padded={false} className="divide-y divide-rule" aria-hidden="true">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-12 animate-pulse rounded-md bg-rule/50" />
+        <div key={i} className="flex items-center gap-3 px-4 py-3">
+          <div className="size-9 shrink-0 animate-pulse rounded-lg bg-rule/50" />
+          <div className="flex-1 space-y-1.5">
+            <div className="h-3.5 w-2/5 animate-pulse rounded bg-rule/50" />
+            <div className="h-3 w-4/5 animate-pulse rounded bg-rule/40" />
+          </div>
+        </div>
       ))}
-    </div>
+    </Card>
   );
 }
 
-/* ── Hero: the season deadline a POD seller works against ── */
+/* ── Season deadline a POD seller works against ── */
 
 function Deadline({ event }: { event: CalendarEvent | null }) {
   if (!event) return null;
@@ -209,37 +217,32 @@ function Deadline({ event }: { event: CalendarEvent | null }) {
   return (
     <Link
       href="/calendar"
-      className="group grid gap-x-8 gap-y-3 rounded-md border border-ink bg-sheet p-5 sm:grid-cols-[auto_minmax(0,1fr)] sm:p-6"
+      className="group mt-4 flex flex-col gap-4 rounded-lg border border-rule bg-sheet p-4 shadow-card transition-colors hover:border-cyan/40 sm:flex-row sm:items-center sm:gap-6 sm:p-5"
     >
-      <div className="flex items-baseline gap-2 sm:flex-col sm:items-start sm:gap-0">
+      <div className="flex shrink-0 items-baseline gap-2 sm:w-28 sm:flex-col sm:items-center sm:gap-0 sm:border-r sm:border-rule sm:pr-6">
         {live ? (
-          <span className="font-display font-wide text-[32px] font-extrabold leading-none text-ink">Đang diễn ra</span>
+          <span className="text-lg font-semibold leading-tight text-cyan">Đang diễn ra</span>
         ) : (
           <>
-            <span className="font-display font-wider text-[64px] font-extrabold leading-[0.9] tracking-tight text-ink sm:text-[88px]">
-              {event.days_until}
-            </span>
+            <span className="font-mono text-4xl font-semibold leading-none tracking-tight text-cyan">{event.days_until}</span>
             <span className="text-sm text-ink-2">ngày nữa</span>
           </>
         )}
       </div>
-      <div className="min-w-0 self-center">
+      <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-display font-wide text-[22px] font-extrabold leading-tight text-ink sm:text-[26px]">
-            {event.name}
-          </h2>
+          <p className="text-xs font-medium text-ink-2">Mùa vụ sắp tới</p>
           <StatusBadge kind="phase" status={event.phase} />
         </div>
-        <p className="mt-2 max-w-[68ch] text-[15px] leading-6 text-ink">{event.advice}</p>
-        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+        <h2 className="mt-0.5 text-lg font-semibold leading-snug text-ink">{event.name}</h2>
+        <p className="mt-1 max-w-[80ch] text-sm leading-6 text-ink-2">{event.advice}</p>
+        <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <DeadlineDate label="Đăng mẫu trước" iso={event.launch_by} />
           <DeadlineDate label="Chạy quảng cáo từ" iso={event.push_from} />
           {event.ship_by && <DeadlineDate label="Gửi hàng trước" iso={event.ship_by} />}
         </dl>
-        <span className="mt-3 inline-block text-sm text-ink-2 group-hover:text-ink group-hover:underline">
-          Xem lịch mùa vụ
-        </span>
       </div>
+      <span className="shrink-0 text-sm font-medium text-cyan group-hover:underline">Xem lịch mùa vụ →</span>
     </Link>
   );
 }
@@ -254,100 +257,123 @@ function DeadlineDate({ label, iso }: { label: string; iso: string }) {
   );
 }
 
-/* ── What is waiting for the user ── */
+/* ── What is waiting for the user: one row of stat tiles ── */
+
+function TileValue({ value, loading }: { value: ReactNode; loading: boolean }) {
+  if (loading) return <span className="inline-block h-7 w-12 animate-pulse rounded bg-rule/50 align-middle" aria-label="Đang tải" />;
+  return <>{value}</>;
+}
 
 function Inbox({
   unread,
   work,
   competitors,
 }: {
-  unread?: number;
-  work?: WorkItem[];
-  competitors?: Competitor[];
+  unread: Load<{ unread: number }>;
+  work: Load<WorkItem[]>;
+  competitors: Load<Competitor[]>;
 }) {
-  const designing = work?.filter((w) => w.status === "designing").length;
-  const ideas = work?.filter((w) => w.status === "idea").length;
-  const shopifyNew = competitors?.reduce((sum, c) => sum + c.new_count, 0);
-  const items: { href: string; text: string; strong: boolean }[] = [];
-  if (unread !== undefined)
-    items.push({ href: "/alerts", text: unread ? `${unread} tin mới chưa đọc` : "Không có tin mới", strong: unread > 0 });
-  if (designing !== undefined && ideas !== undefined)
-    items.push({
-      href: "/work",
-      text: designing || ideas ? `${designing} mẫu đang thiết kế, ${ideas} ý tưởng chờ làm` : "Chưa có việc nào",
-      strong: designing > 0,
-    });
-  if (competitors && competitors.length > 0 && shopifyNew !== undefined)
-    items.push({
-      href: "/competitors",
-      text: shopifyNew ? `${shopifyNew} mẫu mới ở shop Shopify đối thủ` : "Đối thủ Shopify chưa ra mẫu mới",
-      strong: shopifyNew > 0,
-    });
-  if (items.length === 0) return null;
+  const designing = work.data?.filter((w) => w.status === "designing").length;
+  const ideas = work.data?.filter((w) => w.status === "idea").length;
+  const hasCompetitors = !!competitors.data && competitors.data.length > 0;
+  const shopifyNew = hasCompetitors ? competitors.data!.reduce((sum, c) => sum + c.new_count, 0) : undefined;
+  const failed = "Không tải được";
+  const count = (n: number | undefined, l: Load<unknown>) => (
+    <TileValue loading={!l.data && !l.error} value={n !== undefined ? formatInt(n) : "—"} />
+  );
+
   return (
-    <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-      {items.map((i) => (
-        <li key={i.href}>
-          <Link
-            href={i.href}
-            className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 hover:border-ink ${
-              i.strong ? "border-ink-2 bg-sheet font-medium text-ink" : "border-rule text-ink-2"
-            }`}
-          >
-            {i.strong && <span aria-hidden="true" className="size-1.5 rounded-full bg-magenta" />}
-            {i.text}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatTile
+        href="/alerts"
+        label="Tin mới chưa đọc"
+        value={count(unread.data?.unread, unread)}
+        sub={unread.error ? failed : unread.data ? (unread.data.unread ? "Sau lần quét gần nhất" : "Đã đọc hết") : undefined}
+      />
+      <StatTile
+        href="/work"
+        label="Mẫu đang thiết kế"
+        value={count(designing, work)}
+        sub={work.error ? failed : work.data ? "Trong Việc của tôi" : undefined}
+      />
+      <StatTile
+        href="/work"
+        label="Ý tưởng chờ làm"
+        value={count(ideas, work)}
+        sub={work.error ? failed : work.data ? "Chưa bắt đầu thiết kế" : undefined}
+      />
+      <StatTile
+        href="/competitors"
+        label="Mẫu mới đối thủ Shopify"
+        value={count(shopifyNew, competitors)}
+        sub={
+          competitors.error
+            ? failed
+            : competitors.data
+              ? hasCompetitors
+                ? `Từ ${competitors.data.length} shop đang theo dõi`
+                : "Chưa theo dõi shop nào"
+              : undefined
+        }
+      />
+    </div>
   );
 }
 
 /* ── Fast-saved Etsy listings ── */
 
+const SIGNAL_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8";
+
 function Signals({ load }: { load: Load<SignalItem[]> }) {
   if (load.error) return <Failed error={load.error} />;
-  if (!load.data) return <Loading rows={2} />;
+  if (!load.data)
+    return (
+      <div className={SIGNAL_GRID} aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <div key={i} className={`aspect-[4/6] animate-pulse rounded-lg bg-rule/50 ${i >= 4 ? "hidden sm:block" : ""}`} />
+        ))}
+      </div>
+    );
   if (load.data.length === 0)
     return (
-      <p className="text-sm text-ink-2">
+      <Empty>
         Chưa có mẫu nào đang lên rõ. Mẫu mới phát hiện cần 1–2 lần quét để đo tốc độ.{" "}
-        <Link href="/signals?status=calibrating" className="underline">
+        <Link href="/signals?status=calibrating" className="font-medium text-cyan hover:underline">
           Xem mẫu đang đo
         </Link>
-      </p>
+      </Empty>
     );
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
+    <ul className={SIGNAL_GRID}>
       {load.data.map((s, i) => (
         <li key={s.product_id} className={`min-w-0 ${i >= 4 ? "hidden sm:block" : ""}`}>
-          <a
-            href={s.url}
-            target="_blank"
-            rel="noreferrer"
-            className="group block overflow-hidden rounded-md border border-rule bg-sheet hover:border-ink-2"
-          >
-            <div className="aspect-[4/5] overflow-hidden bg-paper">
+          <a href={s.url} target="_blank" rel="noreferrer" className={`${CARD_CLASS} h-full`}>
+            <div className="relative aspect-[4/5] overflow-hidden bg-paper">
               {s.image_url && (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={s.image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
               )}
+              <span className="absolute left-1.5 top-1.5 flex flex-col items-start gap-1">
+                <SignalPill status={s.status} />
+                {s.ip_level !== "green" && (
+                  <span className="inline-flex rounded-full bg-sheet">
+                    <IpBadge level={s.ip_level} />
+                  </span>
+                )}
+              </span>
             </div>
-            <div className="space-y-1 p-2">
-              <p className="font-mono text-[15px] font-semibold leading-5 text-ink">
-                +{formatNumber(signalSpeed(s))}
-                <span className="ml-1 text-xs font-normal text-ink-2">lưu/ngày</span>
+            <div className="flex flex-1 flex-col gap-1 px-2.5 pb-2.5 pt-2">
+              <p className="font-mono leading-none">
+                <span className="text-base font-semibold tracking-tight text-ink">+{formatNumber(signalSpeed(s))}</span>
+                <span className="ml-1 text-[11px] text-ink-2">lưu/ngày</span>
               </p>
-              <p className="line-clamp-2 text-xs leading-4 text-ink" title={s.title}>
+              <p className="line-clamp-2 text-xs leading-4 text-ink group-hover:text-cyan" title={s.title}>
                 {s.title}
               </p>
-              <p className="text-[11px] leading-4 text-ink-2">
-                {s.age_days !== null ? `Đăng ${s.age_days} ngày` : "—"} · {formatPrice(s.price, s.currency)}
+              <p className="mt-auto flex justify-between gap-2 text-[11px] leading-4 text-ink-2">
+                <span>{s.age_days !== null ? `${s.age_days} ngày` : "—"}</span>
+                <span className="font-mono">{formatPrice(s.price, s.currency)}</span>
               </p>
-              <span className="flex flex-wrap gap-1">
-                <StatusBadge kind="signal" status={s.status} />
-                <IpBadge level={s.ip_level} />
-              </span>
             </div>
           </a>
         </li>
@@ -363,7 +389,7 @@ function Trends({ load }: { load: Load<{ items: WithIp<TrendItem>[] }> }) {
   const [message, setMessage] = useState<string | null>(null);
   if (load.error) return <Failed error={load.error} />;
   if (!load.data) return <Loading rows={5} />;
-  if (load.data.items.length === 0) return <p className="text-sm text-ink-2">Chưa có dữ liệu từ khoá.</p>;
+  if (load.data.items.length === 0) return <Empty>Chưa có dữ liệu từ khoá.</Empty>;
 
   async function follow(keyword: string) {
     try {
@@ -381,38 +407,44 @@ function Trends({ load }: { load: Load<{ items: WithIp<TrendItem>[] }> }) {
           {message}
         </Notice>
       )}
-      <ol className="divide-y divide-rule rounded-md border border-rule bg-sheet">
-        {load.data.items.map((t) => (
-          <li key={t.keyword_id} className="flex items-start gap-3 px-4 py-3">
-            <span className="mt-0.5 w-10 shrink-0 text-right font-mono text-lg font-semibold leading-6 text-ink">
-              {t.opportunity !== null && t.opportunity !== undefined ? Math.round(t.opportunity) : Math.round(t.score)}
-            </span>
-            <div className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-2">
-                <Link href={`/trends/${t.keyword_id}`} className="font-semibold text-ink hover:underline">
-                  {t.keyword}
-                </Link>
-                <IpBadge level={t.ip?.level} hits={t.ip?.hits} />
-                <WorkChip kind="keyword" id={t.keyword_id} />
+      {/* No overflow-hidden here: the row menus open outside the card. */}
+      <Card padded={false}>
+        <ol className="divide-y divide-rule">
+          {load.data.items.map((t) => (
+            <li key={t.keyword_id} className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-paper/50">
+              <span
+                className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-cyan/10 font-mono text-sm font-semibold text-cyan"
+                title="Điểm cơ hội 0–100"
+              >
+                {t.opportunity !== null && t.opportunity !== undefined ? Math.round(t.opportunity) : Math.round(t.score)}
               </span>
-              <p className="text-sm leading-5 text-ink-2">{trendReason(t)}</p>
-            </div>
-            <WorkMenu
-              kind="keyword"
-              id={t.keyword_id}
-              title={t.keyword}
-              actions={[
-                { label: "Xem chi tiết", onSelect: () => router.push(`/trends/${t.keyword_id}`) },
-                {
-                  label: "Phân tích ngách",
-                  onSelect: () => router.push(`/niche?keyword=${encodeURIComponent(t.keyword)}`),
-                },
-                ...(t.is_seed ? [] : [{ label: "Thêm vào Watchlist", onSelect: () => void follow(t.keyword) }]),
-              ]}
-            />
-          </li>
-        ))}
-      </ol>
+              <div className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Link href={`/trends/${t.keyword_id}`} className="font-semibold text-ink hover:text-cyan hover:underline">
+                    {t.keyword}
+                  </Link>
+                  <IpBadge level={t.ip?.level} hits={t.ip?.hits} />
+                  <WorkChip kind="keyword" id={t.keyword_id} />
+                </span>
+                <p className="mt-0.5 text-[13px] leading-5 text-ink-2">{trendReason(t)}</p>
+              </div>
+              <WorkMenu
+                kind="keyword"
+                id={t.keyword_id}
+                title={t.keyword}
+                actions={[
+                  { label: "Xem chi tiết", onSelect: () => router.push(`/trends/${t.keyword_id}`) },
+                  {
+                    label: "Phân tích ngách",
+                    onSelect: () => router.push(`/niche?keyword=${encodeURIComponent(t.keyword)}`),
+                  },
+                  ...(t.is_seed ? [] : [{ label: "Thêm vào Watchlist", onSelect: () => void follow(t.keyword) }]),
+                ]}
+              />
+            </li>
+          ))}
+        </ol>
+      </Card>
       <p className="mt-2 flex items-center gap-1.5 text-xs text-ink-2">
         Số bên trái là điểm cơ hội 0–100 <Hint term="co_hoi" />
       </p>
@@ -426,44 +458,46 @@ function Topics({ load }: { load: Load<{ items: Topic[] }> }) {
   if (load.error) return <Failed error={load.error} />;
   if (!load.data) return <Loading rows={4} />;
   const items = load.data.items.slice(0, 4);
-  if (items.length === 0) return <p className="text-sm text-ink-2">Chưa có ngách nào nổi lên.</p>;
+  if (items.length === 0) return <Empty>Chưa có ngách nào nổi lên.</Empty>;
   return (
-    <ul className="space-y-3">
-      {items.map((t) => (
-        <li key={t.key}>
-          <Link
-            href={`/topics/${encodeURIComponent(t.key)}`}
-            className="flex items-center gap-3 rounded-md border border-rule bg-sheet p-2 hover:border-ink-2"
-          >
-            <span className="flex shrink-0 -space-x-3">
-              {t.products.slice(0, 3).map((p) =>
-                p.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    key={p.id}
-                    src={p.image_url}
-                    alt=""
-                    loading="lazy"
-                    className="size-11 rounded border-2 border-sheet object-cover"
-                  />
-                ) : null,
-              )}
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="flex items-center gap-2">
-                <span className="truncate font-semibold text-ink">{t.key}</span>
-                {t.new && <span className="rounded bg-yellow/20 px-1.5 text-[11px] font-medium text-ink">Mới</span>}
-                <IpBadge level={t.ip_level} />
+    <Card padded={false} className="overflow-hidden">
+      <ul className="divide-y divide-rule">
+        {items.map((t) => (
+          <li key={t.key}>
+            <Link
+              href={`/topics/${encodeURIComponent(t.key)}`}
+              className="group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-paper/50"
+            >
+              <span className="flex shrink-0 -space-x-3">
+                {t.products.slice(0, 3).map((p) =>
+                  p.image_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      key={p.id}
+                      src={p.image_url}
+                      alt=""
+                      loading="lazy"
+                      className="size-10 rounded-md border-2 border-sheet bg-paper object-cover"
+                    />
+                  ) : null,
+                )}
               </span>
-              <span className="block text-xs leading-4 text-ink-2">
-                +{formatInt(Math.round(t.gain_7d))} lượt lưu trong 7 ngày, {t.listings} mẫu của {t.shops} shop
-                {t.growth !== null && t.growth > 0 && <>, tăng {formatGrowth(t.growth)}</>}
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-2">
+                  <span className="truncate font-semibold text-ink group-hover:text-cyan">{t.key}</span>
+                  {t.new && <span className="rounded-md bg-cyan/10 px-1.5 text-[11px] font-medium leading-[18px] text-cyan">Mới</span>}
+                  <IpBadge level={t.ip_level} />
+                </span>
+                <span className="mt-0.5 block text-xs leading-4 text-ink-2">
+                  +{formatInt(Math.round(t.gain_7d))} lượt lưu trong 7 ngày, {t.listings} mẫu của {t.shops} shop
+                  {t.growth !== null && t.growth > 0 && <>, tăng {formatGrowth(t.growth)}</>}
+                </span>
               </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }
 
@@ -473,23 +507,26 @@ function Shops({ load }: { load: Load<{ items: Shop[] }> }) {
   if (load.error) return <Failed error={load.error} />;
   if (!load.data) return <Loading rows={4} />;
   const items = load.data.items.filter((s) => s.pace !== null && s.pace > 1);
-  if (items.length === 0) return <p className="text-sm text-ink-2">Tuần này chưa có shop nào bán nhanh lên rõ.</p>;
+  if (items.length === 0) return <Empty>Tuần này chưa có shop nào bán nhanh lên rõ.</Empty>;
   return (
-    <ul className="divide-y divide-rule rounded-md border border-rule bg-sheet">
-      {items.map((s) => (
-        <li key={s.id}>
-          <Link href={`/shops/${s.id}`} className="flex items-center gap-3 px-3 py-2.5 hover:bg-paper">
-            <span className="min-w-0 flex-1">
-              <span className="block truncate font-semibold text-ink">{s.name}</span>
-              <span className="block text-xs leading-4 text-ink-2">
-                {s.sales_7d ? `${formatInt(s.sales_7d.value)} đơn trong 7 ngày` : "—"}
-                {s.listings_7d && s.listings_7d.value > 0 && `, tung ${formatInt(s.listings_7d.value)} mẫu mới`}
+    <Card padded={false} className="overflow-hidden">
+      <ul className="divide-y divide-rule">
+        {items.map((s) => (
+          <li key={s.id}>
+            <Link href={`/shops/${s.id}`} className="group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-paper/50">
+              <ShopIcon shop={s} size={36} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-ink group-hover:text-cyan">{s.name}</span>
+                <span className="block text-xs leading-4 text-ink-2">
+                  {s.sales_7d ? `${formatInt(s.sales_7d.value)} đơn trong 7 ngày` : "—"}
+                  {s.listings_7d && s.listings_7d.value > 0 && `, tung ${formatInt(s.listings_7d.value)} mẫu mới`}
+                </span>
               </span>
-            </span>
-            <Pace pace={s.pace} className="text-sm" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <Pace pace={s.pace} className="text-sm" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
   );
 }

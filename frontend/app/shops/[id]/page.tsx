@@ -1,30 +1,20 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ProductCard from "@/components/ProductCard";
 import { Pace, SalesDelta, ShopIcon, WatchToggle, formatRating, formatSpl, formatUsdShort } from "@/components/ShopBits";
-import { Card, EmptyState, Notice, PageHeader, Section } from "@/components/ui";
+import { Card, EmptyState, Notice, PageHeader, Section, StatTile } from "@/components/ui";
 import { api, type ShopDetail } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt } from "@/lib/format";
 
-/** Hex values of the Press Room inks (app/globals.css @theme) — Recharts needs raw colours. */
-const INK_HEX = "#15171E";
-const RULE_HEX = "#D5DAE1";
-const INK2_HEX = "#5B6170";
-const AXIS_TICK = { fontSize: 10, fill: INK2_HEX, fontFamily: "var(--font-plex-mono), ui-monospace, monospace" };
-
-function StatBlock({ label, value }: { label: string; value: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-col gap-2 bg-sheet p-4">
-      <p className="eyebrow text-ink-2">{label}</p>
-      <p className="font-mono text-[26px] font-medium leading-none text-ink sm:text-[32px]">{value}</p>
-    </div>
-  );
-}
+/** Hex values of the design tokens (app/globals.css @theme) — Recharts needs raw colours. */
+const ACCENT_HEX = "#2563eb";
+const RULE_HEX = "#e5e7eb";
+const INK2_HEX = "#6b7280";
+const AXIS_TICK = { fontSize: 11, fill: INK2_HEX };
 
 export default function ShopDetailPage() {
   const params = useParams<{ id: string }>();
@@ -48,16 +38,20 @@ export default function ShopDetailPage() {
 
   if (loaded.loading)
     return (
-      <Card className="text-sm text-ink-2" role="status">
-        Đang tải…
-      </Card>
+      <div className="space-y-5" role="status" aria-label="Đang tải">
+        <div className="h-12 w-72 max-w-full animate-pulse rounded-lg bg-rule/40" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="h-[88px] animate-pulse rounded-lg bg-rule/40" />
+          ))}
+        </div>
+        <div className="h-56 animate-pulse rounded-lg bg-rule/40" />
+      </div>
     );
   if (!loaded.data)
     return (
       <div className="space-y-4">
-        <Link href="/shops" className="text-sm text-ink-2 hover:text-ink hover:underline">
-          ← Shop Explorer
-        </Link>
+        <PageHeader back={{ href: "/shops", label: "Shop Etsy" }} title="Shop Etsy" />
         <Notice tone="error" title="Không tải được shop">
           {loaded.notFound ? "Không tìm thấy shop." : loaded.error}
         </Notice>
@@ -69,9 +63,6 @@ export default function ShopDetailPage() {
   return (
     <div className="space-y-8">
       <div>
-        <Link href="/shops" className="mb-3 inline-block text-sm text-ink-2 hover:text-ink hover:underline">
-          ← Shop Explorer
-        </Link>
         <PageHeader
           back={{ href: "/shops", label: "Shop Etsy" }}
           meta={<>Thấy lần cuối {formatDay(shop.last_seen)}</>}
@@ -91,14 +82,11 @@ export default function ShopDetailPage() {
               </span>
               <span className="font-mono text-ink">{formatRating(shop.review_average, shop.review_count)}</span>
               {shop.url && (
-                <a
-                  href={shop.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-medium text-ink underline underline-offset-2"
-                >
-                  Etsy ↗
-                </a>
+                <>
+                      <a href={shop.url} target="_blank" rel="noopener noreferrer" className="font-medium text-cyan hover:underline">
+                    Mở trên Etsy ↗
+                  </a>
+                </>
               )}
             </span>
           }
@@ -111,24 +99,22 @@ export default function ShopDetailPage() {
         )}
       </div>
 
-      <section aria-label="Thông số" className="overflow-hidden rounded-md border border-rule shadow-card">
-        <div className="grid grid-cols-2 gap-px bg-rule sm:grid-cols-4">
-          <StatBlock label="Tổng đơn" value={formatInt(shop.sold_count)} />
-          <StatBlock label="+7 ngày" value={<SalesDelta delta={shop.sales_7d} window={7} />} />
-          <StatBlock label="Nhịp so tuần trước" value={<Pace pace={shop.pace} />} />
-          <StatBlock label="≈ Doanh thu 7 ngày" value={formatUsdShort(shop.revenue_7d)} />
-          <StatBlock label="+30 ngày" value={<SalesDelta delta={shop.sales_30d} window={30} />} />
-          <StatBlock label="Đơn/mẫu" value={formatSpl(shop.sales_per_listing)} />
-          <StatBlock label="+Yêu thích 7 ngày" value={<SalesDelta delta={shop.favorers_7d} window={7} />} />
-          <StatBlock label="+Mẫu 7 ngày" value={<SalesDelta delta={shop.listings_7d} window={7} />} />
-        </div>
+      <section aria-label="Thông số" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatTile label="Tổng đơn" value={formatInt(shop.sold_count)} />
+        <StatTile label="Đơn thêm 7 ngày" value={<SalesDelta delta={shop.sales_7d} window={7} />} />
+        <StatTile label="≈ Doanh thu 7 ngày" value={formatUsdShort(shop.revenue_7d)} sub="Ước tính: đơn × giá trung vị" />
+        <StatTile label="Đơn thêm 30 ngày" value={<SalesDelta delta={shop.sales_30d} window={30} />} />
+        <StatTile label="Đơn/mẫu" value={formatSpl(shop.sales_per_listing)} />
+        <StatTile label="Nhịp so tuần trước" value={<Pace pace={shop.pace} />} />
+        <StatTile label="Yêu thích thêm 7 ngày" value={<SalesDelta delta={shop.favorers_7d} window={7} />} />
+        <StatTile label="Mẫu thêm 7 ngày" value={<SalesDelta delta={shop.listings_7d} window={7} />} />
       </section>
 
       <Section title="Tổng đơn theo ngày">
         <Card>
           {points.length < 2 ? (
             <p className="flex flex-wrap items-baseline gap-2">
-              <span className="font-mono text-2xl text-ink">{formatInt(points[0]?.sold_count ?? shop.sold_count)}</span>
+              <span className="font-mono text-2xl font-semibold text-ink">{formatInt(points[0]?.sold_count ?? shop.sold_count)}</span>
               <span className="text-xs text-ink-2">(cần ≥ 2 ngày để vẽ biểu đồ)</span>
             </p>
           ) : (
@@ -146,11 +132,11 @@ export default function ShopDetailPage() {
                     tickFormatter={(v) => formatInt(Number(v))}
                   />
                   <Tooltip
-                    contentStyle={{ border: `1px solid ${RULE_HEX}`, borderRadius: 6, fontSize: 12 }}
+                    contentStyle={{ border: `1px solid ${RULE_HEX}`, borderRadius: 8, fontSize: 12 }}
                     labelStyle={{ color: INK2_HEX }}
                     formatter={(v) => [formatInt(Number(v)), "Tổng đơn"]}
                   />
-                  <Line type="linear" dataKey="sold_count" stroke={INK_HEX} dot={false} strokeWidth={2} />
+                  <Line type="linear" dataKey="sold_count" stroke={ACCENT_HEX} dot={false} strokeWidth={2} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -158,7 +144,10 @@ export default function ShopDetailPage() {
         </Card>
       </Section>
 
-      <Section title="Sản phẩm của shop app đã thấy">
+      <Section
+        title="Sản phẩm của shop app đã thấy"
+        aside={shop.products.length > 0 && <>{formatInt(shop.products.length)} mẫu</>}
+      >
         {shop.products.length === 0 ? (
           <EmptyState title="Chưa có sản phẩm" body="App chưa lưu mẫu nào của shop này." />
         ) : (

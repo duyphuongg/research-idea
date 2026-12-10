@@ -4,10 +4,10 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import SignalCard from "@/components/SignalCard";
-import { Button, ButtonLink, Checkbox, EmptyState, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
+import { Button, ButtonLink, Checkbox, EmptyState, FilterChip, FilterPanel, FilterRow, Hint, Notice, PageHeader, Select, Tabs } from "@/components/ui";
 import { api, type CalendarOccasion, type HotTag, type SignalQuery, type SignalSort, type Seed } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatNumber } from "@/lib/format";
 
 const PAGE_SIZE = 60;
 
@@ -162,209 +162,217 @@ function SignalsView() {
         meta={updatedOn && <>Dữ liệu ngày {formatDay(updatedOn)}</>}
         title="Mẫu Etsy đang lên"
         description="Mẫu áo mới đăng (≤ 45 ngày) của shop ở Mỹ đang được khách bấm lưu nhanh — dấu hiệu sớm của mẫu sắp bán chạy."
-        actions={
-          <>
-            <Select
-              size="md"
-              aria-label="Từ khoá trong Watchlist"
-              value={query.keyword ?? ""}
-              onChange={(e) => update({ keyword: e.target.value || undefined })}
-            >
-              <option value="">Mọi từ khoá</option>
-              {query.keyword && !seeds.some((s) => s.keyword === query.keyword) && (
-                <option value={query.keyword}>{query.keyword}</option>
-              )}
-              {seeds.map((s) => (
-                <option key={s.id} value={s.keyword}>
-                  {s.keyword}
-                </option>
-              ))}
-            </Select>
-            <Select
-              size="md"
-              aria-label="Tuổi mẫu"
-              value={query.max_age ?? ""}
-              onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
-            >
-              {AGES.map((a) => (
-                <option key={a.label} value={a.value ?? ""}>
-                  {a.label}
-                </option>
-              ))}
-            </Select>
-            <Select aria-label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as SignalSort })}>
-              {SORTS.map((s) => (
-                <option key={s.value} value={s.value}>
-                  Sắp xếp: {s.label}
-                </option>
-              ))}
-            </Select>
-          </>
-        }
       />
 
-      <Tabs
-        label="Trạng thái tín hiệu"
-        items={tabs}
-        value={query.status ?? "signals"}
-        onChange={(v) => update({ status: v })}
-        className="mb-3"
-      />
-      <div className="mb-3 flex flex-wrap items-center gap-2" role="group" aria-label="Bộ lọc mẫu">
-        <Select
-          aria-label="Loại áo"
-          value={query.product_type ?? ""}
-          onChange={(e) => update({ product_type: (e.target.value || undefined) as ProductType | undefined })}
-        >
-          <option value="">Mọi loại áo</option>
-          {PRODUCT_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Dịp"
-          className="max-w-48 truncate"
-          value={query.occasion ?? ""}
-          onChange={(e) => update({ occasion: e.target.value || undefined })}
-        >
-          <option value="">Mọi dịp</option>
-          {query.occasion && !occasions.some((o) => o.key === query.occasion) && (
-            <option value={query.occasion}>{query.occasion}</option>
-          )}
-          {occasions.map((o) => (
-            <option key={o.key} value={o.key}>
-              {o.name}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Giá"
-          value={priceValue}
-          onChange={(e) => {
-            const band = PRICES.find((p) => p.value === e.target.value);
-            update({ min_price: band?.min, max_price: band?.max });
-          }}
-        >
-          {priceValue === "custom" && (
-            <option value="custom">
-              ${query.min_price ?? 0}–{query.max_price ?? "…"}
-            </option>
-          )}
-          {PRICES.map((p) => (
-            <option key={p.value} value={p.value}>
-              {p.label}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Lượt lưu mỗi ngày tối thiểu"
-          value={query.min_speed ?? ""}
-          onChange={(e) => update({ min_speed: num(e.target.value) })}
-        >
-          <option value="">Mọi tốc độ lưu</option>
-          {SPEEDS.map((v) => (
-            <option key={v} value={v}>
-              ≥ {v} lượt lưu/ngày
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label="Tỉ lệ lưu tối thiểu"
-          value={query.min_dsr ?? ""}
-          onChange={(e) => update({ min_dsr: num(e.target.value) })}
-        >
-          <option value="">Mọi tỉ lệ lưu</option>
-          {DSRS.map((v) => (
-            <option key={v} value={v}>
-              Tỉ lệ lưu ≥ {Math.round(v * 100)}%
-            </option>
-          ))}
-        </Select>
-        <span className="inline-flex items-center gap-1.5">
+      <FilterPanel className="mb-4">
+        <FilterRow label="Sản phẩm">
+          <Select
+            aria-label="Từ khoá trong Watchlist"
+            value={query.keyword ?? ""}
+            onChange={(e) => update({ keyword: e.target.value || undefined })}
+          >
+            <option value="">Mọi từ khoá</option>
+            {query.keyword && !seeds.some((s) => s.keyword === query.keyword) && (
+              <option value={query.keyword}>{query.keyword}</option>
+            )}
+            {seeds.map((s) => (
+              <option key={s.id} value={s.keyword}>
+                {s.keyword}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Loại áo"
+            value={query.product_type ?? ""}
+            onChange={(e) => update({ product_type: (e.target.value || undefined) as ProductType | undefined })}
+          >
+            <option value="">Mọi loại áo</option>
+            {PRODUCT_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Dịp"
+            className="max-w-48 truncate"
+            value={query.occasion ?? ""}
+            onChange={(e) => update({ occasion: e.target.value || undefined })}
+          >
+            <option value="">Mọi dịp</option>
+            {query.occasion && !occasions.some((o) => o.key === query.occasion) && (
+              <option value={query.occasion}>{query.occasion}</option>
+            )}
+            {occasions.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.name}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Giá"
+            value={priceValue}
+            onChange={(e) => {
+              const band = PRICES.find((p) => p.value === e.target.value);
+              update({ min_price: band?.min, max_price: band?.max });
+            }}
+          >
+            {priceValue === "custom" && (
+              <option value="custom">
+                ${query.min_price ?? 0}–{query.max_price ?? "…"}
+              </option>
+            )}
+            {PRICES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </Select>
+        </FilterRow>
+        <FilterRow label="Hiệu suất">
+          <Select
+            aria-label="Lượt lưu mỗi ngày tối thiểu"
+            value={query.min_speed ?? ""}
+            onChange={(e) => update({ min_speed: num(e.target.value) })}
+          >
+            <option value="">Mọi tốc độ lưu</option>
+            {SPEEDS.map((v) => (
+              <option key={v} value={v}>
+                ≥ {v} lượt lưu/ngày
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Tỉ lệ lưu tối thiểu"
+            value={query.min_dsr ?? ""}
+            onChange={(e) => update({ min_dsr: num(e.target.value) })}
+          >
+            <option value="">Mọi tỉ lệ lưu</option>
+            {DSRS.map((v) => (
+              <option key={v} value={v}>
+                Tỉ lệ lưu ≥ {Math.round(v * 100)}%
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label="Tuổi mẫu"
+            value={query.max_age ?? ""}
+            onChange={(e) => update({ max_age: e.target.value ? Number(e.target.value) : undefined })}
+          >
+            {AGES.map((a) => (
+              <option key={a.label} value={a.value ?? ""}>
+                {a.label}
+              </option>
+            ))}
+          </Select>
+        </FilterRow>
+        <FilterRow label="Hiển thị">
+          <span className="inline-flex items-center gap-1.5">
+            <Checkbox
+              label="Ẩn mẫu 🔴 thương hiệu"
+              checked={!!query.hide_ip}
+              onChange={(e) => update({ hide_ip: e.target.checked || undefined })}
+            />
+            <Hint term="an_thuong_hieu" />
+          </span>
           <Checkbox
-            label="Ẩn mẫu 🔴 thương hiệu"
-            checked={!!query.hide_ip}
-            onChange={(e) => update({ hide_ip: e.target.checked || undefined })}
+            label={`Tối đa ${PER_SHOP} mẫu mỗi shop`}
+            checked={query.per_shop !== undefined}
+            onChange={(e) => update({ per_shop: e.target.checked ? PER_SHOP : undefined })}
           />
-          <Hint term="an_thuong_hieu" />
-        </span>
-        <Checkbox
-          label={`Tối đa ${PER_SHOP} mẫu mỗi shop`}
-          checked={query.per_shop !== undefined}
-          onChange={(e) => update({ per_shop: e.target.checked ? PER_SHOP : undefined })}
-        />
-        {filtered && (
-          <Button size="sm" variant="ghost" onClick={clearFilters}>
-            Bỏ hết lọc
-          </Button>
+        </FilterRow>
+        {hotTags.length > 0 && (
+          <FilterRow label="Tag hot">
+            {hotTags.map((t) => (
+              <Link
+                key={t.tag}
+                href={`/tools?tool=research&tag=${encodeURIComponent(t.tag)}`}
+                className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-sheet px-2 py-1 text-xs text-ink hover:border-cyan/40 hover:text-cyan"
+                title={`${t.hot_listings} mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) dùng tag này — bấm để nghiên cứu`}
+              >
+                #{t.tag}
+                <span className="font-mono text-[11px] text-ink-2">{t.hot_listings}</span>
+              </Link>
+            ))}
+          </FilterRow>
         )}
+        {(query.shop || query.keyword || filtered) && (
+          <div className="flex flex-wrap items-center gap-2 border-t border-rule pt-3">
+            {query.shop && (
+              <FilterChip onRemove={() => update({ shop: undefined })} label="Bỏ lọc shop">
+                Shop:{" "}
+                <Link href={`/shops?q=${encodeURIComponent(query.shop)}`} className="font-medium hover:underline">
+                  {query.shop}
+                </Link>
+              </FilterChip>
+            )}
+            {query.keyword && (
+              <FilterChip onRemove={() => update({ keyword: undefined })} label="Bỏ lọc từ khoá">
+                Từ khoá: <span className="font-medium">{query.keyword}</span>
+              </FilterChip>
+            )}
+            {filtered && (
+              <Button size="sm" variant="ghost" className="ml-auto text-cyan" onClick={clearFilters}>
+                Bỏ hết lọc
+              </Button>
+            )}
+          </div>
+        )}
+      </FilterPanel>
+
+      <div className="mb-2 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <Tabs label="Trạng thái tín hiệu" items={tabs} value={query.status ?? "signals"} onChange={(v) => update({ status: v })} className="min-w-0 flex-1" />
+        <label className="flex shrink-0 items-center gap-2 text-xs text-ink-2">
+          Sắp xếp
+          <Select aria-label="Sắp xếp" value={query.sort} onChange={(e) => update({ sort: e.target.value as SignalSort })}>
+            {SORTS.map((s) => (
+              <option key={s.value} value={s.value}>
+                {s.label}
+              </option>
+            ))}
+          </Select>
+        </label>
       </div>
-      {query.shop && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
-          <span className="text-ink-2">Chỉ mẫu của shop:</span>
-          <Link href={`/shops?q=${encodeURIComponent(query.shop)}`} className="font-medium underline underline-offset-2">
-            {query.shop}
-          </Link>
-          <Button size="sm" variant="ghost" onClick={() => update({ shop: undefined })}>
-            Bỏ lọc shop
-          </Button>
-        </p>
-      )}
-      {query.keyword && (
-        <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink">
-          <span className="text-ink-2">Lọc theo từ khoá:</span>
-          <span className="font-medium">{query.keyword}</span>
-          <Button size="sm" variant="ghost" onClick={() => update({ keyword: undefined })}>
-            Bỏ lọc
-          </Button>
-        </p>
-      )}
-      {hotTags.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-xs font-semibold text-ink">Tag hot trong mẫu bán tốt</span>
-          {hotTags.map((t) => (
-            <Link
-              key={t.tag}
-              href={`/tools?tool=research&tag=${encodeURIComponent(t.tag)}`}
-              className="inline-flex items-center gap-1 rounded-full border border-rule bg-sheet px-2 py-0.5 text-xs text-ink hover:border-ink-2"
-              title={`${t.hot_listings} mẫu bán tốt (Mới bứt phá, Tăng đều, Bán ổn định) dùng tag này — bấm để nghiên cứu`}
-            >
-              {t.tag}
-              <span className="font-mono text-[11px] text-ink-2">{t.hot_listings}</span>
-            </Link>
-          ))}
-        </div>
-      )}
+      <p className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-2">
+        {result.data && (
+          <span>
+            Hiển thị <span className="font-mono text-ink">{result.data.items.length ? `${offset + 1}–${offset + result.data.items.length}` : 0}</span> /{" "}
+            <span className="font-mono text-ink">{formatNumber(total)}</span> mẫu
+          </span>
+        )}
+        <span className="inline-flex items-center gap-1">
+          Số to = lượt lưu mỗi ngày <Hint term="tang_deu" />
+        </span>
+        <span className="inline-flex items-center gap-1">
+          Mới bứt phá <Hint term="bung_no" />
+        </span>
+        <span className="inline-flex items-center gap-1">
+          Tăng đều <Hint term="tang_deu_status" />
+        </span>
+        <span className="inline-flex items-center gap-1">
+          Bán ổn định <Hint term="da_chin" />
+        </span>
+        <span>Lượt lưu là tín hiệu khách quan tâm, không phải số đơn bán.</span>
+      </p>
       {result.data && result.data.missing_days.length > 0 && (
         <Notice tone="warn" title="Có ngày app không quét" className="mb-4">
           Không có dữ liệu ngày {result.data.missing_days.map((d) => formatDay(d).slice(0, 5)).join(", ")}. Lượt lưu
           mỗi ngày quanh những ngày đó được chia đều nên kém chính xác hơn.
         </Notice>
       )}
-      <ul className="mb-5 flex flex-wrap gap-x-5 gap-y-1 text-xs leading-5 text-ink-2">
-        <li className="inline-flex items-center gap-1">
-          Số to = lượt lưu mỗi ngày <Hint term="tang_deu" />
-        </li>
-        <li className="inline-flex items-center gap-1">
-          Mới bứt phá <Hint term="bung_no" />
-        </li>
-        <li className="inline-flex items-center gap-1">
-          Tăng đều <Hint term="tang_deu_status" />
-        </li>
-        <li className="inline-flex items-center gap-1">
-          Bán ổn định <Hint term="da_chin" />
-        </li>
-        <li>Lượt lưu là tín hiệu khách quan tâm, không phải số đơn bán.</li>
-      </ul>
 
       {result.error && !loading && (
         <Notice tone="error" title="Không tải được dữ liệu" className="mb-4">
           <span className="break-all font-mono text-xs">{result.error}</span>
         </Notice>
       )}
-      {loading && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {loading && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5" aria-label="Đang tải" role="status">
+          {Array.from({ length: 10 }, (_, i) => (
+            <div key={i} className="aspect-[4/6] animate-pulse rounded-lg bg-rule/50" />
+          ))}
+        </div>
+      )}
       {!loading && result.data && result.data.items.length === 0 &&
         (result.data.updated_on && filtered ? (
           <EmptyState

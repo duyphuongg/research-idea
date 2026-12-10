@@ -7,7 +7,20 @@ import CompetitionBadge from "@/components/CompetitionBadge";
 import IpBadge, { formatIpHits } from "@/components/IpBadge";
 import { TAG_CHIP } from "@/components/SignalCard";
 import WorkStatus from "@/components/WorkStatus";
-import { Button, ButtonLink, Card, CopyButton, EmptyState, Notice, PageHeader, Section, Tabs } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Card,
+  CopyButton,
+  EmptyState,
+  FilterPanel,
+  FilterRow,
+  Notice,
+  PageHeader,
+  Section,
+  StatTile,
+  Tabs,
+} from "@/components/ui";
 import {
   ApiError,
   api,
@@ -28,8 +41,9 @@ const TYPE_LABEL: Record<ProductType | "all", string> = {
 const TYPES: ProductType[] = ["tshirt", "sweatshirt", "hoodie"];
 const TYPE_TABS = (["all", ...TYPES] as const).map((value) => ({ value, label: TYPE_LABEL[value] }));
 
-const TH = "eyebrow whitespace-nowrap px-3 py-2 text-left font-bold text-ink-2";
-const TD = "px-3 py-2 align-middle";
+const TH = "whitespace-nowrap px-3 py-2.5 text-left text-xs font-medium text-ink-2";
+const TD = "px-3 py-2.5 align-middle";
+const WIDE = "max-md:hidden";
 
 type Result = { key: string; data?: NicheReport; error?: string; notFound?: boolean };
 
@@ -131,48 +145,51 @@ function NicheView() {
   return (
     <div>
       <PageHeader
-        title={keyword || "Phân tích ngách"}
+        title="Phân tích ngách"
         description="Cạnh tranh, giá, tag hay dùng và bộ 13 tag gợi ý — dựa trên sản phẩm Etsy (shop US) 30 ngày gần nhất."
-        actions={
-          <form onSubmit={submit} className="flex w-full gap-2 sm:w-auto">
-            <input
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              placeholder="vd: hockey mom"
-              aria-label="Từ khoá cần phân tích"
-              className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 sm:w-64 sm:flex-none"
-            />
-            <Button type="submit" variant="primary">
-              Phân tích
-            </Button>
-          </form>
-        }
       />
 
-      {!keyword && (
-        <Card className="space-y-3">
-          <p className="text-sm text-ink">Nhập một từ khoá, hoặc chọn ngách trong Watchlist:</p>
-          {watch === null ? (
-            <p className="text-sm text-ink-2">Đang tải…</p>
-          ) : watch.length === 0 ? (
-            <p className="text-sm text-ink-2">
-              Watchlist trống — <Link href="/watchlist" className="text-ink underline underline-offset-2">thêm từ khoá</Link>{" "}
-              để app quét sản phẩm.
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {watch.map((w) => (
+      <FilterPanel className="mb-5">
+        <form onSubmit={submit} className="flex w-full max-w-xl gap-2">
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Nhập từ khoá ngách, vd: hockey mom"
+            aria-label="Từ khoá cần phân tích"
+            className="h-10 min-w-0 flex-1 rounded-lg border border-rule bg-sheet px-3 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2 focus:border-cyan"
+          />
+          <Button type="submit" variant="primary" className="h-10">
+            Phân tích
+          </Button>
+        </form>
+        {!keyword && (
+          <FilterRow label="Watchlist">
+            {watch === null ? (
+              <span className="h-6 w-48 animate-pulse rounded bg-rule/40" role="status" aria-label="Đang tải" />
+            ) : watch.length === 0 ? (
+              <span className="text-sm text-ink-2">
+                Trống — <Link href="/watchlist" className="text-cyan hover:underline">thêm từ khoá</Link> để app quét sản phẩm.
+              </span>
+            ) : (
+              watch.map((w) => (
                 <Link
                   key={w.seed_id}
                   href={`/niche?keyword=${encodeURIComponent(w.keyword)}`}
-                  className={`${TAG_CHIP} text-[13px] leading-5 text-ink hover:border-ink-2`}
+                  className={`${TAG_CHIP} text-[13px] leading-5 text-ink hover:border-cyan/40 hover:text-cyan`}
                 >
                   {w.keyword}
                 </Link>
-              ))}
-            </div>
-          )}
-        </Card>
+              ))
+            )}
+          </FilterRow>
+        )}
+      </FilterPanel>
+
+      {!keyword && (
+        <EmptyState
+          title="Chọn một ngách để phân tích"
+          body="Nhập từ khoá ở trên hoặc bấm một ngách trong Watchlist."
+        />
       )}
 
       {message && (
@@ -180,7 +197,19 @@ function NicheView() {
           {message}
         </Notice>
       )}
-      {keyword && loading && !data && <p className="py-6 text-sm text-ink-2">Đang tải…</p>}
+      {keyword && loading && !data && (
+        <div className="space-y-5" role="status" aria-label="Đang tải">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="h-24 animate-pulse rounded-lg bg-rule/40" />
+            ))}
+          </div>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <div className="h-40 animate-pulse rounded-lg bg-rule/40" />
+            <div className="h-40 animate-pulse rounded-lg bg-rule/40" />
+          </div>
+        </div>
+      )}
       {keyword && !loading && result?.error && (
         <Notice
           tone="error"
@@ -201,14 +230,12 @@ function NicheView() {
 
       {data && (
         <>
-          <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <span className="text-ink-2">
-              <span className="font-mono font-medium text-ink">{formatInt(data.listings)}</span> sản phẩm ·{" "}
-              <span className="font-mono font-medium text-ink">{formatInt(data.breakouts)}</span> đang bứt phá
-              {productType && <> · chỉ {TYPE_LABEL[productType]}</>}
-            </span>
-            {data.keyword_id !== null && <WorkStatus kind="keyword" id={data.keyword_id} title={data.keyword} withNote />}
-            <span className="flex flex-wrap gap-2 sm:ml-auto">
+          <div className="mb-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="text-lg font-semibold text-ink">{data.keyword}</h2>
+              {data.keyword_id !== null && <WorkStatus kind="keyword" id={data.keyword_id} title={data.keyword} withNote />}
+            </div>
+            <span className="flex flex-wrap gap-2">
               {data.keyword_id !== null && (
                 <ButtonLink size="sm" href={`/trends/${data.keyword_id}`}>
                   Xem xu hướng
@@ -218,14 +245,16 @@ function NicheView() {
                 Xem mẫu
               </ButtonLink>
               {watch !== null && !watched && (
-                <Button size="sm" onClick={follow}>
+                <Button size="sm" variant="primary" onClick={follow}>
                   + Theo dõi
                 </Button>
               )}
             </span>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <Overview data={data} productType={productType} />
+
+          <div className="mt-8 grid gap-6 lg:grid-cols-2">
             <Competition data={data} />
             <Prices data={data} />
           </div>
@@ -248,6 +277,51 @@ function NicheView() {
   );
 }
 
+function Overview({ data, productType }: { data: NicheReport; productType?: ProductType }) {
+  const all = data.prices.find((p) => p.product_type === "all") ?? null;
+  const tshirts = data.competition.counts.tshirt ?? null;
+  return (
+    <section aria-label="Tổng quan" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatTile
+        label="Sản phẩm trong ngách"
+        value={formatInt(data.listings)}
+        sub={productType ? `Chỉ ${TYPE_LABEL[productType]}, 30 ngày` : "Etsy shop US, 30 ngày"}
+      />
+      <StatTile
+        label="Đang bứt phá"
+        value={formatInt(data.breakouts)}
+        sub={
+          <Link href={`/signals?keyword=${encodeURIComponent(data.keyword)}&status=all`} className="text-cyan hover:underline">
+            Xem mẫu
+          </Link>
+        }
+      />
+      <StatTile
+        label="Cạnh tranh (áo thun)"
+        value={<span title={formatInt(tshirts)}>{formatNumber(tshirts)}</span>}
+        sub={
+          <span className="inline-flex items-center gap-1.5">
+            {data.competition.level ? <CompetitionBadge level={data.competition.level} /> : "—"} listing trên Etsy
+          </span>
+        }
+      />
+      <StatTile
+        label="Giá giữa"
+        value={formatPrice(all?.median ?? null, "USD")}
+        sub={
+          all ? (
+            <>
+              Thấp–cao: <span className="font-mono">{formatPrice(all.p25, "USD")}–{formatPrice(all.p75, "USD")}</span>
+            </>
+          ) : (
+            "—"
+          )
+        }
+      />
+    </section>
+  );
+}
+
 function Competition({ data }: { data: NicheReport }) {
   const { counts, level, date } = data.competition;
   const known = TYPES.some((t) => counts[t] !== undefined && counts[t] !== null);
@@ -266,8 +340,8 @@ function Competition({ data }: { data: NicheReport }) {
           <div className="grid grid-cols-3 gap-3">
             {TYPES.map((t) => (
               <div key={t} className="min-w-0">
-                <p className="eyebrow text-[10px] leading-4 text-ink-2">{TYPE_LABEL[t]}</p>
-                <p className="font-mono text-lg font-medium leading-7 text-ink" title={formatInt(counts[t] ?? null)}>
+                <p className="text-xs leading-4 text-ink-2">{TYPE_LABEL[t]}</p>
+                <p className="font-mono text-lg font-semibold leading-7 text-ink" title={formatInt(counts[t] ?? null)}>
                   {formatNumber(counts[t] ?? null)}
                 </p>
               </div>
@@ -279,7 +353,7 @@ function Competition({ data }: { data: NicheReport }) {
           </p>
         </Card>
       ) : (
-        <Card className="text-sm text-ink-2">Chưa có dữ liệu — có sau lần quét tới.</Card>
+        <Card className="text-sm text-ink-2">— Chưa có dữ liệu, có sau lần quét tới.</Card>
       )}
     </Section>
   );
@@ -292,29 +366,34 @@ function Prices({ data }: { data: NicheReport }) {
         <Card className="text-sm text-ink-2">Chưa có giá — chưa có sản phẩm trong ngách.</Card>
       ) : (
         <Card padded={false} className="overflow-x-auto">
-          <table className="w-full min-w-[440px] text-sm">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-rule">
+              <tr className="border-b border-rule bg-paper/60">
                 <th className={TH}>Loại</th>
-                <th className={`${TH} text-right`}>SL</th>
+                <th className={`${TH} ${WIDE} text-right`}>SL</th>
                 <th className={`${TH} text-right`}>Thấp (p25)</th>
                 <th className={`${TH} text-right`}>Giữa</th>
                 <th className={`${TH} text-right`}>Cao (p75)</th>
-                <th className={`${TH} text-right`}>Mẫu bứt phá</th>
+                <th className={`${TH} ${WIDE} text-right`}>Mẫu bứt phá</th>
               </tr>
             </thead>
-            <tbody className="font-mono">
+            <tbody className="font-mono tabular-nums">
               {data.prices.map((p) => (
                 <tr
                   key={p.product_type}
-                  className={`border-b border-rule last:border-0 ${p.product_type === "all" ? "bg-paper/60 font-medium" : ""}`}
+                  className={`border-b border-rule last:border-0 hover:bg-paper/50 ${p.product_type === "all" ? "bg-paper/40 font-medium" : ""}`}
                 >
-                  <td className={`${TD} font-sans`}>{TYPE_LABEL[p.product_type] ?? p.product_type}</td>
-                  <td className={`${TD} text-right text-ink-2`}>{formatInt(p.count)}</td>
+                  <td className={`${TD} font-sans`}>
+                    <span className="font-semibold text-ink">{TYPE_LABEL[p.product_type] ?? p.product_type}</span>
+                    <span className="block font-mono text-[11px] font-normal text-ink-2 md:hidden">
+                      {formatInt(p.count)} mẫu · bứt phá {formatPrice(p.breakout_median, "USD")}
+                    </span>
+                  </td>
+                  <td className={`${TD} ${WIDE} text-right text-ink-2`}>{formatInt(p.count)}</td>
                   <td className={`${TD} text-right`}>{formatPrice(p.p25, "USD")}</td>
                   <td className={`${TD} text-right font-semibold`}>{formatPrice(p.median, "USD")}</td>
                   <td className={`${TD} text-right`}>{formatPrice(p.p75, "USD")}</td>
-                  <td className={`${TD} text-right`}>{formatPrice(p.breakout_median, "USD")}</td>
+                  <td className={`${TD} ${WIDE} text-right`}>{formatPrice(p.breakout_median, "USD")}</td>
                 </tr>
               ))}
             </tbody>
@@ -341,23 +420,23 @@ function TopTags({
         <Card className="text-sm text-ink-2">Chưa có tag — chưa có sản phẩm{type !== "all" && ` ${TYPE_LABEL[type]}`} trong ngách.</Card>
       ) : (
         <Card padded={false} className="overflow-x-auto">
-          <table className="w-full min-w-[460px] text-sm">
+          <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-rule">
+              <tr className="border-b border-rule bg-paper/60">
                 <th className={TH}>Tag</th>
                 <th className={`${TH} text-right`}>Listing</th>
                 <th className={`${TH} text-right`}>Bứt phá</th>
-                <th className={`${TH} text-right`}>Tỷ lệ</th>
+                <th className={`${TH} ${WIDE} text-right`}>Tỷ lệ</th>
               </tr>
             </thead>
             <tbody>
               {data.tags.map((t) => (
-                <tr key={t.tag} className="border-b border-rule last:border-0 hover:bg-paper/60">
+                <tr key={t.tag} className="border-b border-rule last:border-0 hover:bg-paper/50">
                   <td className={TD}>
                     <span className="flex flex-wrap items-center gap-2">
                       <Link
                         href={`/niche?keyword=${encodeURIComponent(t.tag)}`}
-                        className="text-ink underline-offset-2 hover:underline"
+                        className="font-medium text-ink underline-offset-2 hover:text-cyan hover:underline"
                         title="Phân tích ngách này"
                       >
                         {t.tag}
@@ -365,7 +444,7 @@ function TopTags({
                       <IpBadge level={t.ip_level} />
                       {t.rising && (
                         <span
-                          className="whitespace-nowrap rounded-full border border-magenta/40 bg-magenta/10 px-1.5 text-[11px] font-medium leading-4 text-ink"
+                          className="whitespace-nowrap rounded-full bg-magenta/10 px-1.5 text-[11px] font-medium leading-4 text-magenta"
                           title={`Mẫu bứt phá dùng tag này nhiều gấp ${t.lift.toFixed(1)} lần bình thường`}
                         >
                           🔥 nổi
@@ -373,11 +452,11 @@ function TopTags({
                       )}
                     </span>
                   </td>
-                  <td className={`${TD} text-right font-mono`}>{formatInt(t.listings)}</td>
+                  <td className={`${TD} text-right font-mono tabular-nums`}>{formatInt(t.listings)}</td>
                   <td className={`${TD} text-right font-mono ${t.breakouts > 0 ? "text-ink" : "text-ink-2"}`}>
                     {formatInt(t.breakouts)}
                   </td>
-                  <td className={`${TD} text-right font-mono text-ink-2`}>{Math.round(t.share * 100)}%</td>
+                  <td className={`${TD} ${WIDE} text-right font-mono tabular-nums text-ink-2`}>{Math.round(t.share * 100)}%</td>
                 </tr>
               ))}
             </tbody>
@@ -407,7 +486,7 @@ function TagSet({
             {tags.map((t) => (
               <li
                 key={t}
-                className="inline-flex items-center gap-1.5 rounded-full border border-rule bg-sheet px-2.5 py-0.5 text-[13px] leading-5 text-ink"
+                className="inline-flex items-center gap-1.5 rounded-md border border-rule bg-paper/50 px-2 py-0.5 text-[13px] leading-5 text-ink"
               >
                 {t}
                 {ip?.[t] === "yellow" && <IpBadge level="yellow" />}
@@ -439,7 +518,7 @@ function TitlePhrases({ phrases }: { phrases: string[] }) {
       ) : (
         <Card padded={false} className="divide-y divide-rule">
           {phrases.map((p) => (
-            <div key={p} className="flex items-center justify-between gap-3 px-3 py-1.5">
+            <div key={p} className="flex items-center justify-between gap-3 px-3 py-1.5 hover:bg-paper/50">
               <span className="min-w-0 break-words text-sm text-ink">{p}</span>
               <CopyButton text={p} label="Copy" variant="ghost" />
             </div>
@@ -487,7 +566,7 @@ function IpCheck() {
             rows={4}
             placeholder={"Mỗi dòng một cụm từ, vd:\nbills mafia\nhockey mom"}
             aria-label="Cụm từ cần kiểm tra thương hiệu, mỗi dòng một cụm"
-            className="block w-full resize-y rounded-md border border-rule bg-sheet px-3 py-2 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2"
+            className="block w-full resize-y rounded-lg border border-rule bg-sheet px-3 py-2 text-sm text-ink placeholder:text-ink-2/70 hover:border-ink-2"
           />
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" size="sm" variant="primary" disabled={checking || lines.length === 0 || tooMany}>
@@ -521,7 +600,7 @@ function IpCheck() {
                 href={res.uspto_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-block text-xs font-medium text-ink underline-offset-2 hover:underline"
+                className="inline-block text-xs font-medium text-cyan underline-offset-2 hover:underline"
               >
                 Tra thêm trên USPTO ↗
               </a>

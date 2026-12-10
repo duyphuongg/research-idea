@@ -7,9 +7,11 @@ import { Button, ButtonLink, Card, EmptyState, Notice, Section } from "@/compone
 import { api, type Shop } from "@/lib/api";
 import { formatInt } from "@/lib/format";
 
-const TH_BASE = "eyebrow whitespace-nowrap px-3 py-2 font-bold text-ink-2";
+const TH_BASE = "whitespace-nowrap px-3 py-2.5 text-xs font-medium text-ink-2";
 const TH = `${TH_BASE} text-right`;
-const TD = "whitespace-nowrap px-3 py-2 text-right font-mono text-[13px] text-ink";
+const TD = "whitespace-nowrap px-3 py-2.5 text-right font-mono text-sm tabular-nums text-ink";
+// Columns that do not fit on phones; their values move under the shop name there.
+const WIDE = "max-md:hidden";
 
 /** Watchlist section: shops the user follows, newest orders first. */
 export default function WatchedShops({ className = "" }: { className?: string }) {
@@ -46,11 +48,16 @@ export default function WatchedShops({ className = "" }: { className?: string })
     <Section
       id="watched-shops"
       className={className}
-      title="Shop đang theo dõi"
+      title={
+        <>
+          Shop đang theo dõi
+          {shops && shops.length > 0 && <span className="ml-2 font-mono text-sm font-normal text-ink-2">{shops.length}</span>}
+        </>
+      }
       aside={
-        <ButtonLink size="sm" href="/shops">
-          Mở Shop Explorer
-        </ButtonLink>
+        <Link href="/shops" className="text-sm font-medium text-cyan hover:underline">
+          Mở Shop Explorer →
+        </Link>
       }
     >
       {error && (
@@ -58,26 +65,46 @@ export default function WatchedShops({ className = "" }: { className?: string })
           <span className="break-all font-mono text-xs">{error}</span>
         </Notice>
       )}
-      {!shops && !error && <p className="py-2 text-sm text-ink-2">Đang tải…</p>}
-      {shops && shops.length === 0 && <EmptyState title="Chưa theo dõi shop nào — bấm ☆ ở trang Shop." />}
+      {!shops && !error && (
+        <Card padded={false} className="divide-y divide-rule" aria-label="Đang tải" role="status">
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="flex items-center gap-3 px-3 py-3">
+              <div className="size-7 shrink-0 animate-pulse rounded-md bg-rule/50" />
+              <div className="h-3.5 w-1/3 animate-pulse rounded bg-rule/50" />
+              <div className="ml-auto h-3.5 w-16 animate-pulse rounded bg-rule/40" />
+            </div>
+          ))}
+        </Card>
+      )}
+      {shops && shops.length === 0 && (
+        <EmptyState
+          title="Chưa theo dõi shop nào"
+          body="Bấm ☆ cạnh tên shop ở trang Shop Etsy để theo dõi đơn hàng của shop đó."
+          action={
+            <ButtonLink size="sm" href="/shops">
+              Mở Shop Etsy
+            </ButtonLink>
+          }
+        />
+      )}
       {shops && shops.length > 0 && (
-        <Card padded={false} className="relative overflow-x-auto">
-          <table className="w-full min-w-[640px] border-collapse text-sm">
-            <thead className="border-b border-rule">
+        <Card padded={false} className="overflow-hidden">
+          <table className="w-full border-collapse text-sm">
+            <thead className="border-b border-rule bg-paper/60">
               <tr>
-                <th scope="col" className={`${TH_BASE} sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] text-left`}>
+                <th scope="col" className={`${TH_BASE} text-left`}>
                   Shop
                 </th>
-                <th scope="col" className={`${TH} text-ink`}>
+                <th scope="col" className={TH}>
                   +Đơn 7 ngày
                 </th>
-                <th scope="col" className={TH}>
+                <th scope="col" className={`${TH} ${WIDE}`}>
                   +Đơn 30 ngày
                 </th>
-                <th scope="col" className={TH}>
+                <th scope="col" className={`${TH} ${WIDE}`}>
                   Tổng đơn
                 </th>
-                <th scope="col" className={TH}>
+                <th scope="col" className={`${TH} ${WIDE}`}>
                   +Yêu thích 7 ngày
                 </th>
                 <th scope="col" className={TH}>
@@ -87,28 +114,40 @@ export default function WatchedShops({ className = "" }: { className?: string })
             </thead>
             <tbody className="divide-y divide-rule">
               {shops.map((s) => (
-                <tr key={s.id} className="group hover:bg-paper/50">
-                  <th scope="row" className="sticky left-0 z-10 bg-sheet shadow-[1px_0_0_var(--color-rule)] px-3 py-2 text-left font-normal group-hover:bg-paper">
-                    <span className="flex max-w-[150px] items-center sm:max-w-[220px] gap-2">
+                <tr key={s.id} className="hover:bg-paper/50">
+                  <th scope="row" className="px-3 py-2.5 text-left font-normal">
+                    <span className="flex min-w-0 items-center gap-2.5">
                       <ShopIcon shop={s} />
-                      <Link href={`/shops/${s.id}`} className="truncate font-medium text-ink hover:underline">
-                        {s.name}
-                      </Link>
+                      <span className="min-w-0">
+                        <Link
+                          href={`/shops/${s.id}`}
+                          className="block max-w-[160px] truncate font-semibold text-ink hover:text-cyan hover:underline sm:max-w-[280px]"
+                        >
+                          {s.name}
+                        </Link>
+                        <span className="block font-mono text-xs text-ink-2 md:hidden">
+                          {formatInt(s.sold_count)} đơn · 30 ngày <SalesDelta delta={s.sales_30d} window={30} />
+                        </span>
+                      </span>
                     </span>
                   </th>
-                  <td className={`${TD} font-medium`}>
+                  <td className={`${TD} font-semibold`}>
                     <SalesDelta delta={s.sales_7d} window={7} />
                   </td>
-                  <td className={TD}>
+                  <td className={`${TD} ${WIDE}`}>
                     <SalesDelta delta={s.sales_30d} window={30} />
                   </td>
-                  <td className={TD}>{formatInt(s.sold_count)}</td>
-                  <td className={TD}>
+                  <td className={`${TD} ${WIDE}`}>{formatInt(s.sold_count)}</td>
+                  <td className={`${TD} ${WIDE}`}>
                     <SalesDelta delta={s.favorers_7d} window={7} />
                   </td>
-                  <td className="px-3 py-1.5 text-right">
-                    <Button size="sm" variant="ghost" onClick={() => unwatch(s)}>
-                      Bỏ theo dõi
+                  <td className="px-2 py-1.5 text-right">
+                    <Button size="sm" variant="ghost" className="text-ink-2" onClick={() => unwatch(s)} title="Bỏ theo dõi">
+                      <span className="max-sm:hidden">Bỏ theo dõi</span>
+                      <span className="sm:hidden" aria-hidden="true">
+                        ×
+                      </span>
+                      <span className="sr-only sm:hidden">Bỏ theo dõi</span>
                     </Button>
                   </td>
                 </tr>
