@@ -37,6 +37,9 @@ export const SOURCE_LABEL: Record<string, string> = {
   etsy_signals: "Etsy bứt phá",
   etsy_counts: "Etsy đếm cạnh tranh",
   shopify: "Đối thủ Shopify",
+  pinterest: "Pinterest",
+  pinterest_trends: "Pinterest xu hướng",
+  pinterest_lookup: "Pinterest tra từ khoá",
 };
 
 export const METRIC_LABEL: Record<string, string> = {
@@ -56,6 +59,13 @@ export function formatGrowth(growth: number | null): string {
   if (growth === null) return "—";
   const pct = Math.round(growth * 100);
   return `${pct > 0 ? "+" : ""}${pct}%`;
+}
+
+/** Pinterest change ratio (0.2 = +20%); from 100 on it is Pinterest's cap (100.01). */
+export function formatRatio(ratio: number | null): string {
+  if (ratio === null) return "—";
+  if (ratio >= 100) return ">+10000%";
+  return formatGrowth(ratio);
 }
 
 export function formatNumber(n: number | null): string {

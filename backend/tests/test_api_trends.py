@@ -144,3 +144,36 @@ def test_trends_competition_and_opportunity_sort(client, session):
     assert items[2]["opportunity"] is None and items[2]["listing_count"] is None
     default = client.get("/api/trends").json()["items"]
     assert [i["keyword"] for i in default] == ["game day", "hockey mom", "pickleball"]
+
+
+def _pin(session, text, day, **metrics):
+    kw = get_or_create_keyword(session, text, origin="discovered")
+    for metric, value in metrics.items():
+        session.add(TrendSignal(keyword_id=kw.id, source="pinterest", metric=metric, value=value, date=day))
+    return kw
+
+
+def test_pinterest_tab(client, session):
+    day = date(2026, 12, 10)
+    _pin(session, "christmas sweatshirt", day, wow=0.1, mom=2.0, yoy=0.5, lag_days=4)
+    _pin(session, "dog mom", day, wow=-0.1, mom=0.5, yoy=20.0, lag_days=4)
+    _pin(session, "christmas nail", day, wow=0.0, mom=5.0, yoy=0.2, lag_days=4)
+    _pin(session, "old term shirt", day - timedelta(days=8), mom=9.0, lag_days=3)  # older than a week
+    looked = _pin(session, "nurse shirt", day - timedelta(days=2), wow=0.0, mom=0.3, lag_days=2)
+    _pin(session, "nurse shirt", day - timedelta(days=5), mom=8.0, yoy=50.0, lag_days=1)  # replaced by the newer read
+    _pin(session, "teacher shirt", day, lookup_miss=1.0)
+    session.commit()
+    body = client.get("/api/trends/pinterest").json()
+    assert (body["date"], body["week_end"]) == ("2026-12-10", "2026-12-06")
+    # nail: not fit for apparel; old term: stale; teacher: Pinterest doesn't know it
+    assert [i["keyword"] for i in body["items"]] == ["christmas sweatshirt", "dog mom", "nurse shirt"]
+    assert [i["stage"] for i in body["items"]] == ["rising", "emerging", "rising"]
+    assert body["items"][2]["keyword_id"] == looked.id and body["items"][2]["yoy"] is None
+    everything = client.get("/api/trends/pinterest?fit_only=false&sort=yoy").json()["items"]
+    assert [i["keyword"] for i in everything] == ["dog mom", "christmas sweatshirt", "christmas nail", "nurse shirt"]
+    emerging = client.get("/api/trends/pinterest?stage=emerging").json()["items"]
+    assert [i["keyword"] for i in emerging] == ["dog mom"]
+
+
+def test_pinterest_tab_empty(client):
+    assert client.get("/api/trends/pinterest").json() == {"date": None, "week_end": None, "items": []}

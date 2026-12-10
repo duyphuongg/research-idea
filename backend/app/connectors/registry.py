@@ -5,6 +5,7 @@ from app.connectors.base import Connector
 from app.connectors.etsy import EtsyConnector
 from app.connectors.google_daily import GoogleDailyTrendsConnector
 from app.connectors.google_suggest import GoogleSuggestConnector
+from app.connectors.pinterest_trends import PinterestTrendsConnector
 
 ConnectorFactory = Callable[[Settings, dict[str, bool], list[str] | None], list[Connector]]
 
@@ -14,6 +15,7 @@ def make_all_connectors(settings: Settings) -> list[Connector]:
         EtsyConnector(api_key=settings.etsy_api_key),
         GoogleSuggestConnector(),
         GoogleDailyTrendsConnector(),
+        PinterestTrendsConnector(),
     ]
 
 
@@ -50,5 +52,11 @@ def connector_status(settings: Settings, enabled_overrides: dict[str, bool]) -> 
     )
     statuses.append(
         {"name": "shopify", "kind": "competitors", "configured": True, "enabled": enabled_overrides.get("shopify", True)}
+    )
+    statuses.append(
+        {
+            "name": "pinterest_lookup", "kind": "trend", "configured": True,
+            "enabled": enabled_overrides.get("pinterest_lookup", True),
+        }
     )
     return statuses

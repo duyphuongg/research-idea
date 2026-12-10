@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import CompetitionBadge from "@/components/CompetitionBadge";
 import IpBadge from "@/components/IpBadge";
+import PinterestTrends from "@/components/PinterestTrends";
 import Sparkline from "@/components/Sparkline";
 import SourceHealthBanner from "@/components/SourceHealthBanner";
 import WorkMenu, { WorkChip } from "@/components/WorkMenu";
@@ -21,37 +22,38 @@ import {
   Select,
   Tabs,
 } from "@/components/ui";
-import { ApiError, api, type IpLevel, type TrendItem, type TrendQuery } from "@/lib/api";
+import { ApiError, api, type TrendQuery } from "@/lib/api";
+import { ipLevelsFor } from "@/lib/ip";
 import { useApi } from "@/lib/useApi";
 import { formatDay, formatInt, formatNumber, SOURCE_LABEL } from "@/lib/format";
 
 type SortTab = "score" | "opportunity";
+type View = "all" | "pinterest";
 
 const TH = "eyebrow whitespace-nowrap px-4 py-2.5 text-left text-ink-2 max-md:px-2";
 const TD = "px-4 py-3 align-middle max-md:px-2";
 /** Columns that only fit on wider screens; on phones the row keeps rank, keyword, score and the menu. */
 const WIDE = "max-md:hidden";
 
-/** IP labels for every keyword (the check takes ≤ 50 texts per call). Labels only: nothing is hidden. */
-async function ipLevels(items: TrendItem[]): Promise<Map<string, IpLevel>> {
-  const map = new Map<string, IpLevel>();
-  for (let i = 0; i < items.length; i += 50) {
-    const chunk = items.slice(i, i + 50).map((t) => t.keyword);
-    const { results } = await api.checkIp(chunk);
-    results.forEach((r, j) => map.set(chunk[j], r.level));
-  }
-  return map;
+export default function TrendsPage() {
+  return (
+    <Suspense fallback={null}>
+      <TrendRadarPage />
+    </Suspense>
+  );
 }
 
-export default function TrendRadarPage() {
+function TrendRadarPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const view: View = useSearchParams().get("view") === "pinterest" ? "pinterest" : "all";
   const [query, setQuery] = useState<TrendQuery>({ pod_only: true, limit: 100 });
   const [tick, setTick] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
   const key = `${JSON.stringify(query)}#${tick}`;
-  const result = useApi(key, async () => {
+  const result = useApi(view === "all" ? key : null, async () => {
     const page = await api.listTrends(query);
-    return { page, ip: await ipLevels(page.items).catch(() => undefined) };
+    return { page, ip: await ipLevelsFor(page.items.map((t) => t.keyword)).catch(() => undefined) };
   });
   const loading = result.loading;
 
@@ -73,9 +75,21 @@ export default function TrendRadarPage() {
       <PageHeader
         meta={result.data?.page.date && <>Dữ liệu ngày {formatDay(result.data.page.date)}</>}
         title="Từ khoá đang lên"
-        description="Từ khoá người Mỹ đang tìm nhiều hơn trên Etsy và Google. Chọn từ khoá để phân tích ngách rồi làm mẫu."
+        description="Từ khoá người Mỹ đang tìm nhiều hơn trên Etsy, Google và Pinterest. Chọn từ khoá để phân tích ngách rồi làm mẫu."
       />
       <SourceHealthBanner />
+
+      <Tabs<View>
+        label="Nguồn từ khoá"
+        className="mb-5"
+        items={[
+          { value: "all", label: "Mọi nguồn" },
+          { value: "pinterest", label: "Trên Pinterest" },
+        ]}
+        value={view}
+        onChange={(v) => router.replace(v === "pinterest" ? `${pathname}?view=pinterest` : pathname, { scroll: false })}
+      />
+      {view === "pinterest" ? <PinterestTrends /> : <>
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
         <Tabs<SortTab>
@@ -264,6 +278,7 @@ export default function TrendRadarPage() {
           </table>
         </Card>
       )}
+      </>}
     </div>
   );
 }

@@ -162,6 +162,20 @@ export type TrendItem = {
 export type TrendPage = { date: string | null; items: TrendItem[] };
 
 export type TrendSort = "score" | "opportunity";
+export type PinterestStage = "emerging" | "rising" | "peak" | "cooling" | "stable";
+export type PinterestTerm = {
+  keyword_id: number;
+  keyword: string;
+  is_pod_relevant: boolean;
+  /** Change ratios as Pinterest gives them (0.2 = +20%; 100.01 = Pinterest's cap). */
+  wow: number | null;
+  mom: number | null;
+  yoy: number | null;
+  stage: PinterestStage | null;
+};
+export type PinterestPage = { date: string | null; week_end: string | null; items: PinterestTerm[] };
+export type PinterestQuery = { stage?: PinterestStage; fit_only?: boolean; sort?: "mom" | "yoy"; limit?: number };
+
 export type TrendQuery = {
   source?: string;
   origin?: "seed" | "discovered";
@@ -567,6 +581,10 @@ export const api = {
         pod_only: q.pod_only === undefined ? undefined : String(q.pod_only),
         group: q.group === undefined ? undefined : String(q.group),
       })}`,
+    ),
+  listPinterest: (q: PinterestQuery = {}) =>
+    request<PinterestPage>(
+      `/api/trends/pinterest${toQuery({ ...q, fit_only: q.fit_only === undefined ? undefined : String(q.fit_only) })}`,
     ),
   getTrend: (id: number) => request<TrendDetail>(`/api/trends/${id}`),
   listSeeds: () => request<Seed[]>("/api/seeds"),

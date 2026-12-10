@@ -23,9 +23,11 @@ def test_settings_defaults(client):
             {"name": "etsy", "kind": "product", "configured": True, "enabled": True},
             {"name": "google_suggest", "kind": "trend", "configured": True, "enabled": True},
             {"name": "google_daily", "kind": "trend", "configured": True, "enabled": True},
+            {"name": "pinterest_trends", "kind": "trend", "configured": True, "enabled": True},
             {"name": "etsy_signals", "kind": "signals", "configured": True, "enabled": True},
             {"name": "etsy_counts", "kind": "counts", "configured": True, "enabled": True},
             {"name": "shopify", "kind": "competitors", "configured": True, "enabled": True},
+            {"name": "pinterest_lookup", "kind": "trend", "configured": True, "enabled": True},
         ],
     }
 

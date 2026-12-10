@@ -9,6 +9,7 @@ POD Trend Radar tìm ngách áo (t-shirt, sweatshirt, hoodie) đang lên ở th�
 - **Etsy** (API chính thức): listing áo bán chạy theo từng keyword trong Watchlist, listing mới đăng để tìm mẫu bứt phá, thông tin shop (tổng đơn đã bán, số listing, rating).
 - **Google gợi ý tìm kiếm**: cụm người Mỹ hay gõ sau "<keyword> shirt / hoodie / sweatshirt" → ngách con.
 - **Google xu hướng ngày**: chủ đề đang nổi trong ngày ở Mỹ.
+- **Pinterest Trends** (từ 10/12/2026, trang công khai, không cần tài khoản): % tăng tìm kiếm trên Pinterest Mỹ theo tuần/tháng/năm — tra cho từ khoá Watchlist và ~300 từ khoá áo điểm cao nhất, cùng 4 danh sách đang tăng của Pinterest (400 từ, chỉ giữ từ hợp làm áo).
 
 Amazon đã gỡ khỏi app (09/10/2026). Sau mỗi lần quét: chấm điểm ngách → tìm tin đáng báo → gửi 1 thông báo Telegram → sao lưu database.
 
@@ -86,6 +87,8 @@ Danh sách ngách xếp theo **điểm 0–100** cho thị trường Mỹ.
 - Sắp xếp **Cơ hội** = độ hot (nhu cầu + đà tăng) × độ ít cạnh tranh — ngách đang lên mà ít đối thủ lên đầu.
 - Bấm tên ngách → **trang chi tiết**: 5 chỉ số, biểu đồ theo nguồn, keyword liên quan (ngách con/cha), sản phẩm Etsy.
 - Nút **Theo dõi** → đưa ngách vào Watchlist. Link **Phân tích** → trang Phân tích ngách.
+- Tab **Trên Pinterest** (`/trends?view=pinterest`, từ 10/12/2026): từ khoá có số trên Pinterest Mỹ, cột **Tháng** / **Năm** = % tăng so với tháng / năm trước (Pinterest giới hạn ở >+10000%), cột **Giai đoạn**: Mới nổi (năm tăng ≥ 1.000%), Đang tăng (tháng tăng ≥ 20%, tuần không giảm), Đỉnh (tháng tăng nhưng tuần giảm), Giảm, Ổn định. Bấm từ khoá → công cụ Nghiên cứu tag. Pinterest chỉ có số cho từ khoá đủ nhiều người tìm (khoảng 1/8 từ khoá của app); từ không có số được tra lại sau 7 ngày. Số liệu Pinterest trễ vài ngày (dòng đầu ghi tuần kết thúc ngày nào).
+- Pinterest cũng góp vào **Điểm**: % tăng theo tháng là một nguồn đà tăng (không tính vào nhu cầu nếu từ khoá đã có nguồn khác).
 
 ### Ngách mới nổi (`/topics`)
 
@@ -261,7 +264,7 @@ Các dịp bán hàng ở Mỹ (Halloween, Black Friday–Cyber Monday, 11.11, 1
 ### Cài đặt (`/settings`)
 
 - **Watchlist keyword**: danh sách hiện tại, bấm để mở trang chi tiết, xóa keyword (thêm keyword ở trang Watchlist).
-- **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Etsy bứt phá, Etsy đếm cạnh tranh, Đối thủ Shopify), trạng thái lần quét gần nhất. Nút **Quét ngay**.
+- **Nguồn dữ liệu**: bật/tắt từng nguồn (Etsy, Google gợi ý, Google xu hướng ngày, Pinterest xu hướng, Pinterest tra từ khoá, Etsy bứt phá, Etsy đếm cạnh tranh, Đối thủ Shopify), trạng thái lần quét gần nhất. Nút **Quét ngay**.
 - **Lịch sử quét**: từng lần quét, nguồn, số bản ghi, lỗi (nếu có).
 
 Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví dụ "8 nguồn ổn · 2 giờ trước"); bấm để xem từng nguồn quét lần cuối khi nào. Chữ **vàng** = có nguồn lỗi hoặc chưa cài — khi đó khối tự mở ra.
@@ -280,6 +283,7 @@ Khối **"Bản in hôm nay"** ở đáy menu trái: 1 dòng tóm tắt (ví d�
 | `backend/config/topics.yaml` | Ngách mới nổi: số listing/shop tối thiểu, mức gộp, từ chung bị bỏ, tin 🧭 |
 | `backend/config/us_calendar.yaml` | Dịp lễ, ngày fulfillment |
 | `backend/config/pod_filter.yaml` | Từ loại khỏi Trend Radar |
+| `backend/config/pinterest.yaml` | Pinterest: bật/tắt, danh sách đang tăng, số từ khoá tra mỗi lần quét, ngưỡng giai đoạn |
 
 | Vấn đề | Cách xử lý |
 | --- | --- |

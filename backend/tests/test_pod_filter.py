@@ -99,3 +99,12 @@ def test_digit_rule_only_blocks_all_digit_tokens():
     rules = PodFilterRules(blocklist=(), allow=frozenset({"school"}))
     assert is_pod_relevant("100th day of school shirt", origin="discovered", has_parent=False, rules=rules) is True
     assert is_pod_relevant("school 727", origin="discovered", has_parent=False, rules=rules) is False
+
+
+def test_pinterest_non_apparel_terms_blocked():
+    from app.analysis.pod_filter import is_pod_relevant
+
+    assert not is_pod_relevant("christmas nail", origin="discovered", has_parent=False)
+    assert not is_pod_relevant("christmas wallpaper", origin="discovered", has_parent=False)
+    assert is_pod_relevant("christmas sweatshirt", origin="discovered", has_parent=False)
+    assert is_pod_relevant("matching christmas outfit", origin="discovered", has_parent=False)

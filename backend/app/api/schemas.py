@@ -122,6 +122,22 @@ class TrendPage(BaseModel):
     items: list[TrendOut]
 
 
+class PinterestTermOut(BaseModel):
+    keyword_id: int
+    keyword: str
+    is_pod_relevant: bool
+    wow: float | None  # change ratios as Pinterest gives them (0.2 = +20%)
+    mom: float | None
+    yoy: float | None
+    stage: Literal["emerging", "rising", "peak", "cooling", "stable"] | None
+
+
+class PinterestPage(BaseModel):
+    date: date | None  # scan date of the rows shown
+    week_end: date | None  # last day of Pinterest's data week
+    items: list[PinterestTermOut]
+
+
 class SignalPoint(BaseModel):
     date: date
     value: float

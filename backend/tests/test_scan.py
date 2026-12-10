@@ -81,12 +81,12 @@ def test_registry_filters_unconfigured_and_disabled():
     configured = Settings(etsy_api_key="k", _env_file=None)
     unconfigured = Settings(etsy_api_key=None, _env_file=None)
 
-    assert [c.name for c in build_connectors(configured, {})] == ["etsy", "google_suggest", "google_daily"]
-    assert [c.name for c in build_connectors(configured, {"etsy": False})] == ["google_suggest", "google_daily"]
+    assert [c.name for c in build_connectors(configured, {})] == ["etsy", "google_suggest", "google_daily", "pinterest_trends"]
+    assert [c.name for c in build_connectors(configured, {"etsy": False})] == ["google_suggest", "google_daily", "pinterest_trends"]
     assert [c.name for c in build_connectors(configured, {}, only=["google_daily"])] == ["google_daily"]
     assert [c.name for c in build_connectors(configured, {}, only=["amazon"])] == []
-    assert [c.name for c in build_connectors(configured, {"google_daily": False})] == ["etsy", "google_suggest"]
-    assert [c.name for c in build_connectors(unconfigured, {})] == ["google_suggest", "google_daily"]
+    assert [c.name for c in build_connectors(configured, {"google_daily": False})] == ["etsy", "google_suggest", "pinterest_trends"]
+    assert [c.name for c in build_connectors(unconfigured, {})] == ["google_suggest", "google_daily", "pinterest_trends"]
     assert connector_status(unconfigured, {"etsy": False})[0] == {
         "name": "etsy", "kind": "product", "configured": False, "enabled": False
     }

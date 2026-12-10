@@ -26,6 +26,10 @@ export const GLOSSARY = {
   chi_pod: "Ẩn cụm từ không phải nhu cầu mua áo (tên người, tin tức, sản phẩm khác…).",
   gop_y: "Gộp các từ khoá cùng một ý (christmas shirt, christmas sweatshirt… → christmas) và ẩn từ khoá chỉ gồm từ chung như loại áo, “gift”, “comfort color”. Danh sách từ chung nằm trong config/topics.yaml.",
   ban_chay_hot: "Top 10% sản phẩm tăng nhanh nhất trong cùng loại áo.",
+  giai_doan_pinterest:
+    "Theo % tăng trên Pinterest: Mới nổi = tăng ≥ 1.000% so với năm trước (năm ngoái gần như chưa ai tìm); Đang tăng = tăng ≥ 20% so với tháng trước và tuần này không giảm; Đỉnh = tháng tăng nhưng tuần này giảm; Giảm = tháng này giảm; Ổn định = còn lại.",
+  pinterest_nguon:
+    "% tăng tìm kiếm trên Pinterest Mỹ (Pinterest Trends, số theo tuần) của từ khoá trong Watchlist và từ khoá áo điểm cao nhất, tra lại mỗi 3 ngày, cùng từ khoá áo trong danh sách đang tăng của Pinterest. Pinterest chỉ có số cho từ khoá đủ nhiều người tìm. Người dùng Pinterest tìm ý tưởng quà và trang trí trước khi mua vài tuần.",
 } as const;
 
 export type GlossaryKey = keyof typeof GLOSSARY;

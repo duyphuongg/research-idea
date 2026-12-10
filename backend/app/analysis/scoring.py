@@ -28,7 +28,11 @@ PRIMARY_METRICS = {
     "google_suggest": "suggest_score",
     "google_daily": "traffic",
     "etsy_signals": "breakout_tag_count",
+    "pinterest": "mom",
 }
+# Sources whose primary metric already is a growth ratio: growth is its latest value, not a series comparison.
+# Pinterest gives no comparable volume (its counts are relative to each response), only week/month/year changes.
+DIRECT_GROWTH = {"pinterest": "mom"}
 COMPETITION_KEY = ("etsy", "listing_count_tshirt")
 ACTIVE_DAYS = 7
 HISTORY_DAYS = 30
@@ -128,7 +132,7 @@ def score_keywords(
                 continue
             sources.append(source)
             demand_raw[source][keyword_id] = current
-            growth = series_growth(series, today)
+            growth = current if source in DIRECT_GROWTH else series_growth(series, today)
             if growth is not None:
                 growths[keyword_id][source] = growth
         if not sources:
@@ -146,7 +150,9 @@ def score_keywords(
 
     results = []
     for keyword_id, sources in active.items():
-        demand = mean(shrink(demand_pct[s][keyword_id], len(demand_raw[s])) for s in sources)
+        # a growth ratio is no volume: it stands in for demand only when the keyword has nothing else
+        volume_sources = [s for s in sources if s not in DIRECT_GROWTH] or sources
+        demand = mean(shrink(demand_pct[s][keyword_id], len(demand_raw[s])) for s in volume_sources)
         rising = sum(1 for g in growths.get(keyword_id, {}).values() if g > RISING_GROWTH)
         momentum = None
         if keyword_id in mean_growth:

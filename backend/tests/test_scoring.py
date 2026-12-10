@@ -133,3 +133,33 @@ def test_amazon_signals_are_ignored():
     results = {r.keyword_id: r for r in score_keywords(signals, TODAY)}
     assert set(results) == {2}
     assert results[2].sources == ("etsy",)
+
+
+def test_pinterest_growth_comes_from_its_month_change():
+    from datetime import date
+
+    from app.analysis.scoring import score_keywords
+
+    today = date(2026, 12, 10)
+    signals = {
+        1: {("pinterest", "mom"): [(today, 3.0)]},  # +300% month on month
+        2: {("pinterest", "mom"): [(today, -0.2)]},
+    }
+    by_id = {r.keyword_id: r for r in score_keywords(signals, today)}
+    assert by_id[1].sources == ("pinterest",) and by_id[1].growth == 3.0 and by_id[1].sources_rising == 1
+    assert by_id[2].growth == -0.2 and by_id[2].momentum == 0.0
+
+
+def test_pinterest_growth_is_not_demand_next_to_volume():
+    from datetime import date
+
+    from app.analysis.scoring import score_keywords
+
+    today = date(2026, 12, 10)
+    other = {("google_suggest", "suggest_score"): [(today, 5.0)]}
+    base = {("google_suggest", "suggest_score"): [(today, 10.0)]}
+    alone = {r.keyword_id: r for r in score_keywords({1: base, 2: other}, today)}
+    with_pin = {r.keyword_id: r for r in score_keywords({1: {**base, ("pinterest", "mom"): [(today, -0.5)]}, 2: other}, today)}
+    assert alone[1].demand == with_pin[1].demand  # demand still from Google only
+    assert with_pin[1].sources == ("google_suggest", "pinterest") and with_pin[1].growth == -0.5
+    assert with_pin[1].momentum == 0.0  # falling on Pinterest lowers momentum instead

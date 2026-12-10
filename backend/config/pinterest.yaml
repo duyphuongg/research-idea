@@ -1,0 +1,11 @@
+# Pinterest Trends (Mỹ). Chỉnh tự do.
+enabled: true
+# Danh sách từ khoá đang tăng của Pinterest (để tìm từ khoá mới), mỗi bộ 100 từ khoá: 1 = tìm nhiều nhất theo
+# tháng, 2 = theo năm, 3 = tăng mạnh so với năm trước (từ mới), 4 = tăng mạnh so với tháng trước (theo mùa)
+presets: [1, 2, 3, 4]
+# Tra % tăng trên Pinterest cho từ khoá của mình (Watchlist + từ khoá áo điểm cao nhất), 20 từ mỗi lượt gọi;
+# mỗi từ tra lại sau 3 ngày, từ Pinterest không có dữ liệu thì 7 ngày sau mới tra lại
+lookup_limit: 300
+# Giai đoạn (số là tỉ lệ: 0,2 = +20%, 10 = +1.000%)
+emerging_yoy: 10   # tăng ≥ 1.000% so với năm trước = "Mới nổi" (năm ngoái gần như chưa có)
+rising_mom: 0.2    # tăng ≥ 20% so với tháng trước: tuần không giảm = "Đang tăng", tuần giảm = "Đỉnh"

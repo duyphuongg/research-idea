@@ -6,10 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.analysis.pinterest import load_pinterest_config, pinterest_stage
 from app.analysis.scoring import HISTORY_DAYS
 from app.analysis.topics import load_topics_config, topic_key
 from app.api.deps import get_session
 from app.api.schemas import (
+    PinterestPage,
+    PinterestTermOut,
     RelatedKeywordOut,
     SignalPoint,
     SignalSeries,
@@ -165,6 +168,56 @@ def _group_by_idea(rows: list[tuple[KeywordScore, Keyword]]):
         variants[keyword.id] = []
         kept.append((score, keyword))
     return kept, variants
+
+
+PINTEREST_FRESH_DAYS = 7  # lookups refresh every 3 days; older reads are dropped
+
+
+@router.get("/trends/pinterest", response_model=PinterestPage)
+def pinterest_trends(
+    stage: Literal["emerging", "rising", "peak", "cooling", "stable"] | None = None,
+    fit_only: bool = True,
+    sort: Literal["mom", "yoy"] = "mom",
+    limit: int = Query(200, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> PinterestPage:
+    """Each keyword's latest Pinterest read of the last week (lists + lookups), with its lifecycle stage."""
+    latest = session.scalar(select(func.max(TrendSignal.date)).where(TrendSignal.source == "pinterest"))
+    if latest is None:
+        return PinterestPage(date=None, week_end=None, items=[])
+    values: dict[int, dict[str, float]] = defaultdict(dict)
+    read_on: dict[int, date] = {}
+    for keyword_id, metric, value, day in session.execute(
+        select(TrendSignal.keyword_id, TrendSignal.metric, TrendSignal.value, TrendSignal.date)
+        .where(
+            TrendSignal.source == "pinterest", TrendSignal.metric != "lookup_miss",
+            TrendSignal.date > latest - timedelta(days=PINTEREST_FRESH_DAYS),
+        )
+        .order_by(TrendSignal.date)
+    ):
+        if read_on.get(keyword_id) != day:  # a newer read replaces the older one
+            values[keyword_id], read_on[keyword_id] = {}, day
+        values[keyword_id][metric] = value
+    keywords = {k.id: k for k in session.scalars(select(Keyword).where(Keyword.id.in_(list(values))))}
+    cfg = load_pinterest_config()
+    items = []
+    for keyword_id, m in values.items():
+        kw = keywords[keyword_id]
+        if fit_only and not kw.is_pod_relevant:
+            continue
+        row_stage = pinterest_stage(m.get("wow"), m.get("mom"), m.get("yoy"), cfg)
+        if stage is not None and row_stage != stage:
+            continue
+        items.append(
+            PinterestTermOut(
+                keyword_id=kw.id, keyword=kw.text, is_pod_relevant=kw.is_pod_relevant,
+                wow=m.get("wow"), mom=m.get("mom"), yoy=m.get("yoy"), stage=row_stage,
+            )
+        )
+    items.sort(key=lambda i: (getattr(i, sort) is None, -(getattr(i, sort) or 0), i.keyword))
+    ends = [read_on[k] - timedelta(days=int(m["lag_days"])) for k, m in values.items() if "lag_days" in m]
+    week_end = max(ends) if ends else None
+    return PinterestPage(date=latest, week_end=week_end, items=items[:limit])
 
 
 @router.get("/trends/{keyword_id}", response_model=TrendDetail)

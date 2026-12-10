@@ -1,0 +1,67 @@
+{
+ "values": [
+  {
+   "normalizedCount": 1,
+   "mom_change": {
+    "index": 100,
+    "value": 100.01
+   },
+   "seasonality_score": 0.9486639,
+   "affinity": null,
+   "l1_interest_ids": [],
+   "term": "good morning december",
+   "wow_change": {
+    "index": 95,
+    "value": 30
+   },
+   "yoy_change": {
+    "index": 82,
+    "value": 0.5
+   },
+   "searchCount": 1,
+   "reverseRank": 100
+  },
+  {
+   "normalizedCount": 0,
+   "mom_change": {
+    "index": 87,
+    "value": 100.01
+   },
+   "seasonality_score": 0.8702116,
+   "affinity": null,
+   "l1_interest_ids": [],
+   "term": "christmas season good morning",
+   "wow_change": {
+    "index": 74,
+    "value": 15
+   },
+   "yoy_change": {
+    "index": 93,
+    "value": 1
+   },
+   "searchCount": 0,
+   "reverseRank": 87
+  },
+  {
+   "normalizedCount": 1,
+   "mom_change": {
+    "index": 8,
+    "value": 30
+   },
+   "seasonality_score": 0.9835372,
+   "affinity": null,
+   "l1_interest_ids": [],
+   "term": "classroom elf ideas",
+   "wow_change": {
+    "index": 61,
+    "value": 10
+   },
+   "yoy_change": {
+    "index": 79,
+    "value": 0.5
+   },
+   "searchCount": 1,
+   "reverseRank": 8
+  }
+ ]
+}

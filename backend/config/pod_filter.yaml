@@ -43,6 +43,30 @@ blocklist:
   - designs
   - ideas
   - embroidery machine
+  # 10/12/2026 Pinterest: tìm kiếm không phải mẫu áo (từ khoá đã ở dạng số ít khi so)
+  - nail
+  - nail art
+  - hairstyle
+  - makeup
+  - recipe
+  - wallpaper
+  - diy
+  - craft
+  - preschool
+  - toddler activity
+  - tattoo
+  - crochet pattern
+  - decor idea
+  - dress
+  - dresse
+  - dessert
+  - appetizer
+  - side dish
+  - side dishe
+  - image
+  - background
+  - aesthetic
+  - good morning
 # allow: từ đơn cho thấy ngách POD (dùng cho keyword không có parent, vd Daily Trends).
 allow:
   apparel: [shirt, tee, tshirt, hoodie, sweatshirt, crewneck, apparel, gift, merch]
