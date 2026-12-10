@@ -198,6 +198,7 @@ def trim_images(listing: dict[str, Any]) -> dict[str, Any]:
 def tracked_listing_ids(session: Session, today: date, config: SignalsConfig) -> set[str]:
     cutoff = today - timedelta(days=config.track_days)
     cutoff_dt = datetime.combine(cutoff, time.min)
+    hot_cutoff_dt = datetime.combine(today - timedelta(days=config.hot_track_days), time.min)
     rows = session.scalars(
         select(Product.external_id)
         .join(ListingSignal, ListingSignal.product_id == Product.id)
@@ -207,6 +208,8 @@ def tracked_listing_ids(session: Session, today: date, config: SignalsConfig) ->
             or_(
                 Product.listed_at >= cutoff_dt,
                 (Product.listed_at.is_(None)) & (ListingSignal.discovered_on >= cutoff),
+                # A design still selling at two months keeps selling: stopping at track_days froze its numbers
+                ListingSignal.status.in_(SIGNAL_KEEP) & (Product.listed_at >= hot_cutoff_dt),
             ),
             # Cold listings (older than cold_after_days and saved less than cold_min_saves_per_day per day of age)
             # are no longer refreshed: on 2026-12-03 that was 94% of listings over a week old, and none of them

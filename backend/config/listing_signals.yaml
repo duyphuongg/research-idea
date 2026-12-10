@@ -19,10 +19,17 @@ queries:
   - teacher shirt
   - embroidered sweatshirt
   - vintage graphic tee
+  # Thêm 10/12/2026 sau khi so với podtrends: mẫu bán tốt mình hay thiếu thuộc các chủ đề này (shop chưa từng gặp)
+  - bookish sweatshirt
+  - book lover shirt
+  - custom pet photo shirt
+  - vintage christmas sweatshirt
+  - embroidered christmas sweatshirt
 seed_query_suffix: shirt        # thêm "<seed> shirt" cho mỗi seed đang theo dõi
 pages_per_query: 3              # 100 listing / trang, sắp theo ngày tạo
 max_age_days: 45                # chỉ nhận listing đăng trong 45 ngày
-track_days: 60                  # ngừng cập nhật sau 60 ngày tuổi
+track_days: 60                  # ngừng cập nhật sau 60 ngày tuổi …
+hot_track_days: 120             # … trừ mẫu vẫn đang bán tốt: cập nhật tới 120 ngày tuổi (10/12 thêm; ~3 lượt Etsy mỗi lần quét)
 max_tracked: 50000
 shop_discovery_top: 1500      # mỗi lần quét đọc thêm mẫu mới của 1.500 shop bán chạy nhất (+ shop đang theo dõi); 04/12 tăng từ 600 sau khi so với podtrends: nhiều mẫu áo đang thắng nằm ở shop hạng ~1.100
 shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ max_age_days) mỗi shop

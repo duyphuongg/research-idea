@@ -32,6 +32,7 @@ class SignalsConfig:
     pages_per_query: int = 3
     max_age_days: int = 30
     track_days: int = 45
+    hot_track_days: int = 120  # listings still selling (a signal or graduated) are refreshed up to this age
     max_tracked: int = 50000
     shop_discovery_top: int = 600  # also read new listings of this many top shops (+ watched shops) per scan
     shop_discovery_per_shop: int = 60  # newest originally-created listings taken from each shop

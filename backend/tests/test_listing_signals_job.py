@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -496,6 +496,28 @@ def test_cold_listings_are_no_longer_tracked(session):
     add(5, None, 0)  # unknown age: kept
     session.commit()
     assert tracked_listing_ids(session, DAY1, SignalsConfig(queries=())) == {"1", "3", "4", "5"}
+
+
+def test_selling_listings_tracked_past_track_days(session):
+    from datetime import datetime
+
+    from app.pipeline.listing_signals import tracked_listing_ids
+
+    def add(n, days_old, status):
+        listed = datetime.combine(DAY1, datetime.min.time()) - timedelta(days=days_old)
+        p = Product(source="etsy", external_id=str(n), title="t", url="u", product_type="tshirt", listed_at=listed)
+        session.add(p)
+        session.flush()
+        session.add(ListingSignal(product_id=p.id, discovered_on=DAY1, discovery_query="q", status=status,
+                                  age_days=days_old, saves=500, updated_on=DAY1))
+
+    add(1, 80, "graduated")  # still selling at 80 days: kept
+    add(2, 80, "steady_grower")
+    add(3, 80, "normal")  # past track_days and not selling: dropped
+    add(4, 130, "graduated")  # past hot_track_days: dropped
+    session.commit()
+    cfg = SignalsConfig(queries=(), track_days=60, hot_track_days=120)
+    assert tracked_listing_ids(session, DAY1, cfg) == {"1", "2"}
 
 
 async def test_shop_discovery_reads_shops_concurrently_in_order():
