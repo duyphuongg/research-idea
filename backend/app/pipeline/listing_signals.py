@@ -21,14 +21,14 @@ from app.analysis.listing_signals import (
     load_signals_config,
 )
 from app.analysis.velocity import SnapshotPoint
-from app.connectors.base import ConnectorError, NormalizedBatch, NormalizedSignal
-from app.connectors.etsy import BASE_URL, _created_at, _to_product
+from app.connectors.base import ConnectorError, NormalizedBatch, NormalizedSignal, ShopInfo
+from app.connectors.etsy import BASE_URL, _created_at, _to_product, shop_info_from_payload
 from app.connectors.http import RateLimiter, Sleep, request_with_retry
 from app.keywords import canonical_keyword
-from app.models import ExtTrackedListing, ListingSignal, Product, ProductKeyword, ProductSnapshot
+from app.models import ExtTrackedListing, ListingSignal, Product, ProductKeyword, ProductSnapshot, ScanRun, Shop
 from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.shops import refresh_watched_shops
-from app.pipeline.store import persist_batch, upsert_product
+from app.pipeline.store import persist_batch, upsert_product, upsert_shop
 from app.services.shops import shop_metrics
 
 logger = logging.getLogger(__name__)
@@ -39,6 +39,7 @@ MAX_CONSECUTIVE_FAILED_CHUNKS = 3
 MIN_RETURNED_FRACTION = 0.5
 MAX_CONSECUTIVE_FAILED_QUERIES = 3
 FATAL_STATUSES = {401, 403}
+US_SHOP_LOCATION = "United States"
 SIGNAL_KEEP = (*BREAKOUT_STATUSES, "graduated")
 
 
@@ -90,6 +91,21 @@ class EtsySignalsClient:
             data = await self._get_json(
                 "/listings/active",
                 {"keywords": query, "sort_on": "created", "sort_order": "desc",
+                 "limit": PAGE_SIZE, "offset": page * PAGE_SIZE},
+            )
+            batch = data.get("results", [])
+            results.extend(batch)
+            if len(batch) < PAGE_SIZE:
+                break
+        return results
+
+    async def search_top(self, query: str, pages: int) -> list[dict[str, Any]]:
+        """Etsy's relevance-ranked results from US shops: mostly long-selling listings, used to meet shops."""
+        results: list[dict[str, Any]] = []
+        for page in range(pages):
+            data = await self._get_json(
+                "/listings/active",
+                {"keywords": query, "sort_on": "score", "shop_location": US_SHOP_LOCATION,
                  "limit": PAGE_SIZE, "offset": page * PAGE_SIZE},
             )
             batch = data.get("results", [])
@@ -236,8 +252,12 @@ STALE_BIG_SHOP_MIN_SOLD = 10000  # big shops whose data went stale are read too,
 STALE_BIG_SHOP_SHARE = 0.2  # … taking at most this share of the shop budget
 
 
-def discovery_shops(session: Session, top: int) -> list[tuple[int, str]]:
-    """Shops whose new listings to read: watched ones, the best sellers of the last 7 days, and big stale shops."""
+def discovery_shops(session: Session, top: int, every_scan: int = 0, parity: int = 0) -> list[tuple[int, str]]:
+    """Shops whose new listings to read: watched ones, the best sellers of the last 7 days, and big stale shops.
+
+    With `every_scan` > 0 only that many best sellers are read on every scan; the rest of the `top` are read on
+    alternate scans (shops whose id parity matches `parity`), so twice as many shops fit the same Etsy quota.
+    """
     if top <= 0:
         return []
     metrics = shop_metrics(session)
@@ -246,12 +266,67 @@ def discovery_shops(session: Session, top: int) -> list[tuple[int, str]]:
                      key=lambda m: (-m.sales_7d.value / max(m.sales_7d.days, 1), m.shop.id))
     stale = sorted((m for m in metrics if m.sales_7d is None and (m.sold_count or 0) >= STALE_BIG_SHOP_MIN_SOLD),
                    key=lambda m: (-(m.sold_count or 0), m.shop.id))[: int(top * STALE_BIG_SHOP_SHARE)]
-    out: dict[int, str] = {}
-    for m in watched + stale + selling:
-        if len(out) >= top + len(watched):
-            break
+    limit = top + len(watched)
+    out: dict[int, str] = {m.shop.id: m.shop.name for m in watched}
+    if every_scan <= 0:
+        for m in stale + selling:
+            if len(out) >= limit:
+                break
+            out.setdefault(m.shop.id, m.shop.name)
+        return list(out.items())
+    for m in selling[:every_scan]:
         out.setdefault(m.shop.id, m.shop.name)
+    tail: dict[int, str] = {}
+    for m in stale + selling[every_scan:]:
+        if len(out) + len(tail) >= limit:
+            break
+        if m.shop.id not in out:
+            tail.setdefault(m.shop.id, m.shop.name)
+    out.update((sid, name) for sid, name in tail.items() if sid % 2 == parity % 2)
     return list(out.items())
+
+
+async def find_new_shops(
+    client: EtsySignalsClient, config: SignalsConfig, known: set[int]
+) -> tuple[list[ShopInfo], list[str]]:
+    """US shops never seen before, met through Etsy's relevance-ranked search of the configured queries.
+
+    The newest-first searches only meet shops that happen to list during a scan, so big shops that list rarely
+    stayed unknown. Each new shop costs one shop request; non-US shops are dropped.
+    """
+    errors: list[str] = []
+    if config.new_shop_search_pages <= 0 or config.new_shops_per_scan <= 0:
+        return [], errors
+    candidates: dict[int, None] = {}
+    for query in dict.fromkeys(config.queries):
+        if len(candidates) >= config.new_shops_per_scan:
+            break
+        try:
+            found = await client.search_top(query, config.new_shop_search_pages)
+        except ConnectorError as exc:
+            if exc.status in FATAL_STATUSES:
+                raise
+            errors.append(f"new shops, {query}: {exc}")
+            continue
+        for item in found:
+            sid = item.get("shop_id")
+            if isinstance(sid, int) and sid not in known and len(candidates) < config.new_shops_per_scan:
+                candidates.setdefault(sid)
+    infos: list[ShopInfo] = []
+    for sid in candidates:
+        if client.remaining_today is not None and client.remaining_today < config.quota_reserve:
+            errors.append(f"new shops stopped: {client.remaining_today} Etsy requests left today")
+            break
+        try:
+            info = shop_info_from_payload(await client.get_shop(sid))
+        except ConnectorError as exc:
+            if exc.status in FATAL_STATUSES:
+                raise
+            errors.append(f"new shop {sid}: {exc}")
+            continue
+        if info is not None:
+            infos.append(info)
+    return infos, errors
 
 
 def gone_listing_ids(session: Session) -> set[str]:
@@ -506,14 +581,25 @@ async def run_listing_signals(
         with session_factory() as session:
             tracked = tracked_listing_ids(session, today, config)
             skip = gone_listing_ids(session)
-            shops = discovery_shops(session, config.shop_discovery_top)
+            parity = session.scalar(select(func.count()).select_from(ScanRun).where(ScanRun.source == SOURCE)) or 0
+            shops = discovery_shops(session, config.shop_discovery_top, config.shop_discovery_every_scan, parity)
+            known_shops = set(session.scalars(select(Shop.id)))
         records = gone_total = 0
         got_details = False
         seen: set[str] = set()
         async with client_factory(api_key) as client:
+            new_shops, shop_errors = await find_new_shops(client, config, known_shops)
+            if new_shops:
+                with session_factory() as session:
+                    for info in new_shops:
+                        upsert_shop(session, info, today)
+                    session.commit()
+                logger.info("Listing signals: %d new shops found", len(new_shops))
+            shops = [(info.shop_id, info.name) for info in new_shops] + shops
             ids, discovery, errors = await collect_listings(
                 client, config, keywords, tracked, today, skip, shops
             )
+            errors = shop_errors + errors
             async for details, chunk_error in client.iter_batches(ids, config.concurrency):
                 if chunk_error:
                     errors.append(chunk_error)

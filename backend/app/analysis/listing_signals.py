@@ -36,6 +36,10 @@ class SignalsConfig:
     max_tracked: int = 50000
     shop_discovery_top: int = 600  # also read new listings of this many top shops (+ watched shops) per scan
     shop_discovery_per_shop: int = 60  # newest originally-created listings taken from each shop
+    # 0 = every discovery shop each scan; else only this many top sellers each scan, the rest on alternate scans
+    shop_discovery_every_scan: int = 0
+    new_shop_search_pages: int = 0  # relevance-search pages per query used to meet unknown shops (0 = off)
+    new_shops_per_scan: int = 100  # unknown shops registered and read per scan
     cold_after_days: int = 7  # older listings are only refreshed while they get at least …
     cold_min_saves_per_day: float = 0.3  # … this many saves per day of age (signals are always kept)
     quota_reserve: int = 800  # stop shop discovery when Etsy's remaining daily requests fall below this

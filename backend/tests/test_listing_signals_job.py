@@ -576,3 +576,71 @@ async def test_iter_batches_keeps_good_chunks_of_an_aborting_window():
     got = [d["listing_id"] async for details, _ in client.iter_batches(ids, 4) for d in details]
     assert got == list(range(100))  # the window's good chunk is used, then the run stops (3 failed in a row)
     assert client.failed_ids == {str(i) for i in range(100, 500)}
+
+
+def test_shop_discovery_rotates_the_tail_by_shop_id(session):
+    from app.models import Shop, ShopSnapshot
+    from app.pipeline.listing_signals import discovery_shops
+
+    for sid in range(1, 7):  # shop 1 sells most, shop 6 least
+        session.add(Shop(id=sid, name=f"S{sid}", first_seen=DAY1, last_seen=DAY1))
+        session.add(ShopSnapshot(shop_id=sid, date=date(2026, 9, 29), sold_count=0))
+        session.add(ShopSnapshot(shop_id=sid, date=DAY1, sold_count=100 - sid))
+    session.commit()
+    even = [sid for sid, _ in discovery_shops(session, 5, every_scan=2, parity=0)]
+    odd = [sid for sid, _ in discovery_shops(session, 5, every_scan=2, parity=1)]
+    assert even == [1, 2, 4]  # top 2 every scan; ranks 3-5 only when their id matches the parity
+    assert odd == [1, 2, 3, 5]
+    assert [sid for sid, _ in discovery_shops(session, 5)] == [1, 2, 3, 4, 5]  # no rotation by default
+
+
+async def test_find_new_shops_registers_unknown_us_shops():
+    from app.pipeline.listing_signals import find_new_shops
+
+    class Client:
+        remaining_today = 4000
+        searched: list[str] = []
+        shop_calls: list[int] = []
+
+        async def search_top(self, query, pages):
+            Client.searched.append(query)
+            return [{"listing_id": 1, "shop_id": 10}, {"listing_id": 2, "shop_id": 11},
+                    {"listing_id": 3, "shop_id": 12}, {"listing_id": 4, "shop_id": 13}]
+
+        async def get_shop(self, shop_id):
+            Client.shop_calls.append(shop_id)
+            return {**US, "shop_id": shop_id, "shop_name": f"S{shop_id}", "is_shop_us_based": shop_id != 12}
+
+    cfg = SignalsConfig(queries=("a", "b"), new_shop_search_pages=1, new_shops_per_scan=2)
+    infos, errors = await find_new_shops(Client(), cfg, known={10})
+    assert [i.shop_id for i in infos] == [11]  # 10 known; 12 not US; 13 over the per-scan cap
+    assert Client.shop_calls == [11, 12] and Client.searched == ["a"]  # cap reached: no second search
+    assert errors == []
+    off, _ = await find_new_shops(Client(), SignalsConfig(queries=("a",)), known=set())
+    assert off == []
+
+
+async def test_new_shops_are_stored_and_read(session_factory, session):
+    from app.models import Shop
+
+    cfg = SignalsConfig(queries=("shirt",), pages_per_query=1, shop_discovery_top=0,
+                        new_shop_search_pages=1, new_shops_per_scan=5)
+
+    def search(request):
+        if request.url.params.get("sort_on") == "score":
+            assert request.url.params.get("shop_location") == "United States"
+            return httpx.Response(200, json={"count": 1, "results": [{"listing_id": 900, "shop_id": 7}]})
+        return httpx.Response(200, json={"count": 0, "results": []})
+
+    shop7 = {**US, "shop_id": 7, "shop_name": "FoundShop"}
+    with respx.mock:
+        respx.get(url__startswith=SEARCH_URL).mock(side_effect=search)
+        respx.get(url__regex=r".*/shops/7/listings/active.*").mock(return_value=httpx.Response(
+            200, json={"count": 1, "results": [{"listing_id": 701, "original_creation_timestamp": OCT1}]}))
+        respx.get(url__regex=r".*/shops/7$").mock(return_value=httpx.Response(200, json=shop7))
+        respx.get(url__startswith=BATCH_URL).mock(return_value=httpx.Response(
+            200, json={"count": 1, "results": [listing(701, "Found Shirt", 10, 2, ["x"], shop=shop7)]}))
+        await run_listing_signals(session_factory, "k", [], DAY1, config=cfg, client_factory=client_factory)
+    session.expire_all()
+    assert session.get(Shop, 7).name == "FoundShop"
+    assert [s.discovery_query for s in session.scalars(select(ListingSignal))] == ["shop: FoundShop"]

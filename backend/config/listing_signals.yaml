@@ -31,7 +31,10 @@ max_age_days: 45                # chỉ nhận listing đăng trong 45 ngày
 track_days: 60                  # ngừng cập nhật sau 60 ngày tuổi …
 hot_track_days: 120             # … trừ mẫu vẫn đang bán tốt: cập nhật tới 120 ngày tuổi (10/12 thêm; ~3 lượt Etsy mỗi lần quét)
 max_tracked: 50000
-shop_discovery_top: 1500      # mỗi lần quét đọc thêm mẫu mới của 1.500 shop bán chạy nhất (+ shop đang theo dõi); 04/12 tăng từ 600 sau khi so với podtrends: nhiều mẫu áo đang thắng nằm ở shop hạng ~1.100
+shop_discovery_top: 2800      # đọc thêm mẫu mới của 2.800 shop bán chạy nhất (+ shop đang theo dõi); 04/12: 600 → 1.500; 17/12: → 2.800 vì nhiều mẫu đang thắng nằm ở shop hạng 1.500–2.800 (4–12 đơn/ngày)
+shop_discovery_every_scan: 200  # … 200 shop đầu được đọc mỗi lần quét; các shop còn lại mỗi ngày đọc một lần (sáng một nửa, tối một nửa) để không tốn thêm lượt Etsy
+new_shop_search_pages: 1      # mỗi từ khoá ở trên tìm thêm 1 trang "bán chạy" (chỉ shop ở Mỹ) để gặp shop chưa biết; 0 = tắt. 17/12 thêm: 55 shop Mỹ bán tốt mà app chưa từng gặp
+new_shops_per_scan: 50        # … mỗi lần quét nhận tối đa 50 shop mới (mỗi shop tốn 2 lượt gọi Etsy)
 shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ max_age_days) mỗi shop
 cold_after_days: 7            # mẫu quá 7 ngày tuổi chỉ được cập nhật tiếp nếu …
 cold_min_saves_per_day: 0.3   # … có ≥ 0,3 lượt lưu mỗi ngày tuổi (mẫu đang lên luôn được giữ)
