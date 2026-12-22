@@ -12,8 +12,9 @@ migrate:
 UI_PORT ?= 3737
 # cổng backend API (chỉ nghe trong máy)
 API_PORT ?= 8020
-# bật máy mà lần quét gần nhất đã quá số giờ này → quét bù ngay (launchd không chạy bù khi máy tắt)
-CATCHUP_HOURS ?= 13
+# để trống = không quét khi bật app; `make up CATCHUP_HOURS=13` = quét bù nếu lần quét gần nhất đã quá 13 giờ
+# (VPS giữ lịch quét và dùng chung Etsy key: quét thêm trên máy này sẽ tốn quota của VPS)
+CATCHUP_HOURS ?=
 # Start a long-running process in its own session (new process group, no controlling terminal), so it survives
 # whatever launched `make up` being stopped or killed together with its process group.
 DETACH := python3 -c 'import os, sys; os.setsid(); os.execvp(sys.argv[1], sys.argv[1:])'
@@ -27,7 +28,7 @@ up:
 	  echo "Đang build giao diện (chỉ khi code thay đổi)…"; BACKEND_URL=http://127.0.0.1:$(API_PORT) npm run build > ../backend/data/logs/frontend-build.log 2>&1 || { echo "Build lỗi — xem backend/data/logs/frontend-build.log"; exit 1; }; fi; \
 	  (BACKEND_URL=http://127.0.0.1:$(API_PORT) $(DETACH) npm run start -- -p $(UI_PORT) -H 0.0.0.0 > ../backend/data/logs/frontend.log 2>&1 < /dev/null &) ; echo "Đang bật giao diện…"; fi
 	@for i in $$(seq 1 90); do curl -s -m 3 -o /dev/null localhost:$(UI_PORT) && curl -s -m 3 -o /dev/null localhost:$(API_PORT)/api/ping && break; sleep 1; done
-	@(cd backend && $(DETACH) .venv/bin/python scripts/daily_scan.py --if-stale $(CATCHUP_HOURS) >> data/logs/daily-scan.log 2>&1 < /dev/null &)
+	@[ -z "$(CATCHUP_HOURS)" ] || (cd backend && $(DETACH) .venv/bin/python scripts/daily_scan.py --if-stale $(CATCHUP_HOURS) >> data/logs/daily-scan.log 2>&1 < /dev/null &)
 	@[ -n "$(NO_OPEN)" ] || open http://localhost:$(UI_PORT)
 	@echo "Giao diện: http://localhost:$(UI_PORT) — tắt bằng: make down (log: backend/data/logs/)"
 	@# `tailscale status` hangs when the Tailscale app is stuck: give it 5 seconds, then skip the phone hint

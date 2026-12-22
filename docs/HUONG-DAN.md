@@ -1,8 +1,8 @@
 # POD Trend Radar — Hướng dẫn sử dụng
 
-Cập nhật: 03/12/2026
+Cập nhật: 22/12/2026
 
-POD Trend Radar tìm ngách áo (t-shirt, sweatshirt, hoodie) đang lên ở thị trường Mỹ, mẫu Etsy đang bứt phá và shop đang ra đơn, rồi báo về Telegram. App chạy trên máy Mac, tự quét 2 lần/ngày lúc **8:00** và **20:00**.
+POD Trend Radar tìm ngách áo (t-shirt, sweatshirt, hoodie) đang lên ở thị trường Mỹ, mẫu Etsy đang bứt phá và shop đang ra đơn, rồi báo về Telegram. App chạy trên VPS (từ 08/12/2026), tự quét 2 lần/ngày lúc **8:00** và **20:00**.
 
 **Nguồn dữ liệu** (chỉ thị trường Mỹ):
 
@@ -17,33 +17,28 @@ Amazon đã gỡ khỏi app (09/10/2026). Sau mỗi lần quét: chấm điểm 
 
 ## 1. Cách chạy
 
-Thường ngày **không cần gõ lệnh**: app tự bật khi đăng nhập Mac và tự quét lúc 8:00/20:00. Các lệnh dưới đây chạy trong thư mục dự án `research-idea`.
+Thường ngày **không cần gõ lệnh**: app luôn chạy trên VPS và tự quét lúc 8:00/20:00 (giờ Việt Nam). Mở https://207-211-166-68.sslip.io từ máy tính hoặc điện thoại, đăng nhập user `radar` và mật khẩu đã đặt. Mac không cần bật.
 
-| Việc | Lệnh / địa chỉ |
+**Trên VPS** (SSH vào, chạy trong `/home/ubuntu/pod-radar/backend`)
+
+| Việc | Lệnh |
 | --- | --- |
-| Mở app trên Mac | http://localhost:3737 |
-| Mở từ điện thoại / máy khác (bật Tailscale) | http://phuongbd.tail3efd85.ts.net:3737 |
-| Bật app (backend + giao diện) | `make up` |
-| Tắt app | `make down` |
-| Khởi động lại (sau khi sửa code — build lại giao diện nếu cần, không mở trình duyệt) | `make restart` |
-| Quét ngay, không chờ 8:00/20:00 | `make scan-now` (~8–12 phút, có thể gửi tin Telegram) |
-| Trạng thái lịch quét + log gần nhất | `make daily-status` |
-| Sao lưu database ngay | `make backup` |
-| Xem trước tin tổng kết tuần (gửi thật vào Telegram) | `make digest-now` |
+| Quét ngay, không chờ 8:00/20:00 | `sudo systemctl start --no-block pod-radar-scan` (~8–12 phút, tốn quota Etsy) |
+| Lần quét kế tiếp | `systemctl list-timers pod-radar-scan.timer` |
+| Log quét gần nhất | `tail -n 25 data/logs/daily-scan.log` |
+| Trạng thái app | `systemctl status pod-radar-api pod-radar-ui caddy` |
+| Khởi động lại app | `sudo systemctl restart pod-radar-api pod-radar-ui` |
+| Sao lưu database ngay | `.venv/bin/python scripts/daily_scan.py --backup-only` |
+| Xem trước tin tổng kết tuần (gửi thật vào Telegram) | `.venv/bin/python scripts/digest_now.py` |
 
-**Cổng**
+- **Cập nhật app**: push lên `main`, VPS tự cập nhật trong ~5 phút. Không sửa code trực tiếp trên VPS (lần cập nhật sau sẽ ghi đè). Chi tiết: `deploy/VPS.md`.
+- **Sao lưu**: sau mỗi lần quét, 1 bản/ngày trong `data/backups/` (nén `.db.gz`, ~45 MB/bản), giữ 3 bản gần nhất (`BACKUP_KEEP` trong `backend/.env` để đổi).
 
-- **3737** — giao diện, mở được từ máy khác qua Tailscale.
-- **8020** — backend API, chỉ nghe trong Mac; giao diện tự chuyển `/api` sang đây.
+**Trên máy cá nhân** (chỉ khi sửa code, chạy trong thư mục dự án `research-idea`)
+
+- `make up` bật app ở http://localhost:3737, `make down` tắt, `make restart` khởi động lại. Dữ liệu là bản trên máy đó, không phải dữ liệu của VPS.
 - Trùng cổng với app khác: `make down && make up UI_PORT=4000` hoặc `API_PORT=8030`.
-
-**Tự động trên Mac** (đã cài sẵn)
-
-- Tự bật khi đăng nhập: `make install-autostart` / `make uninstall-autostart`.
-- Quét 8:00 và 20:00: `make install-daily` (đổi giờ: `make install-daily DAILY_HOURS="7 19"`). Máy ngủ đúng giờ → quét bù khi máy thức.
-- Sao lưu: sau mỗi lần quét, 1 bản/ngày trong `backend/data/backups/` (nén `.db.gz`, ~45 MB/bản), giữ 3 bản gần nhất (`BACKUP_KEEP` trong `backend/.env` để đổi).
-
-Mac phải bật và không ngủ thì điện thoại mới vào được app. Khi cắm sạc: System Settings → Battery → bật "Prevent automatic sleeping when the display is off".
+- **Không quét từ máy cá nhân**: không dùng `make scan-now`, `make install-daily`, `make up CATCHUP_HOURS=…` hay nút **Quét ngay** trên bản local. Hai máy dùng chung Etsy key sẽ cùng hết quota.
 
 ---
 
@@ -235,9 +230,9 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 | 🧭 Ngách mới nổi | ngách mới vào top 10 trang Ngách mới nổi, không dính thương hiệu; tối đa 3 tin/lần quét | im lặng |
 | 🛍️ Đối thủ Shopify ra mẫu mới | shop Shopify đang theo dõi có ≥ 3 sản phẩm mới trong 1 lần quét | im lặng |
 
-**☀️ Hôm nay làm gì** — 1 tin mỗi sáng (lần quét 8:00): dịp lễ sắp tới cần làm/sắp hạn đặt hàng, 3 ngách nên làm (cơ hội cao, chưa đánh dấu Đã đăng/Bỏ qua, không dính thương hiệu), việc đang thiết kế ≥ 5 ngày / ý tưởng ≥ 7 ngày chưa cập nhật, số tin chưa đọc. Xem trước: `make brief-now` (gửi luôn: `make brief-now SEND=1`).
+**☀️ Hôm nay làm gì** — 1 tin mỗi sáng (lần quét 8:00): dịp lễ sắp tới cần làm/sắp hạn đặt hàng, 3 ngách nên làm (cơ hội cao, chưa đánh dấu Đã đăng/Bỏ qua, không dính thương hiệu), việc đang thiết kế ≥ 5 ngày / ý tưởng ≥ 7 ngày chưa cập nhật, số tin chưa đọc. Xem trước trên VPS, trong thư mục `backend`: `.venv/bin/python scripts/brief_now.py` (thêm `--send` để gửi luôn).
 
-**Telegram — đang tạm tắt** (03/12/2026): `telegram_enabled: false` trong `backend/config/alerts.yaml` — không gửi tin sau lần quét, bản tin sáng hay tổng kết tuần; tin vẫn lưu ở trang này. Đổi thành `true` để bật lại (cần token trong `backend/.env`, cài bằng `make telegram-setup`).
+**Telegram — đang tạm tắt** (03/12/2026): `telegram_enabled: false` trong `backend/config/alerts.yaml` — không gửi tin sau lần quét, bản tin sáng hay tổng kết tuần; tin vẫn lưu ở trang này. Đổi thành `true` rồi push lên `main` để bật lại (cần token trong `backend/.env` trên VPS, cài bằng `.venv/bin/python scripts/telegram_setup.py` trong thư mục `backend`).
 
 **Telegram — chống spam** (khi bật)
 
@@ -245,7 +240,7 @@ Các phát hiện sau mỗi lần quét. Số trên menu = số tin chưa đọc
 - **Giờ yên lặng 22:00–7:00**: tin giữ lại, gửi ở lần quét sáng.
 - Mỗi ngách/sản phẩm/shop chỉ báo 1 lần trong 7 ngày, trừ khi lên mức cao hơn.
 - **Tổng kết tuần**: sáng thứ Hai (lần quét đầu tuần) — ngách tăng mạnh 7 ngày, Watchlist, top shop, dịp sắp tới, số tin tuần qua.
-- Nút **Gửi tin thử** trên trang để kiểm tra kết nối. Cài lại bot: `make telegram-setup`.
+- Nút **Gửi tin thử** trên trang để kiểm tra kết nối. Cài lại bot trên VPS: `.venv/bin/python scripts/telegram_setup.py`, rồi `sudo systemctl restart pod-radar-api`.
 - Ngưỡng chỉnh trong `backend/config/alerts.yaml`.
 
 ### Lịch mùa vụ (`/calendar`)
@@ -289,9 +284,9 @@ Chấm **trạng thái nguồn** ở góc phải thanh menu: **xanh** = mọi ng
 
 | Vấn đề | Cách xử lý |
 | --- | --- |
-| Không mở được localhost:3737 | `make up`; xem `backend/data/logs/frontend.log` và `backend.log` |
-| Điện thoại không vào được | Mac đang bật? Tailscale bật trên cả hai máy, cùng tài khoản? |
-| Trang báo "Không tải được dữ liệu" | Backend tắt: `make restart` |
+| Không mở được trang | Trên VPS: `systemctl status caddy pod-radar-ui pod-radar-api`. Nếu IP của VPS đã đổi: xem `deploy/VPS.md` |
+| Trang báo "Không tải được dữ liệu" | Backend tắt: `sudo systemctl restart pod-radar-api` trên VPS |
+| Đã push mà app chưa đổi | Chờ ~5 phút (lâu hơn nếu đang quét); xem `backend/data/logs/deploy.log` trên VPS |
 | Không thấy tin Telegram | Tin im lặng không hiện thông báo → mở chat với bot; kiểm tra bằng nút **Gửi tin thử** ở Tin mới |
-| Lần quét lỗi | `make daily-status`; xem `backend/data/logs/daily-scan.log` |
-| Cần khôi phục dữ liệu | `make down`, rồi `gunzip -c backend/data/backups/radar-NGÀY.db.gz > backend/data/radar.db` (bản cũ chưa nén `.db` thì chép đè), `make up` |
+| Lần quét lỗi | Xem `backend/data/logs/daily-scan.log` trên VPS |
+| Cần khôi phục dữ liệu | Làm trên VPS theo mục "Quét và sao lưu" trong `README.md` |

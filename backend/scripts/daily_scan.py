@@ -1,7 +1,7 @@
 """Run one full scan of every enabled source, back up the database, print a summary and exit.
 
-Used by the launchd daily job (`make install-daily`); also `make scan-now`.
-`--if-stale HOURS` scans only when the last scan is older than HOURS (catch-up after the Mac was off; run by `make up`).
+Used by the VPS timer (`pod-radar-scan.timer`) and the launchd job (`make install-daily`); also `make scan-now`.
+`--if-stale HOURS` scans only when the last scan is older than HOURS (run by `make up CATCHUP_HOURS=N`).
 """
 
 import asyncio

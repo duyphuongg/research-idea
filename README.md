@@ -23,49 +23,37 @@ make migrate
 
 ## Chạy
 
+App chạy trên VPS từ 08/12/2026: https://207-211-166-68.sslip.io (user `radar`), mở được từ mọi máy và điện thoại. VPS tự quét lúc 8:00 và 20:00 (giờ Việt Nam) và tự cập nhật trong ~5 phút sau mỗi lần push lên `main`. Vận hành, xem log, đổi mật khẩu: `deploy/VPS.md`.
+
+Vào **Cài đặt** → thêm keyword (vd `nurse`, `dog mom`) → **Quét ngay** → xem **Best Sellers**.
+Velocity/🔥 cần ít nhất 2 lần quét cách nhau ≥ 3 ngày.
+
+### Chạy trên máy cá nhân (khi phát triển)
+
 ```bash
 make up     # bật backend + giao diện và mở http://localhost:3737
 make down   # tắt
 ```
 
-`make up` chạy bản build của giao diện (tự build lại khi code thay đổi). Giao diện tự chuyển `/api/*` sang backend, nên chỉ cần mở cổng 3737; backend chỉ nghe trong máy (127.0.0.1:8020).
+`make up` chạy bản build của giao diện (tự build lại khi code thay đổi). Giao diện tự chuyển `/api/*` sang backend; backend chỉ nghe trong máy (127.0.0.1:8020). Dữ liệu là `backend/data/radar.db` trên máy đó, không phải dữ liệu của VPS.
 
-(Chạy riêng từng phần khi phát triển: `make dev-backend` — API ở http://localhost:8020, tài liệu API ở /docs; `make dev-frontend`.)
+(Chạy riêng từng phần: `make dev-backend` — API ở http://localhost:8020, tài liệu API ở /docs; `make dev-frontend`.)
 
-Tự bật giao diện mỗi khi đăng nhập máy (sau khi Mac khởi động lại):
+**Không quét từ máy cá nhân khi VPS đang chạy**: hai máy dùng chung Etsy key sẽ cùng hết quota. Vì vậy không dùng `make scan-now`, `make install-daily`, `make up CATCHUP_HOURS=…` hay nút **Quét ngay** trên bản local, và để `SCHEDULER_ENABLED=false` trong `backend/.env`. Máy nào còn lịch quét cũ thì gỡ bằng `make uninstall-daily`.
 
-```bash
-make install-autostart     # cài (chạy make up lúc đăng nhập, không mở trình duyệt)
-make uninstall-autostart   # gỡ
-```
+### Quét và sao lưu
 
-Log: `backend/data/logs/autostart.log`. `make up` / `make down` vẫn dùng bình thường.
+Một lần quét ~8–10 phút. Số liệu lưu theo ngày (UTC): lần quét tối cập nhật lại số của ngày đó cho mới hơn, nên mức tăng/ngày vẫn so giữa các ngày. Log trên VPS: `backend/data/logs/daily-scan.log`.
 
-### Xem từ điện thoại / máy khác (Tailscale)
-
-1. Cài Tailscale trên Mac (`brew install --cask tailscale-app` hoặc từ tailscale.com) và trên điện thoại; đăng nhập **cùng một tài khoản** ở cả hai.
-2. Chạy `make up` trên Mac — lệnh in ra địa chỉ dạng `http://<tên-máy>.<tailnet>.ts.net:3737`.
-3. Mở địa chỉ đó trên điện thoại (bật Tailscale). Chỉ thiết bị trong tài khoản Tailscale của bạn vào được; app không mở ra internet công khai.
-
-Mac phải đang bật và không ngủ (System Settings → Displays/Battery → bật "Prevent automatic sleeping when the display is off" khi cắm sạc). Lần đầu macOS có thể hỏi cho phép `node` nhận kết nối — chọn Allow.
-
-Vào **Cài đặt** → thêm keyword (vd `nurse`, `dog mom`) → **Quét ngay** → xem **Best Sellers**.
-Velocity/🔥 cần ít nhất 2 lần quét cách nhau ≥ 3 ngày.
-
-### Quét tự động mỗi ngày (macOS)
+Sau mỗi lần quét, database được sao lưu vào `backend/data/backups/` trên VPS (1 bản/ngày, nén `.db.gz`, mặc định giữ 3 bản; đổi bằng `BACKUP_KEEP` trong `backend/.env`). Khôi phục trên VPS, khi không có lần quét nào đang chạy:
 
 ```bash
-make install-daily                    # quét tất cả nguồn lúc 8:00 và 20:00 mỗi ngày (giờ máy)
-make install-daily DAILY_HOURS="9"    # đổi giờ (1 hoặc nhiều giờ, cách nhau dấu cách)
-make daily-status               # trạng thái + log gần nhất
-make scan-now                   # quét ngay trong terminal
-make uninstall-daily            # gỡ
+cd /home/ubuntu/pod-radar/backend/data
+sudo systemctl stop pod-radar-api
+rm -f radar.db-wal radar.db-shm
+gunzip -c backups/radar-NGÀY.db.gz > radar.db
+sudo systemctl start pod-radar-api
 ```
-
-Sau mỗi lần quét, database được sao lưu vào `backend/data/backups/` (1 bản/ngày, giữ 14 bản; ~30MB/bản). Muốn có bản ngoài máy: đặt `BACKUP_DIR` trong `backend/.env` là một thư mục iCloud Drive. Sao lưu ngay: `make backup`. Khôi phục: tắt app (`make down`), chép bản sao lưu đè lên `backend/data/radar.db`, rồi `make up`.
-
-Dùng launchd: không cần mở backend; nếu máy đang ngủ đúng giờ, macOS chạy bù khi máy thức. Một lần quét ~8–10 phút. Số liệu lưu theo ngày (UTC): lần quét tối cập nhật lại số của ngày đó cho mới hơn, nên mức tăng/ngày vẫn so giữa các ngày. Log: `backend/data/logs/daily-scan.log`.
-Khi dùng cách này, đặt `SCHEDULER_ENABLED=false` trong `backend/.env` để backend không quét thêm lần nữa (giờ quét trong trang Cài đặt khi đó không còn tác dụng). Nếu muốn dùng scheduler của backend thay vì launchd: `make uninstall-daily` và đặt `SCHEDULER_ENABLED=true` (backend phải luôn chạy).
 
 ## Extension cho Etsy
 
@@ -141,8 +129,8 @@ Mỗi ngách/sản phẩm chỉ báo 1 lần trong 7 ngày, trừ khi lên mức
 
 1. Trong Telegram, chat với **@BotFather** → `/newbot` → đặt tên → nhận **token**.
 2. Mở chat với bot vừa tạo, gửi 1 tin bất kỳ (vd "hi").
-3. Trên Mac: `make telegram-setup` → dán token (không hiện khi gõ). Lệnh tự tìm chat của bạn, hỏi địa chỉ app (mặc định là địa chỉ Tailscale), lưu vào `backend/.env` và gửi tin thử.
-4. Khởi động lại backend: `make down && make up`.
+3. Trên VPS: `cd /home/ubuntu/pod-radar/backend && .venv/bin/python scripts/telegram_setup.py` → dán token (không hiện khi gõ). Lệnh tự tìm chat của bạn, hỏi địa chỉ app (nhập https://207-211-166-68.sslip.io), lưu vào `backend/.env` và gửi tin thử.
+4. Khởi động lại backend: `sudo systemctl restart pod-radar-api`.
 
 Sau mỗi lần quét (8:00 và 20:00), bot gửi **1 thông báo duy nhất** cho cả lần quét: một album ảnh, chú thích liệt kê tối đa 5 tin quan trọng nhất (lý do, link mở trong app), còn lại gom thành dòng "… và N tin khác".
 

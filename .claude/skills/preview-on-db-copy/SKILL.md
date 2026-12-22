@@ -5,14 +5,17 @@ description: Run the working tree (backend + Next dev UI) against a fresh copy o
 
 # Preview on a DB copy
 
-The live app (`make up`, UI :3737, API :8020) and `backend/data/radar.db` are in daily use. Preview here instead.
+Preview here, not on the live app or on `backend/data/radar.db` directly. The live app runs on the VPS
+(`deploy/VPS.md`), and this Mac's `radar.db` stopped updating on 2026-12-08. For current data, run `pull-vps.sh` first.
 
 ## Start
 ```bash
+.claude/skills/preview-on-db-copy/pull-vps.sh       # replaces the copy with the newest VPS backup (stop the preview first)
 .claude/skills/preview-on-db-copy/start.sh          # reuses an existing copy
-.claude/skills/preview-on-db-copy/start.sh --fresh  # re-copies the real DB first (after a scan, or to reset)
+.claude/skills/preview-on-db-copy/start.sh --fresh  # re-copies this Mac's radar.db (data up to 2026-12-08)
 ```
-It copies the DB with `sqlite3 .backup` into `$TMPDIR/pod-trend-preview/radar-copy.db`, runs `alembic upgrade head` on the
+`pull-vps.sh` connects to `POD_RADAR_SSH` (an ssh target or `~/.ssh/config` alias; default `ubuntu@` the VPS address).
+Without an existing copy, `start.sh` copies this Mac's DB with `sqlite3 .backup` into `$TMPDIR/pod-trend-preview/radar-copy.db`, runs `alembic upgrade head` on the
 copy, and starts the API on :8091 and `next dev` on :3091 (Telegram and Etsy keys blanked, scheduler off). The backend
 has no `--reload`: rerun `start.sh` after backend changes. The frontend hot-reloads.
 
