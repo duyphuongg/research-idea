@@ -4,7 +4,7 @@
 # Env overrides: POD_RADAR_SSH (ssh target or ~/.ssh/config alias), PREVIEW_DIR, API_PORT (8091).
 set -euo pipefail
 
-HOST=${POD_RADAR_SSH:-ubuntu@207-211-166-68.sslip.io}
+HOST=${POD_RADAR_SSH:-ubuntu@207.211.166.68}
 REMOTE=/home/ubuntu/pod-radar/backend/data/backups
 TMP=${TMPDIR:-/tmp}
 DIR=${PREVIEW_DIR:-${TMP%/}/pod-trend-preview}
