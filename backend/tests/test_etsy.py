@@ -190,8 +190,14 @@ def test_shop_info_from_payload_rejects_non_us_or_missing_id():
     assert shop_info_from_payload({"shop_name": "X", "is_shop_us_based": True}) is None
     assert shop_info_from_payload({"shop_id": 5, "shop_name": "X", "is_shop_us_based": False}) is None
     assert shop_info_from_payload({"shop_id": 5, "shop_name": "X"}) is None
+    assert shop_info_from_payload(
+        {"shop_id": 5, "shop_name": "X", "is_shop_us_based": False, "shop_location_country_iso": "VN"}) is None
     info = shop_info_from_payload({"shop_id": 5, "shop_name": "X", "is_shop_us_based": True})
     assert (info.shop_id, info.name, info.sold_count) == (5, "X", None)
+    # a shop located in the US counts even when Etsy does not flag its seller as US-based
+    located = shop_info_from_payload(
+        {"shop_id": 6, "shop_name": "Y", "is_shop_us_based": False, "shop_location_country_iso": "US"})
+    assert located is not None and located.shop_id == 6
 
 
 def test_shop_info_review_average_is_none_without_reviews():
@@ -202,3 +208,11 @@ def test_shop_info_review_average_is_none_without_reviews():
     assert (info.review_average, info.review_count) == (None, 0)
     info = shop_info_from_payload({**base, "review_average": 4.7, "review_count": 3})
     assert (info.review_average, info.review_count) == (4.7, 3)
+
+
+def test_normalize_keeps_listings_of_shops_located_in_the_us():
+    payload = load_payload()
+    item = next(r for r in payload["details"]["results"] if r["listing_id"] == 1004)  # the non-US shop's shirt
+    item["shop"] = {**item["shop"], "shop_location_country_iso": "US"}
+    batch = EtsyConnector("k").normalize(RawBatch(source="etsy", payloads=[payload]), TODAY)
+    assert "1004" in [p.external_id for p in batch.products]

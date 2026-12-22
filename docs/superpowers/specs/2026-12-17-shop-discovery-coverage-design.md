@@ -31,3 +31,15 @@ Both stay under `quota_reserve`: new-shop fetches stop like shop discovery does.
 
 ## Not changed
 Non-US shops and listings older than 45 days stay excluded.
+
+## Follow-up 2026-12-22: what counts as a US shop
+Re-compare on 2026-12-22: still 49% (175/357). The relevance search met 157 new shops in 10 scans, none of them
+among podtrends' missing signals. The big missing US shops (UpTopNorth 192 orders/day, OldSchoolCulture 187,
+DaisyDesignSelection 76…) all have `shop_location_country_iso = "US"` but `is_shop_us_based = False`: that flag
+describes the seller, not where the shop sells from. We filtered on it, so these shops were dropped everywhere,
+and the relevance search kept re-fetching and dropping them (the cause of only 3–5 "new" shops per scan).
+
+Change: a US shop is one located in the US **or** flagged US-based (`is_us_shop` in `connectors/etsy.py`), used
+by listing normalization and `shop_info_from_payload`. A sample of 300 newest listings for 3 queries: 154 kept
+before, 29 more kept now (+19%). `max_tracked` stays 50,000 (45.4k tracked), which also caps the extra batch
+requests at ~46 per scan.

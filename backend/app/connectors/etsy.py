@@ -139,9 +139,18 @@ def _created_at(listing: dict[str, Any]) -> datetime | None:
     return datetime.fromtimestamp(created, tz=timezone.utc).replace(tzinfo=None) if created else None
 
 
+def is_us_shop(shop: dict[str, Any]) -> bool:
+    """A shop selling from the US: located in the US, or flagged US-based by Etsy.
+
+    Etsy's is_shop_us_based describes the seller, not the shop: many big POD shops located in the US
+    (often run from abroad) have it False, and podtrends counts them as US shops.
+    """
+    return shop.get("is_shop_us_based") is True or shop.get("shop_location_country_iso") == "US"
+
+
 def shop_info_from_payload(shop: dict[str, Any]) -> ShopInfo | None:
-    """US shop from an Etsy shop object; None without a shop_id or when not US-based."""
-    if shop.get("shop_id") is None or shop.get("is_shop_us_based") is not True:
+    """US shop from an Etsy shop object; None without a shop_id or when not a US shop."""
+    if shop.get("shop_id") is None or not is_us_shop(shop):
         return None
     created = shop.get("create_date")
     return ShopInfo(
@@ -164,7 +173,7 @@ def shop_info_from_payload(shop: dict[str, Any]) -> ShopInfo | None:
 def _is_us_usd(listing: dict[str, Any]) -> bool:
     shop = listing.get("shop") or {}
     price = listing.get("price") or {}
-    return shop.get("is_shop_us_based") is True and price.get("currency_code") == "USD"
+    return is_us_shop(shop) and price.get("currency_code") == "USD"
 
 
 def _to_product(listing: dict[str, Any], keyword: str | None, rank: int) -> NormalizedProduct | None:
