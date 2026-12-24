@@ -217,6 +217,15 @@ class ListingSignal(Base):
     heating: Mapped[float | None] = mapped_column(Float, nullable=True)  # saves/day last 3 days − the 3 days before
 
 
+class RejectedShop(Base):
+    """A shop met by the new-shop search that is not a US shop; not fetched again until the retry window passes."""
+
+    __tablename__ = "rejected_shops"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    checked_on: Mapped[date] = mapped_column(Date)
+
+
 class ExtTrackedListing(Base):
     """A listing the browser extension asked the scans to refresh daily (it also has a ListingSignal row)."""
 

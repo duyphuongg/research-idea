@@ -43,3 +43,13 @@ Change: a US shop is one located in the US **or** flagged US-based (`is_us_shop`
 by listing normalization and `shop_info_from_payload`. A sample of 300 newest listings for 3 queries: 154 kept
 before, 29 more kept now (+19%). `max_tracked` stays 50,000 (45.4k tracked), which also caps the extra batch
 requests at ~46 per scan.
+
+## Follow-up 2026-12-24: remember rejected shops
+Re-compare on 2026-12-24 (two days after the US-shop fix): 52% (167/322); 60% counting only listings ≤ 45 days.
+13 matched listings came from shops first seen since 2026-12-22.
+
+Replaying the new-shop search on the VPS showed it stuck on the first five queries: `shop_location` barely filters,
+so ~33 of the 50 candidates per scan were non-US shops, fetched and dropped again every scan, and the cap was
+reached before the 18 later queries were searched. Rejected shop ids now go to `rejected_shops` and are skipped
+for `new_shop_retry_days` (30). The relevance search does not surface every big shop (UpTopNorth and
+OldSchoolCulture were not in the top 100 for book queries), so this improves reach but is not complete.

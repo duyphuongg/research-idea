@@ -612,11 +612,12 @@ async def test_find_new_shops_registers_unknown_us_shops():
             return {**US, "shop_id": shop_id, "shop_name": f"S{shop_id}", "is_shop_us_based": shop_id != 12}
 
     cfg = SignalsConfig(queries=("a", "b"), new_shop_search_pages=1, new_shops_per_scan=2)
-    infos, errors = await find_new_shops(Client(), cfg, known={10})
+    infos, rejected, errors = await find_new_shops(Client(), cfg, skip={10})
     assert [i.shop_id for i in infos] == [11]  # 10 known; 12 not US; 13 over the per-scan cap
+    assert rejected == [12]
     assert Client.shop_calls == [11, 12] and Client.searched == ["a"]  # cap reached: no second search
     assert errors == []
-    off, _ = await find_new_shops(Client(), SignalsConfig(queries=("a",)), known=set())
+    off, _, _ = await find_new_shops(Client(), SignalsConfig(queries=("a",)), skip=set())
     assert off == []
 
 
@@ -644,3 +645,36 @@ async def test_new_shops_are_stored_and_read(session_factory, session):
     session.expire_all()
     assert session.get(Shop, 7).name == "FoundShop"
     assert [s.discovery_query for s in session.scalars(select(ListingSignal))] == ["shop: FoundShop"]
+
+
+async def test_rejected_new_shops_are_not_fetched_again(session_factory, session):
+    from app.models import RejectedShop
+
+    cfg = SignalsConfig(queries=("shirt",), pages_per_query=1, shop_discovery_top=0,
+                        new_shop_search_pages=1, new_shops_per_scan=5, new_shop_retry_days=30)
+    shop_calls: list[str] = []
+
+    def search(request):
+        if request.url.params.get("sort_on") == "score":
+            return httpx.Response(200, json={"count": 1, "results": [{"listing_id": 900, "shop_id": 8}]})
+        return httpx.Response(200, json={"count": 0, "results": []})
+
+    def shop(request):
+        shop_calls.append(str(request.url))
+        return httpx.Response(200, json={"shop_id": 8, "shop_name": "Abroad", "is_shop_us_based": False,
+                                         "shop_location_country_iso": "GB"})
+
+    async def run(today):
+        with respx.mock:
+            respx.get(url__startswith=SEARCH_URL).mock(side_effect=search)
+            respx.get(url__regex=r".*/shops/8$").mock(side_effect=shop)
+            respx.get(url__startswith=BATCH_URL).mock(return_value=httpx.Response(200, json={"count": 0, "results": []}))
+            await run_listing_signals(session_factory, "k", [], today, config=cfg, client_factory=client_factory)
+
+    await run(DAY1)
+    await run(DAY2)  # remembered: not fetched again
+    assert len(shop_calls) == 1
+    session.expire_all()
+    assert session.get(RejectedShop, 8).checked_on == DAY1
+    await run(DAY1 + timedelta(days=30))  # retried once the retry window has passed
+    assert len(shop_calls) == 2

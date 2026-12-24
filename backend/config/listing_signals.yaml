@@ -35,6 +35,7 @@ shop_discovery_top: 2800      # đọc thêm mẫu mới của 2.800 shop bán c
 shop_discovery_every_scan: 200  # … 200 shop đầu được đọc mỗi lần quét; các shop còn lại mỗi ngày đọc một lần (sáng một nửa, tối một nửa) để không tốn thêm lượt Etsy
 new_shop_search_pages: 1      # mỗi từ khoá ở trên tìm thêm 1 trang "bán chạy" (chỉ shop ở Mỹ) để gặp shop chưa biết; 0 = tắt. 17/12 thêm: 55 shop Mỹ bán tốt mà app chưa từng gặp
 new_shops_per_scan: 50        # … mỗi lần quét nhận tối đa 50 shop mới (mỗi shop tốn 2 lượt gọi Etsy)
+new_shop_retry_days: 30       # … shop không phải shop Mỹ thì ghi nhớ, 30 ngày sau mới hỏi lại Etsy (24/12 thêm: trước đó cứ bị hỏi lại mỗi lần quét, chiếm chỗ của shop mới)
 shop_discovery_per_shop: 60   # … lấy tối đa 60 mẫu mới (đăng ≤ max_age_days) mỗi shop
 cold_after_days: 7            # mẫu quá 7 ngày tuổi chỉ được cập nhật tiếp nếu …
 cold_min_saves_per_day: 0.3   # … có ≥ 0,3 lượt lưu mỗi ngày tuổi (mẫu đang lên luôn được giữ)

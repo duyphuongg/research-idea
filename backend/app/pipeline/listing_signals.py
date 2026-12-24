@@ -25,7 +25,16 @@ from app.connectors.base import ConnectorError, NormalizedBatch, NormalizedSigna
 from app.connectors.etsy import BASE_URL, _created_at, _to_product, shop_info_from_payload
 from app.connectors.http import RateLimiter, Sleep, request_with_retry
 from app.keywords import canonical_keyword
-from app.models import ExtTrackedListing, ListingSignal, Product, ProductKeyword, ProductSnapshot, ScanRun, Shop
+from app.models import (
+    ExtTrackedListing,
+    ListingSignal,
+    Product,
+    ProductKeyword,
+    ProductSnapshot,
+    RejectedShop,
+    ScanRun,
+    Shop,
+)
 from app.pipeline.runs import MAX_ERROR_LEN, finish_run, start_run
 from app.pipeline.shops import refresh_watched_shops
 from app.pipeline.store import persist_batch, upsert_product, upsert_shop
@@ -287,16 +296,17 @@ def discovery_shops(session: Session, top: int, every_scan: int = 0, parity: int
 
 
 async def find_new_shops(
-    client: EtsySignalsClient, config: SignalsConfig, known: set[int]
-) -> tuple[list[ShopInfo], list[str]]:
+    client: EtsySignalsClient, config: SignalsConfig, skip: set[int]
+) -> tuple[list[ShopInfo], list[int], list[str]]:
     """US shops never seen before, met through Etsy's relevance-ranked search of the configured queries.
 
     The newest-first searches only meet shops that happen to list during a scan, so big shops that list rarely
-    stayed unknown. Each new shop costs one shop request; non-US shops are dropped.
+    stayed unknown. Each new shop costs one shop request. `skip` holds known shops and recently rejected ones;
+    returns the US shops, the ids of shops that are not US shops (to remember), and errors.
     """
     errors: list[str] = []
     if config.new_shop_search_pages <= 0 or config.new_shops_per_scan <= 0:
-        return [], errors
+        return [], [], errors
     candidates: dict[int, None] = {}
     for query in dict.fromkeys(config.queries):
         if len(candidates) >= config.new_shops_per_scan:
@@ -310,9 +320,10 @@ async def find_new_shops(
             continue
         for item in found:
             sid = item.get("shop_id")
-            if isinstance(sid, int) and sid not in known and len(candidates) < config.new_shops_per_scan:
+            if isinstance(sid, int) and sid not in skip and len(candidates) < config.new_shops_per_scan:
                 candidates.setdefault(sid)
     infos: list[ShopInfo] = []
+    rejected: list[int] = []
     for sid in candidates:
         if client.remaining_today is not None and client.remaining_today < config.quota_reserve:
             errors.append(f"new shops stopped: {client.remaining_today} Etsy requests left today")
@@ -326,7 +337,9 @@ async def find_new_shops(
             continue
         if info is not None:
             infos.append(info)
-    return infos, errors
+        else:
+            rejected.append(sid)
+    return infos, rejected, errors
 
 
 def gone_listing_ids(session: Session) -> set[str]:
@@ -583,18 +596,23 @@ async def run_listing_signals(
             skip = gone_listing_ids(session)
             parity = session.scalar(select(func.count()).select_from(ScanRun).where(ScanRun.source == SOURCE)) or 0
             shops = discovery_shops(session, config.shop_discovery_top, config.shop_discovery_every_scan, parity)
-            known_shops = set(session.scalars(select(Shop.id)))
+            retry_after = today - timedelta(days=config.new_shop_retry_days)
+            skip_shops = set(session.scalars(select(Shop.id))) | set(
+                session.scalars(select(RejectedShop.id).where(RejectedShop.checked_on > retry_after))
+            )
         records = gone_total = 0
         got_details = False
         seen: set[str] = set()
         async with client_factory(api_key) as client:
-            new_shops, shop_errors = await find_new_shops(client, config, known_shops)
-            if new_shops:
+            new_shops, rejected_shops, shop_errors = await find_new_shops(client, config, skip_shops)
+            if new_shops or rejected_shops:
                 with session_factory() as session:
                     for info in new_shops:
                         upsert_shop(session, info, today)
+                    for sid in rejected_shops:
+                        session.merge(RejectedShop(id=sid, checked_on=today))
                     session.commit()
-                logger.info("Listing signals: %d new shops found", len(new_shops))
+                logger.info("Listing signals: %d new shops found, %d not US", len(new_shops), len(rejected_shops))
             shops = [(info.shop_id, info.name) for info in new_shops] + shops
             ids, discovery, errors = await collect_listings(
                 client, config, keywords, tracked, today, skip, shops
